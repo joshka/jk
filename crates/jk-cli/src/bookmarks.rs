@@ -454,7 +454,7 @@ mod tests {
         )
         .expect("valid tracked remote");
         assert!(rows[0].tracked);
-        assert!(rows[0].tracking_targets.is_empty());
+        assert_eq!(rows[0].tracking_targets, [] as [String; 0]);
     }
 
     #[test]
