@@ -204,3 +204,9 @@ TUI rendering changes.
 Do not add long-lived crates.io tokens to workflows. The crates are
 bootstrapped; future publishing should use crates.io trusted publishing
 through the `release-plz.yml` workflow and `release` environment.
+
+## GitHub Actions
+
+- GitHub Actions are locked in `.github/workflows/actions.lock`. After changing any `uses:`, run
+  `gh actions-lock` and commit both files. See `docs/github-actions.md`. Never edit or delete the
+  lockfile by hand.

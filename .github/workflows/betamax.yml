@@ -20,7 +20,7 @@ jobs:
       matrix: ${{ steps.collection.outputs.matrix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@v6.0.3
         with:
           persist-credentials: false
 
@@ -42,7 +42,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@v6.0.3
         with:
           persist-credentials: false
 
@@ -52,7 +52,7 @@ jobs:
           toolchain: stable
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+        uses: Swatinem/rust-cache@v2.9.1
 
       - name: Build jk and retain log
         shell: bash
@@ -68,7 +68,7 @@ jobs:
 
       - name: Preserve exact binary and build diagnostics
         if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: manual-source-binary
           path: target/manual-build/
@@ -87,18 +87,18 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@v6.0.3
         with:
           persist-credentials: false
 
       - name: Download source binary
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@v4.3.0
         with:
           name: manual-source-binary
           path: target/manual-build/
 
       - name: Install jj
-        uses: taiki-e/install-action@7a79fe8c3a13344501c80d99cae481c1c9085912 # v2.81.10
+        uses: taiki-e/install-action@v2.81.10
         with:
           tool: jj-cli@0.45.1
 
@@ -143,7 +143,7 @@ jobs:
       # assertions, fixture metadata, tapes, hashes and logs, including partial failures.
       - name: Preserve complete scenario evidence
         if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: manual-evidence-${{ matrix.id }}
           path: target/manual-ci/${{ matrix.id }}/
