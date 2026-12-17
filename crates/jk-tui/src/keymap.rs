@@ -1917,7 +1917,7 @@ mod tests {
         ] {
             for binding in bindings(context) {
                 if binding.hotbar.is_some() {
-                    assert!(!binding.help.is_empty());
+                    assert_ne!(binding.help, "");
                 }
             }
         }

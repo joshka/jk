@@ -514,7 +514,7 @@ mod tests {
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect::<Vec<_>>();
 
-        assert!(command_args.is_empty());
+        assert_eq!(command_args, [] as [String; 0]);
         assert!(!args.iter().any(|arg| arg == "log"));
         assert!(!args.iter().any(|arg| arg == "--ignore-working-copy"));
         assert!(args.windows(2).any(|args| args == ["-n", "3"]));

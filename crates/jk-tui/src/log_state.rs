@@ -908,7 +908,7 @@ mod tests {
         assert!(state.clear_marks());
 
         assert!(!state.has_marks());
-        assert!(state.marked_change_ids().is_empty());
+        assert_eq!(state.marked_change_ids(), [] as [String; 0]);
     }
 
     #[test]

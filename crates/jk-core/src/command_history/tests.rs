@@ -214,7 +214,10 @@ fn external_command_specs_keep_executable_identity_without_jj_context() {
     );
     assert_eq!(start.context.cwd.as_deref(), Some(Path::new("/tmp/repo")));
     assert_eq!(start.context.repository, None);
-    assert!(start.context.global_options.argv.is_empty());
+    assert_eq!(
+        start.context.global_options.argv,
+        [] as [std::ffi::OsString; 0]
+    );
     assert_eq!(start.execution_mode, ExecutionMode::ExternalCommand);
     assert_eq!(start.safety, SafetyClass::ExternalCommand);
 }

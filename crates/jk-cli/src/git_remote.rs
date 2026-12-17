@@ -429,14 +429,14 @@ mod tests {
             .iter()
             .find(|bookmark| bookmark.name == "fixture" && bookmark.is_local())
             .expect("local deletion remains pending push");
-        assert!(deleted_local.targets.is_empty());
+        assert_eq!(deleted_local.targets, [] as [String; 0]);
         let tracked_remote = deleted
             .bookmarks
             .iter()
             .find(|bookmark| bookmark.remote.as_deref() == Some("fixture"))
             .expect("tracked remote survives local deletion");
         assert!(tracked_remote.tracked);
-        assert!(tracked_remote.tracking_targets.is_empty());
+        assert_eq!(tracked_remote.tracking_targets, [] as [String; 0]);
         assert!(!tracked_remote.synchronized);
 
         std::fs::remove_dir_all(root).expect("remove fixture repositories");
