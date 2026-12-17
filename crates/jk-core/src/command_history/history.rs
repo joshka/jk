@@ -90,7 +90,6 @@ impl CommandHistory {
     }
 
     /// Returns retained records from oldest to newest.
-    #[must_use]
     pub fn records(&self) -> impl DoubleEndedIterator<Item = &CommandRecord> {
         self.records.iter()
     }
