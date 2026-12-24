@@ -5,6 +5,18 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-24
+
+### Other
+
+- Make chrome space helpers const ([#61](https://github.com/joshka/jk/pull/61))
+- Fix Clippy 1.100 lints and dependency advisories ([#66](https://github.com/joshka/jk/pull/66))
+- Render op log like jj ([#55](https://github.com/joshka/jk/pull/55))
+- Improve contextual help overlays ([#56](https://github.com/joshka/jk/pull/56))
+- Add context-aware action menu ([#59](https://github.com/joshka/jk/pull/59))
+- Integrate daily workflows and consistent TUI design
+- Ignore key release events ([#67](https://github.com/joshka/jk/pull/67))
+
 ### Windows
 
 - Fix every key acting twice on Windows, where key releases were handled as presses
