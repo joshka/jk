@@ -293,85 +293,6 @@ impl_with_repository!(
     JjGitRemote,
 );
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_workspace_candidates_from_jj_template_rows() {
-        let candidates = parse_workspace_candidates(
-            "/bad row\n\
-             cli\t/Users/joshka/local/jk/cli\n\
-             default\t/Users/joshka/local/jk/default\n",
-        );
-
-        assert_eq!(
-            candidates,
-            vec![
-                WorkspaceCandidate {
-                    name: "cli".to_owned(),
-                    root: PathBuf::from("/Users/joshka/local/jk/cli"),
-                },
-                WorkspaceCandidate {
-                    name: "default".to_owned(),
-                    root: PathBuf::from("/Users/joshka/local/jk/default"),
-                },
-            ]
-        );
-    }
-
-    #[test]
-    fn selects_default_child_workspace_for_container_root() {
-        let repo_root = Path::new("/Users/joshka/local/jk");
-        let workspaces = vec![
-            WorkspaceCandidate {
-                name: "cli".to_owned(),
-                root: repo_root.join("cli"),
-            },
-            WorkspaceCandidate {
-                name: "default".to_owned(),
-                root: repo_root.join("default"),
-            },
-        ];
-
-        let selected = select_workspace_root(repo_root, &workspaces);
-
-        assert_eq!(selected, Some(repo_root.join("default")));
-    }
-
-    #[test]
-    fn ignores_container_root_workspace_when_selecting_child() {
-        let repo_root = Path::new("/Users/joshka/local/jk");
-        let workspaces = vec![
-            WorkspaceCandidate {
-                name: "container".to_owned(),
-                root: repo_root.to_path_buf(),
-            },
-            WorkspaceCandidate {
-                name: "spike".to_owned(),
-                root: repo_root.join("spike"),
-            },
-        ];
-
-        let selected = select_workspace_root(repo_root, &workspaces);
-
-        assert_eq!(selected, Some(repo_root.join("spike")));
-    }
-
-    #[test]
-    fn does_not_select_workspace_outside_container_root() {
-        let repo_root = Path::new("/Users/joshka/local/jk");
-        let workspaces = vec![WorkspaceCandidate {
-            name: "other".to_owned(),
-            root: PathBuf::from("/Users/joshka/local/jk-other"),
-        }];
-
-        let selected = select_workspace_root(repo_root, &workspaces);
-
-        assert_eq!(selected, None);
-    }
-}
-
 /// Top-level view commands supported by the binary.
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -522,5 +443,84 @@ pub struct StatusArgs {
 impl StatusArgs {
     pub(crate) fn query(&self) -> StatusQuery {
         StatusQuery::new(self.filesets.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_workspace_candidates_from_jj_template_rows() {
+        let candidates = parse_workspace_candidates(
+            "/bad row\n\
+             cli\t/Users/joshka/local/jk/cli\n\
+             default\t/Users/joshka/local/jk/default\n",
+        );
+
+        assert_eq!(
+            candidates,
+            vec![
+                WorkspaceCandidate {
+                    name: "cli".to_owned(),
+                    root: PathBuf::from("/Users/joshka/local/jk/cli"),
+                },
+                WorkspaceCandidate {
+                    name: "default".to_owned(),
+                    root: PathBuf::from("/Users/joshka/local/jk/default"),
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn selects_default_child_workspace_for_container_root() {
+        let repo_root = Path::new("/Users/joshka/local/jk");
+        let workspaces = vec![
+            WorkspaceCandidate {
+                name: "cli".to_owned(),
+                root: repo_root.join("cli"),
+            },
+            WorkspaceCandidate {
+                name: "default".to_owned(),
+                root: repo_root.join("default"),
+            },
+        ];
+
+        let selected = select_workspace_root(repo_root, &workspaces);
+
+        assert_eq!(selected, Some(repo_root.join("default")));
+    }
+
+    #[test]
+    fn ignores_container_root_workspace_when_selecting_child() {
+        let repo_root = Path::new("/Users/joshka/local/jk");
+        let workspaces = vec![
+            WorkspaceCandidate {
+                name: "container".to_owned(),
+                root: repo_root.to_path_buf(),
+            },
+            WorkspaceCandidate {
+                name: "spike".to_owned(),
+                root: repo_root.join("spike"),
+            },
+        ];
+
+        let selected = select_workspace_root(repo_root, &workspaces);
+
+        assert_eq!(selected, Some(repo_root.join("spike")));
+    }
+
+    #[test]
+    fn does_not_select_workspace_outside_container_root() {
+        let repo_root = Path::new("/Users/joshka/local/jk");
+        let workspaces = vec![WorkspaceCandidate {
+            name: "other".to_owned(),
+            root: PathBuf::from("/Users/joshka/local/jk-other"),
+        }];
+
+        let selected = select_workspace_root(repo_root, &workspaces);
+
+        assert_eq!(selected, None);
     }
 }
