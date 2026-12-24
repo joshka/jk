@@ -41,10 +41,14 @@ tar -C "$work_dir" -czf "$archive" "$(basename "$binary")"
 
 # Ubuntu runners provide sha256sum; macOS runners provide shasum. Keep both
 # paths so the same script works locally and across the release matrix.
+#
+# Run from the archive's directory so the checksum file lists only the file name.
+# With a path, `shasum -c` can't find the archive after someone downloads it.
+archive_name="$(basename "$archive")"
 if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$archive" > "$checksum"
+  (cd "$dist_dir" && sha256sum "$archive_name") > "$checksum"
 else
-  shasum -a 256 "$archive" > "$checksum"
+  (cd "$dist_dir" && shasum -a 256 "$archive_name") > "$checksum"
 fi
 
 echo "$archive"
