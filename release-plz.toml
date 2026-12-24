@@ -1,9 +1,16 @@
 [workspace]
 changelog_path = "./CHANGELOG.md"
 changelog_config = "cliff.toml"
+# All crates share one version and one changelog, so only `jk` writes the entry.
+changelog_update = false
 release_always = false
 semver_check = false
 
 git_release_body = """
 {{ changelog | replace(from=" by @", to=" by ") }}
 """
+
+[[package]]
+name = "jk"
+changelog_update = true
+changelog_include = ["jk-cli", "jk-core", "jk-tui"]

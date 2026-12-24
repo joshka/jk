@@ -2,13 +2,17 @@
 
 [changelog]
 header = "# Changelog\n\n"
+# release-plz finds a release's notes by its version heading. Without one, the release PR and the
+# GitHub release show the previous version's notes.
 body = """
-{% for group, commits in commits | group_by(attribute="group") %}
-## {{ group | upper_first }}
 
-{% for commit in commits %}
+## {{ version }} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | upper_first }}
+
+{% for commit in commits -%}
 - {{ commit.message | split(pat="\n") | first | trim }}
-{% endfor %}
+{% endfor -%}
 {% endfor %}
 """
 trim = true
