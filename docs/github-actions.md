@@ -30,6 +30,13 @@ it.
 The `lockfile` job runs `gh actions-lock --verify`. It fails when the lockfile doesn't match the
 workflows, or when a locked commit no longer checks out upstream.
 
+## Beta lints
+
+`.github/workflows/beta.yml` runs clippy on beta Rust daily and on every push to `main`, so new lints
+show up before they reach stable. A failure opens an issue labelled `beta-lints`, later failures
+update it, and the next passing run on `main` closes it. It isn't part of `required` and never blocks
+a merge.
+
 ## Setup
 
 ```sh
