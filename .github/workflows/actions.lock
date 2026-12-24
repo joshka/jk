@@ -3,6 +3,11 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/beta.yml':
+        - 'actions/checkout@v6.0.3'
+        - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+        - 'swatinem/rust-cache@v2.9.1'
+        - 'taiki-e/install-action@v2.81.10'
     '.github/workflows/betamax-report.yml':
         - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
     '.github/workflows/betamax.yml':

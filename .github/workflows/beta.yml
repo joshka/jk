@@ -1,0 +1,151 @@
+name: Beta lints
+
+# Runs clippy on beta Rust so new lints surface before they reach stable and break CI. A failure
+# opens one tracking issue, later failures update it, and the next passing run closes it. This is
+# deliberately not a pull request check: a new beta must never block unrelated work.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  # Lets a merged fix close the issue without waiting for the next daily run.
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# Queue instead of cancelling, so two runs never edit the tracking issue at once.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  clippy:
+    name: Clippy (beta)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: beta
+    outputs:
+      # Empty or "skipped" when setup failed, which says nothing about lints.
+      outcome: ${{ steps.clippy.outcome }}
+      rustc: ${{ steps.version.outputs.rustc }}
+      log: ${{ steps.clippy.outputs.log }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9 # master
+        with:
+          toolchain: beta
+          components: clippy
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2.9.1
+
+      - name: Install just
+        uses: taiki-e/install-action@v2.81.10
+        with:
+          tool: just
+
+      - name: Record Rust version
+        id: version
+        run: echo "rustc=$(rustc --version)" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch dependencies
+        # Separate from clippy so a registry outage isn't reported as a lint failure.
+        run: cargo fetch --locked
+
+      - name: Run clippy
+        id: clippy
+        env:
+          CARGO_TERM_COLOR: never
+          CARGO_TERM_QUIET: "true"
+        run: |
+          status=0
+          just clippy 2>&1 | tee clippy.log || status=$?
+          delimiter="clippy-$(uuidgen)"
+          {
+            echo "log<<$delimiter"
+            # Issue bodies are limited to 65,536 characters.
+            head -n 300 clippy.log
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+          exit "$status"
+        shell: bash
+
+  report:
+    name: Update tracking issue
+    needs: clippy
+    # A manual run on a branch says nothing about main, so it must not touch the issue.
+    if: >-
+      ${{
+        !cancelled()
+        && github.ref == 'refs/heads/main'
+        && contains(fromJSON('["success", "failure"]'), needs.clippy.outputs.outcome)
+      }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      LABEL: beta-lints
+      OUTCOME: ${{ needs.clippy.outputs.outcome }}
+      RUSTC: ${{ needs.clippy.outputs.rustc }}
+      LOG: ${{ needs.clippy.outputs.log }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update, or close the issue
+        run: |
+          issue="$(gh issue list --label "$LABEL" --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+
+          if [ "$OUTCOME" = "success" ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" \
+                --comment "Clippy passes on \`$RUSTC\` at $GITHUB_SHA ([run]($RUN_URL))."
+            fi
+            exit 0
+          fi
+
+          cat > body.md <<BODY
+          Clippy fails on beta Rust. These lints will break CI when this beta becomes stable.
+
+          - Toolchain: \`$RUSTC\`
+          - Commit: $GITHUB_SHA
+          - Latest failing run: $RUN_URL
+
+          To reproduce:
+
+          \`\`\`sh
+          rustup update beta
+          RUSTUP_TOOLCHAIN=beta just clippy
+          \`\`\`
+
+          Later failures update this issue. It closes automatically when clippy passes on \`main\`.
+
+          <details><summary>Clippy output (first 300 lines)</summary>
+
+          \`\`\`\`text
+          $LOG
+          \`\`\`\`
+
+          </details>
+          BODY
+
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file body.md
+          else
+            gh label create "$LABEL" --force --color D93F0B \
+              --description "Clippy failures on beta Rust, managed by beta.yml"
+            gh issue create --title "Clippy fails on beta Rust" --label "$LABEL" \
+              --body-file body.md
+          fi
+        shell: bash
