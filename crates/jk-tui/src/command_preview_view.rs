@@ -226,8 +226,7 @@ fn footer_text(run_options: bool, scrolls: bool, width: u16) -> Text<'static> {
     let mut lines = Vec::new();
     if run_options {
         if width < 51 {
-            lines.push(Line::from(spans));
-            spans = Vec::new();
+            lines.push(Line::from(std::mem::take(&mut spans)));
         } else {
             spans.push(Span::raw("  "));
         }

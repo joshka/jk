@@ -253,7 +253,7 @@
     },
     {
       "path": "crates/jk/src/cli.rs",
-      "sha256": "cca6b705431ee605995d7340e22bccf0e604be4ec1579d34c7bb3031eb71452a"
+      "sha256": "179859145db754c0e4b1b7d25fd2b7d2b219658143f06b8fa87d71f844015a58"
     },
     {
       "path": "crates/jk/src/command_mode.rs",
@@ -2791,7 +2791,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct LogArgs",
-          "line": 396
+          "line": 317
         }
       ],
       "scenario_ids": [
@@ -3928,7 +3928,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct ShowArgs",
-          "line": 502
+          "line": 423
         }
       ],
       "scenario_ids": [
@@ -4008,7 +4008,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct StatusArgs",
-          "line": 516
+          "line": 437
         }
       ],
       "scenario_ids": [
@@ -4088,7 +4088,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1290
+          "line": 1305
         }
       ],
       "scenario_ids": [

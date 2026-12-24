@@ -114,6 +114,30 @@ jobs:
       - name: Check MSRV
         run: cargo check --all-targets
 
+  windows:
+    name: Windows
+    # jk is used on Windows but the other jobs run on Linux. This answers only
+    # "does it still compile there?"
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9 # master
+        with:
+          toolchain: stable
+
+      - name: Cache Rust builds
+        uses: Swatinem/rust-cache@v2.9.1
+
+      - name: Check
+        run: cargo check --workspace --locked
+
   zizmor:
     name: GitHub Actions security
     runs-on: ubuntu-latest
@@ -170,6 +194,7 @@ jobs:
       - check
       - markdown
       - msrv
+      - windows
       - zizmor
       - actionlint
       - lockfile

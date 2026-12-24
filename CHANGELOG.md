@@ -5,6 +5,11 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
+### Windows
+
+- Fix every key acting twice on Windows, where key releases were handled as presses
+  ([#64](https://github.com/joshka/jk/issues/64)).
+
 ### 0.3 compatibility and workflows
 
 - Prepare the workspace for 0.3.0. New public command-family and action-menu variants require

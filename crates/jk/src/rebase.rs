@@ -332,10 +332,6 @@ pub fn open_rebase_destination(state: &mut AppState, command_source: &JjRebase) 
 
 /// Handles selector input. Confirming creates a preview and never executes a command.
 pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
-    if key.kind == KeyEventKind::Release {
-        return InputModeResult::Handled;
-    }
-
     let Some(InputMode::RebaseDestination { pending }) = state.modes.active_mut() else {
         return InputModeResult::Unhandled;
     };

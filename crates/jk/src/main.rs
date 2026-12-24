@@ -19,7 +19,7 @@ use std::time::Duration;
 use clap::Parser;
 use color_eyre::Result;
 use color_eyre::eyre::eyre;
-use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::force_color_output;
 #[cfg(test)]
 use jk_cli::AbandonQuery;
@@ -273,24 +273,6 @@ fn run_terminal(
 
         match event {
             Event::Key(key) => {
-                let mode_result = handle_input_mode_with_workspaces(
-                    &mut state,
-                    &mut source,
-                    diff_source,
-                    describe_source,
-                    workspaces_source,
-                    bookmarks_source,
-                    command_repository.as_deref(),
-                    key,
-                );
-                let app_key = match mode_result {
-                    InputModeResult::Handled => {
-                        needs_redraw = true;
-                        continue;
-                    }
-                    InputModeResult::Unhandled => AppKey::from_crossterm(key),
-                    InputModeResult::Action(action) => AppKey::from_action_menu(action),
-                };
                 let mut sources = AppSources {
                     log: &mut source,
                     diff: diff_source,
@@ -309,7 +291,13 @@ fn run_terminal(
                     bookmarks: bookmarks_source,
                     remotes: remotes_source,
                 };
-                if dispatch_app_key(&mut state, &mut sources, key, app_key) == DispatchResult::Quit
+                if handle_key(
+                    &mut state,
+                    &mut sources,
+                    describe_source,
+                    command_repository.as_deref(),
+                    key,
+                ) == DispatchResult::Quit
                 {
                     break;
                 }
@@ -333,6 +321,36 @@ fn run_terminal(
     }
 
     Ok(())
+}
+
+/// Routes one key event to the open prompt or dialog, or else to the active view.
+fn handle_key(
+    state: &mut AppState,
+    sources: &mut AppSources<'_>,
+    describe_source: &JjDescribe,
+    command_repository: Option<&Path>,
+    key: KeyEvent,
+) -> DispatchResult {
+    // Windows reports releases as well as presses; acting on both would handle each key twice.
+    if key.kind == KeyEventKind::Release {
+        return DispatchResult::Continue;
+    }
+    let mode_result = handle_input_mode_with_workspaces(
+        state,
+        sources.log,
+        sources.diff,
+        describe_source,
+        sources.workspaces,
+        sources.bookmarks,
+        command_repository,
+        key,
+    );
+    let app_key = match mode_result {
+        InputModeResult::Handled => return DispatchResult::Continue,
+        InputModeResult::Unhandled => AppKey::from_crossterm(key),
+        InputModeResult::Action(action) => AppKey::from_action_menu(action),
+    };
+    dispatch_app_key(state, sources, key, app_key)
 }
 
 /// Query before the event loop owns terminal input; unsupported terminals keep a readable fallback.
@@ -540,9 +558,6 @@ fn handle_input_mode_with_workspaces(
         state.modes.active(),
         Some(InputMode::DescribeMessage { .. })
     ) {
-        if key.kind == crossterm::event::KeyEventKind::Release {
-            return InputModeResult::Handled;
-        }
         if key.code == KeyCode::Esc {
             state.modes.pop();
         } else if key.code == KeyCode::Enter && key.modifiers.is_empty() {
