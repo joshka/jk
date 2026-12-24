@@ -19,7 +19,7 @@ use std::time::Duration;
 use clap::Parser;
 use color_eyre::Result;
 use color_eyre::eyre::eyre;
-use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::style::force_color_output;
 #[cfg(test)]
 use jk_cli::AbandonQuery;
@@ -331,6 +331,10 @@ fn handle_key(
     command_repository: Option<&Path>,
     key: KeyEvent,
 ) -> DispatchResult {
+    // Windows reports releases as well as presses; acting on both would handle each key twice.
+    if key.kind == KeyEventKind::Release {
+        return DispatchResult::Continue;
+    }
     let mode_result = handle_input_mode_with_workspaces(
         state,
         sources.log,
@@ -554,9 +558,6 @@ fn handle_input_mode_with_workspaces(
         state.modes.active(),
         Some(InputMode::DescribeMessage { .. })
     ) {
-        if key.kind == crossterm::event::KeyEventKind::Release {
-            return InputModeResult::Handled;
-        }
         if key.code == KeyCode::Esc {
             state.modes.pop();
         } else if key.code == KeyCode::Enter && key.modifiers.is_empty() {

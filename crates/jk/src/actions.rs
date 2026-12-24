@@ -405,6 +405,48 @@ mod tests {
     }
 
     #[test]
+    fn releasing_a_movement_key_does_not_move_again() {
+        let mut state = AppState::new(log_app_view_with_changes(["aaa", "bbb", "ccc"]));
+
+        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Press);
+        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Release);
+
+        let AppView::Log(log) = state.views.active() else {
+            panic!("log view");
+        };
+        assert_eq!(log.selected_change_id(), Some("bbb"));
+    }
+
+    #[test]
+    fn releasing_the_prompt_key_leaves_the_prompt_empty() {
+        let mut state = AppState::new(log_app_view_with_changes(["aaa"]));
+
+        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Press);
+        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Release);
+
+        assert_eq!(
+            state.modes.active(),
+            Some(&InputMode::JjCommand {
+                input: String::new(),
+                error: None,
+            })
+        );
+    }
+
+    #[test]
+    fn releasing_escape_after_closing_a_prompt_does_not_quit() {
+        let mut state = AppState::new(log_app_view_with_changes(["aaa"]));
+        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Press);
+
+        let press = send_key(&mut state, KeyCode::Esc, KeyEventKind::Press);
+        let release = send_key(&mut state, KeyCode::Esc, KeyEventKind::Release);
+
+        assert_eq!(press, DispatchResult::Continue);
+        assert_eq!(release, DispatchResult::Continue);
+        assert_eq!(state.modes.active(), None);
+    }
+
+    #[test]
     fn direct_mutation_keys_are_menu_only_on_log() {
         let mut state = AppState::new(AppView::Log(jk_tui::log_view::LogView::default()));
         let before = state.views.active().clone();
