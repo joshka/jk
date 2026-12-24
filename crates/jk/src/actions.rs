@@ -384,10 +384,25 @@ fn search_input_mode(state: &AppState) -> InputMode {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+    use jk_cli::JjDescribe;
     use jk_tui::bookmark_view::{BookmarkRow, BookmarkView, BookmarkViewSnapshot};
 
     use super::*;
+    use crate::test_support::log_app_view_with_changes;
+
+    #[test]
+    fn repeated_key_keeps_moving() {
+        let mut state = AppState::new(log_app_view_with_changes(["aaa", "bbb", "ccc"]));
+
+        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Press);
+        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Repeat);
+
+        let AppView::Log(log) = state.views.active() else {
+            panic!("log view");
+        };
+        assert_eq!(log.selected_change_id(), Some("ccc"));
+    }
 
     #[test]
     fn direct_mutation_keys_are_menu_only_on_log() {
@@ -435,6 +450,20 @@ mod tests {
     }
 
     fn dispatch_key(state: &mut AppState, key: KeyEvent) -> DispatchResult {
+        with_default_sources(|sources| {
+            dispatch_app_key(state, sources, key, AppKey::from_crossterm(key))
+        })
+    }
+
+    /// Sends one key event through the same routing as the event loop.
+    fn send_key(state: &mut AppState, code: KeyCode, kind: KeyEventKind) -> DispatchResult {
+        let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);
+        with_default_sources(|sources| {
+            crate::handle_key(state, sources, &JjDescribe::default(), None, key)
+        })
+    }
+
+    fn with_default_sources<T>(run: impl FnOnce(&mut AppSources<'_>) -> T) -> T {
         let mut log = JjLog::default();
         let diff = JjDiff::default();
         let evolog = JjEvolog::default();
@@ -468,6 +497,6 @@ mod tests {
             remotes: &JjGitRemote::default(),
         };
 
-        dispatch_app_key(state, &mut sources, key, AppKey::from_crossterm(key))
+        run(&mut sources)
     }
 }

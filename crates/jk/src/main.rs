@@ -273,24 +273,6 @@ fn run_terminal(
 
         match event {
             Event::Key(key) => {
-                let mode_result = handle_input_mode_with_workspaces(
-                    &mut state,
-                    &mut source,
-                    diff_source,
-                    describe_source,
-                    workspaces_source,
-                    bookmarks_source,
-                    command_repository.as_deref(),
-                    key,
-                );
-                let app_key = match mode_result {
-                    InputModeResult::Handled => {
-                        needs_redraw = true;
-                        continue;
-                    }
-                    InputModeResult::Unhandled => AppKey::from_crossterm(key),
-                    InputModeResult::Action(action) => AppKey::from_action_menu(action),
-                };
                 let mut sources = AppSources {
                     log: &mut source,
                     diff: diff_source,
@@ -309,7 +291,13 @@ fn run_terminal(
                     bookmarks: bookmarks_source,
                     remotes: remotes_source,
                 };
-                if dispatch_app_key(&mut state, &mut sources, key, app_key) == DispatchResult::Quit
+                if handle_key(
+                    &mut state,
+                    &mut sources,
+                    describe_source,
+                    command_repository.as_deref(),
+                    key,
+                ) == DispatchResult::Quit
                 {
                     break;
                 }
@@ -333,6 +321,32 @@ fn run_terminal(
     }
 
     Ok(())
+}
+
+/// Routes one key event to the open prompt or dialog, or else to the active view.
+fn handle_key(
+    state: &mut AppState,
+    sources: &mut AppSources<'_>,
+    describe_source: &JjDescribe,
+    command_repository: Option<&Path>,
+    key: KeyEvent,
+) -> DispatchResult {
+    let mode_result = handle_input_mode_with_workspaces(
+        state,
+        sources.log,
+        sources.diff,
+        describe_source,
+        sources.workspaces,
+        sources.bookmarks,
+        command_repository,
+        key,
+    );
+    let app_key = match mode_result {
+        InputModeResult::Handled => return DispatchResult::Continue,
+        InputModeResult::Unhandled => AppKey::from_crossterm(key),
+        InputModeResult::Action(action) => AppKey::from_action_menu(action),
+    };
+    dispatch_app_key(state, sources, key, app_key)
 }
 
 /// Query before the event loop owns terminal input; unsupported terminals keep a readable fallback.
