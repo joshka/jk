@@ -5,7 +5,7 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/beta.yml':
         - 'actions/checkout@v6.0.3'
-        - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+        - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         - 'swatinem/rust-cache@v2.9.1'
         - 'taiki-e/install-action@v2.81.10'
     '.github/workflows/betamax-report.yml':
@@ -14,14 +14,14 @@ workflows:
         - 'actions/checkout@v6.0.3'
         - 'actions/download-artifact@v4.3.0'
         - 'actions/upload-artifact@v4.6.2'
-        - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+        - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
         - 'swatinem/rust-cache@v2.9.1'
         - 'taiki-e/install-action@v2.81.10'
     '.github/workflows/ci.yml':
         - 'actions/checkout@v6.0.3'
         - 'actions/setup-node@v5.0.0'
-        - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+        - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         - 'swatinem/rust-cache@v2.9.1'
         - 'taiki-e/install-action@v2.81.10'
         - 'zizmorcore/zizmor-action@v0.8.1'
@@ -34,7 +34,7 @@ workflows:
     '.github/workflows/release-plz.yml':
         - 'actions/checkout@v6.0.3'
         - 'actions/create-github-app-token@v2.2.2'
-        - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+        - 'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         - 'release-plz/action@v0.5.130'
         - 'swatinem/rust-cache@v2.9.1'
         - 'taiki-e/install-action@v2.81.10'
@@ -91,9 +91,9 @@ dependencies:
         commit: 'sha1-30b5ca8b54e1dcffd9548bc87ede1531310fdc67'
         owner_id: 110581826
         repo_id: 321270638
-    'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9':
-        ref: 'master'
-        commit: 'sha1-3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
+    'dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31':
+        ref: 'v1'
+        commit: 'sha1-d915a31d3cb64096b97269d1c7dd6373c82e7d31'
         owner_id: 1940490
         repo_id: 260749683
     'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370':
