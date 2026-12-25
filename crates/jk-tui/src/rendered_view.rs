@@ -425,6 +425,28 @@ mod tests {
     }
 
     #[test]
+    fn colored_command_output_keeps_panel_colors_after_ansi_resets() {
+        let snapshot = InspectionSnapshot::new(
+            "jj log",
+            "Command: jj log\nStatus: success\n\nStdout:\n\u{1b}[31mred\u{1b}[0m plain \u{1b}[44mblue\u{1b}[49m end\n",
+        )
+        .with_title("jj log");
+        let mut view = RenderedView::command_output(snapshot);
+        let mut terminal = Terminal::new(TestBackend::new(32, 8)).expect("terminal");
+
+        terminal.draw(|frame| view.render(frame)).expect("draw");
+
+        let buffer = terminal.backend().buffer();
+        assert!(buffer_line(buffer, 5).starts_with("red plain blue end"));
+        assert_eq!(buffer[(0, 5)].fg, Color::Red);
+        assert_eq!(buffer[(0, 5)].bg, COMMAND_OUTPUT_BACKGROUND);
+        assert_eq!(buffer[(4, 5)].fg, Color::White);
+        assert_eq!(buffer[(4, 5)].bg, COMMAND_OUTPUT_BACKGROUND);
+        assert_eq!(buffer[(10, 5)].bg, Color::Blue);
+        assert_eq!(buffer[(15, 5)].bg, COMMAND_OUTPUT_BACKGROUND);
+    }
+
+    #[test]
     fn failed_command_status_uses_destructive_region_color() {
         let snapshot = InspectionSnapshot::new(
             "false",
