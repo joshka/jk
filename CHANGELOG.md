@@ -5,6 +5,13 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-26
+
+### Other
+
+- Keep panel colors behind colored command output ([#73](https://github.com/joshka/jk/pull/73))
+- chore: update Cargo.lock dependencies
+
 ## 0.3.0 - 2026-12-24
 
 ### Other
