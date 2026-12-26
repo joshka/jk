@@ -30,7 +30,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -44,12 +44,12 @@ jobs:
         run: rustup toolchain install nightly --component rustfmt
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@v2.9.1
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Install validation tools
-        uses: taiki-e/install-action@v2.81.10
+        uses: taiki-e/install-action@v2.91.5
         with:
-          tool: cargo-deny,cargo-udeps,just,jj-cli@0.45.1
+          tool: cargo-deny,cargo-udeps,just,jj-cli@0.48.0
 
       - name: Check release baseline
         # Mirrors local release validation except for Markdown, which is split
@@ -70,7 +70,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -83,7 +83,7 @@ jobs:
         run: npm install --global markdownlint-cli2@0.22.1
 
       - name: Install just
-        uses: taiki-e/install-action@v2.81.10
+        uses: taiki-e/install-action@v2.91.5
         with:
           tool: just
 
@@ -99,7 +99,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -109,7 +109,7 @@ jobs:
           toolchain: "1.89"
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@v2.9.1
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Check MSRV
         run: cargo check --all-targets
@@ -123,7 +123,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -133,7 +133,7 @@ jobs:
           toolchain: stable
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@v2.9.1
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Check
         run: cargo check --workspace --locked
@@ -146,12 +146,12 @@ jobs:
       security-events: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
       - name: Run zizmor
-        uses: zizmorcore/zizmor-action@v0.8.1
+        uses: zizmorcore/zizmor-action@v0.9.2
 
   actionlint:
     name: actionlint
@@ -160,7 +160,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -179,7 +179,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v6.0.3
+      - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
       - run: gh extension install github/gh-actions-lock --pin v0.5.1
