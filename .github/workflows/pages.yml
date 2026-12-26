@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4.4.0
         with:
-          node-version: 22.12.0
+          node-version: 26.15.1
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
 
