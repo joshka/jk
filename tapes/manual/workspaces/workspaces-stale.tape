@@ -28,18 +28,18 @@ Show
 Caption "Another workspace removed scratch's old README. Synchronize scratch's working directory."
 Sleep 3s
 Type "j"
-Type "u"
+Type "as"
 Wait+Screen "Update stale workspace?"
 Wait+Screen "scratch"
 Sleep 3s
 Screenshot target/manual/workspaces-stale-preview.png
 State target/manual/workspaces-stale-preview.json
 Caption "Cancel first: the preview has not updated the selected working copy."
-Type "n"
+Escape
 Wait+Screen "jk  workspace list"
 Sleep 2s
 Caption "Confirm the update to synchronize scratch while retaining its local work."
-Type "u"
+Type "as"
 Wait+Screen "Update stale workspace?"
 Sleep 2s
 Enter
@@ -50,7 +50,7 @@ Screenshot target/manual/workspaces-stale-updated.png
 State target/manual/workspaces-stale-updated.json
 
 Caption "Verify the result: README was removed, and the local KEEP-ME file survives."
-Type "s"
+Type "vs"
 Wait+Screen "jk  -R"
 Wait+Screen "KEEP-ME.txt"
 Wait+Screen "D ../scratch/README.md"
@@ -63,8 +63,8 @@ Wait+Screen "jk  workspace list"
 
 Caption "Running update-stale again reports the already-current state."
 Type "a"
-Wait+Screen "Workspace lifecycle"
-Type "u"
+Wait+Screen "Act"
+Type "s"
 Wait+Screen "Update stale workspace?"
 Sleep 2s
 Enter

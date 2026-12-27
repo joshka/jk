@@ -58,7 +58,7 @@ Sleep 700ms
 Screenshot target/dogfood-artifacts/readme-media/jk-log-expanded-v3.png
 State target/dogfood-artifacts/readme-media/jk-log-expanded-v3.json
 
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Sleep 1200ms
 Type "}"
@@ -79,7 +79,7 @@ Type "j"
 Sleep 900ms
 Type "+"
 Sleep 800ms
-Type "H"
+Type "gh"
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 900ms
 Hide

@@ -109,13 +109,31 @@ pub fn open(
     });
 }
 
+/// Asks before an undo or redo where there is no graph to show it in: on another list, or in a
+/// terminal that can't tint a panel.
+pub fn open_command(state: &mut AppState, source: &JjRecovery, command: RecoveryCommand) {
+    let preview = source.spec_for(command).command_preview();
+    let mut pending = match command {
+        RecoveryCommand::Undo => PendingCommandPreview::undo(preview),
+        RecoveryCommand::Redo => PendingCommandPreview::redo(preview),
+    };
+    pending.details = vec![
+        match command {
+            RecoveryCommand::Undo => "Takes back the latest operation, whatever made it.",
+            RecoveryCommand::Redo => "Brings back the operation that was undone last.",
+        }
+        .to_owned(),
+    ];
+    state.modes.push(InputMode::CommandPreview { pending });
+}
+
 /// Handles a key. `Enter` turns the question into a command that is ready to run.
 pub fn handle_input(state: &mut AppState, key: KeyEvent) {
     let Some(InputMode::Recovery { pending }) = state.modes.active() else {
         return;
     };
     match key.code {
-        KeyCode::Esc => {
+        KeyCode::Esc | KeyCode::Char('q') => {
             state.modes.pop();
         }
         KeyCode::Enter if key.kind == KeyEventKind::Press => {
@@ -161,6 +179,10 @@ mod tests {
     fn escape_leaves_everything_as_it_is() {
         let mut state = asking(RecoveryCommand::Undo);
         press(&mut state, KeyCode::Esc);
+        assert_eq!(state.modes.active(), None);
+
+        let mut state = asking(RecoveryCommand::Undo);
+        press(&mut state, KeyCode::Char('q'));
         assert_eq!(state.modes.active(), None);
     }
 

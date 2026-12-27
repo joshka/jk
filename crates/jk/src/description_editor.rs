@@ -58,6 +58,16 @@ impl DescriptionEditor {
         self.textarea.lines().join("\n")
     }
 
+    /// Whether some text is selected, which `Ctrl-c` then copies.
+    pub fn has_selection(&self) -> bool {
+        self.textarea.is_selecting()
+    }
+
+    /// Inserts text that may have several lines, in place of a selection.
+    pub fn insert(&mut self, text: &str) {
+        self.textarea.insert_str(text);
+    }
+
     pub fn input(&mut self, key: KeyEvent) {
         if key.kind == KeyEventKind::Release {
             return;

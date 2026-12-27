@@ -1,28 +1,22 @@
 use jk_cli::{DiffFormat, LogTemplateSelection};
-use jk_tui::command_discovery::{ActionMenuRow, BindingContext, action_menu_rows};
+use jk_tui::command_discovery::{BindingContext, Menu, menu_rows};
 use jk_tui::diff_view::DiffView;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MenuDirection {
     Previous,
     Next,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ViewOptionRow {
-    LogTemplate,
-    DiffFormat(DiffFormat),
-    Placeholder,
-}
-
-const DIFF_VIEW_OPTION_ROWS: &[ViewOptionRow] = &[
-    ViewOptionRow::DiffFormat(DiffFormat::Patch),
-    ViewOptionRow::DiffFormat(DiffFormat::Summary),
-    ViewOptionRow::DiffFormat(DiffFormat::Stat),
-    ViewOptionRow::DiffFormat(DiffFormat::Types),
-    ViewOptionRow::DiffFormat(DiffFormat::NameOnly),
-    ViewOptionRow::DiffFormat(DiffFormat::Git),
-    ViewOptionRow::DiffFormat(DiffFormat::ColorWords),
+/// The formats of jj's own diff, in the order they are offered.
+pub const DIFF_FORMATS: [DiffFormat; 7] = [
+    DiffFormat::Patch,
+    DiffFormat::Summary,
+    DiffFormat::Stat,
+    DiffFormat::Types,
+    DiffFormat::NameOnly,
+    DiffFormat::Git,
+    DiffFormat::ColorWords,
 ];
 
 pub fn wrapped_selection(selected: usize, row_count: usize, direction: MenuDirection) -> usize {
@@ -37,131 +31,41 @@ pub fn wrapped_selection(selected: usize, row_count: usize, direction: MenuDirec
     }
 }
 
-pub fn action_menu_lines(context: BindingContext, selected: usize, width: usize) -> Vec<String> {
-    let rows = action_menu_rows(context);
-    if rows.is_empty() {
-        return vec![
-            "This view is read-only; no repository actions are available.".to_owned(),
-            String::new(),
-            "esc close".to_owned(),
-        ];
-    }
-
-    let compact = width < 64;
-    let key_width = rows.iter().map(|row| row.key.len()).max().unwrap_or(0);
+/// The rows of a menu, with the key that chooses each and what happens before it changes anything.
+pub fn menu_lines(menu: Menu, context: BindingContext, selected: usize) -> Vec<String> {
+    let rows = menu_rows(menu, context);
     let label_width = rows.iter().map(|row| row.label.len()).max().unwrap_or(0);
-    let mut lines = Vec::new();
-    let mut previous_group = None;
-    for (index, row) in rows.iter().enumerate() {
-        if previous_group != Some(row.group) {
-            if previous_group.is_some() {
-                lines.push(String::new());
-            }
-            lines.push(format!("{}:", row.group.label()));
-            previous_group = Some(row.group);
-        }
-        lines.push(action_menu_row_line(
-            *row,
-            index == selected,
-            key_width,
-            label_width,
-            compact,
-        ));
-    }
-
-    lines.push(String::new());
-    lines.push(if compact {
-        "enter open   key select   esc close".to_owned()
-    } else {
-        "j/k move   enter open   esc close".to_owned()
-    });
-    lines
+    rows.iter()
+        .enumerate()
+        .map(|(index, row)| {
+            let marker = if index == selected { ">" } else { " " };
+            let line = format!(
+                "{marker} {}  {:<label_width$}  {}",
+                row.key, row.label, row.note
+            );
+            line.trim_end().to_owned()
+        })
+        .chain([
+            String::new(),
+            "j/k move   enter choose   esc close".to_owned(),
+        ])
+        .collect()
 }
 
-fn action_menu_row_line(
-    row: ActionMenuRow,
-    selected: bool,
-    key_width: usize,
-    label_width: usize,
-    compact: bool,
-) -> String {
-    let marker = if selected { ">" } else { " " };
-    let safety = row.safety.compact_label();
-    if compact {
-        format!("{marker} {:<key_width$}  {}  {safety}", row.key, row.label)
-    } else {
-        format!(
-            "{marker} {:<key_width$}  {:<label_width$}  {safety}",
-            row.key, row.label
-        )
-    }
-}
-
-pub const fn view_option_rows(context: BindingContext) -> &'static [ViewOptionRow] {
-    match context {
-        BindingContext::Log => &[ViewOptionRow::LogTemplate],
-        BindingContext::Diff => DIFF_VIEW_OPTION_ROWS,
-        BindingContext::Inspection
-        | BindingContext::Workspaces
-        | BindingContext::CommandHistory
-        | BindingContext::OperationLog => &[ViewOptionRow::Placeholder],
-    }
-}
-
-pub fn view_options_lines(
-    context: BindingContext,
-    selected: usize,
-    template: &LogTemplateSelection,
-    active_diff_format: Option<DiffFormat>,
-) -> Vec<String> {
-    match context {
-        BindingContext::Log => {
-            let marker = if selected == 0 { ">" } else { " " };
-            vec![
-                format!("{marker} {:<18} {}", "Template", template.label()),
-                String::new(),
-                "j/k or arrows move   enter open   esc close".to_owned(),
-            ]
-        }
-        BindingContext::Diff => {
-            let active = active_diff_format.unwrap_or(DiffFormat::Patch);
-            let mut lines = DIFF_VIEW_OPTION_ROWS
-                .iter()
-                .enumerate()
-                .map(|(index, row)| {
-                    let marker = if index == selected { ">" } else { " " };
-                    let ViewOptionRow::DiffFormat(format) = row else {
-                        unreachable!("diff view rows are all formats");
-                    };
-                    let active_marker = if *format == active { "*" } else { " " };
-                    format!("{marker} {active_marker} {:<14}", format.label())
-                })
-                .collect::<Vec<_>>();
-            lines.push(String::new());
-            lines.push("j/k or arrows move   enter apply   esc close".to_owned());
-            lines
-        }
-        BindingContext::Inspection => vec![
-            "No view options in this slice.".to_owned(),
+pub fn diff_format_lines(selected: usize, active: DiffFormat) -> Vec<String> {
+    DIFF_FORMATS
+        .iter()
+        .enumerate()
+        .map(|(index, format)| {
+            let marker = if index == selected { ">" } else { " " };
+            let active_marker = if *format == active { "*" } else { " " };
+            format!("{marker} {active_marker} {}", format.label())
+        })
+        .chain([
             String::new(),
-            "esc close".to_owned(),
-        ],
-        BindingContext::Workspaces => vec![
-            "No workspace view options in this slice.".to_owned(),
-            String::new(),
-            "esc close".to_owned(),
-        ],
-        BindingContext::CommandHistory => vec![
-            "No command history options in this slice.".to_owned(),
-            String::new(),
-            "esc close".to_owned(),
-        ],
-        BindingContext::OperationLog => vec![
-            "No operation log options in this slice.".to_owned(),
-            String::new(),
-            "esc close".to_owned(),
-        ],
-    }
+            "j/k move   enter apply   esc close".to_owned(),
+        ])
+        .collect()
 }
 
 pub fn diff_file_list_lines(view: &DiffView, selected: usize) -> Vec<String> {
@@ -186,7 +90,7 @@ pub fn file_list_lines(paths: &[&str], selected: usize) -> Vec<String> {
         })
         .chain(std::iter::once(String::new()))
         .chain(std::iter::once(
-            "j/k or arrows move   enter jump   esc close".to_owned(),
+            "j/k move   enter jump   esc close".to_owned(),
         ))
         .collect()
 }
@@ -202,7 +106,7 @@ pub fn template_selector_lines(options: &[LogTemplateSelection], selected: usize
         })
         .chain(std::iter::once(String::new()))
         .chain(std::iter::once(
-            "j/k or arrows move   enter apply   esc cancel".to_owned(),
+            "j/k move   enter apply   esc cancel".to_owned(),
         ))
         .collect()
 }
@@ -221,76 +125,35 @@ mod tests {
     }
 
     #[test]
-    fn action_menu_groups_ranked_actions_and_marks_selection() {
-        let lines = action_menu_lines(BindingContext::Log, 5, 80);
+    fn a_menu_names_what_happens_first_and_marks_the_selection() {
+        let lines = menu_lines(Menu::Act, BindingContext::Log, 5);
 
-        assert_eq!(lines[0], "Change actions:");
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.starts_with("  m  Describe revision"))
-        );
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.starts_with("> a  Abandon revision")
-                    && line.contains("checks first"))
-        );
-        assert!(lines.iter().any(|line| line == "History and recovery:"));
-    }
-
-    #[test]
-    fn action_menu_compacts_without_losing_keys_or_safety() {
-        let lines = action_menu_lines(BindingContext::Log, 0, 40);
-
-        assert!(lines.iter().all(|line| line.chars().count() <= 40));
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.starts_with("> m  Describe revision"))
-        );
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.contains("a  Abandon revision  checks first"))
+        assert_eq!(lines[0], "  d  describe  enter saves");
+        assert_eq!(lines[5], "> a  abandon   checks first");
+        assert_eq!(
+            lines.last().map(String::as_str),
+            Some("j/k move   enter choose   esc close")
         );
     }
 
     #[test]
-    fn action_menu_explains_read_only_contexts() {
-        assert_eq!(
-            action_menu_lines(BindingContext::Inspection, 0, 80),
-            vec![
-                "This view is read-only; no repository actions are available.".to_owned(),
-                String::new(),
-                "esc close".to_owned(),
-            ]
-        );
+    fn menus_fit_a_narrow_terminal() {
+        for context in BindingContext::ALL {
+            for menu in Menu::ALL {
+                let lines = menu_lines(menu, context, 0);
+                assert!(
+                    lines.iter().all(|line| line.chars().count() <= 36),
+                    "{lines:#?}"
+                );
+            }
+        }
     }
 
     #[test]
-    fn view_options_lines_show_template_or_placeholder() {
-        assert_eq!(
-            view_options_lines(BindingContext::Log, 0, &LogTemplateSelection::Oneline, None),
-            vec![
-                "> Template           oneline".to_owned(),
-                String::new(),
-                "j/k or arrows move   enter open   esc close".to_owned(),
-            ]
-        );
-        assert_eq!(
-            view_options_lines(
-                BindingContext::Inspection,
-                0,
-                &LogTemplateSelection::Configured,
-                None
-            ),
-            vec![
-                "No view options in this slice.".to_owned(),
-                String::new(),
-                "esc close".to_owned(),
-            ]
-        );
+    fn formats_mark_the_one_in_use() {
+        let lines = diff_format_lines(1, DiffFormat::Patch);
+        assert!(lines[0].starts_with("  * "));
+        assert!(lines[1].starts_with(">   "));
     }
 
     #[test]
@@ -307,7 +170,7 @@ mod tests {
                 "  configured         jj configured template".to_owned(),
                 "> compact            builtin_log_compact".to_owned(),
                 String::new(),
-                "j/k or arrows move   enter apply   esc cancel".to_owned(),
+                "j/k move   enter apply   esc cancel".to_owned(),
             ]
         );
     }

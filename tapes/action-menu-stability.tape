@@ -28,7 +28,7 @@ Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Show
 
 Caption "Describe keeps the terminal cursor beside the wrapped text."
-Type "am"
+Type "ad"
 Wait+Screen "Describe revision"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-stability-before-20260918.png
@@ -40,7 +40,7 @@ Wait+Screen "Described revision"
 Sleep 700ms
 
 Caption "Reopening ignores jj's final newline; typing continues in the same place."
-Type "am"
+Type "ad"
 Wait+Screen "Describe revision"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-stability-reopened-20260918.png
@@ -59,7 +59,7 @@ Wait+Screen "Created new change"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-stability-new-20260918.png
 State target/dogfood-artifacts/betamax/action-menu-stability-new-20260918.json
-Type "q"
+Ctrl+c
 Hide
 Caption ""
 Type "exit"

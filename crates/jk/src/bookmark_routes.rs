@@ -71,10 +71,6 @@ pub fn apply_bookmark_action(
                 }
             }
         }
-        BookmarkActionResult::ReturnBack => {
-            state.views.pop();
-        }
-        BookmarkActionResult::Quit => {}
         BookmarkActionResult::Continue => {}
         BookmarkActionResult::Create => open_bookmark_create_prompt(state),
         BookmarkActionResult::Move { name } => open_bookmark_move_prompt(state, name),
@@ -196,7 +192,7 @@ pub fn handle_remote_picker(
 
     use crate::state::InputModeResult;
     match key.code {
-        KeyCode::Esc => {
+        KeyCode::Esc | KeyCode::Char('q') => {
             state.modes.pop();
         }
         KeyCode::Up | KeyCode::Char('k') => {

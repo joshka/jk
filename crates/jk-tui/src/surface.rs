@@ -582,10 +582,34 @@ pub(crate) fn recolor_code(frame: &mut Frame<'_>, area: Rect, theme: &ratatui_di
 
 /// Marks a query where it is on screen, the same way the diff does. `current` is the row, from the
 /// top of `area`, that holds the current match.
+///
+/// [`mark_matches_in_any_case`] does the same for searches that ignore case.
 pub fn mark_matches(frame: &mut Frame<'_>, area: Rect, query: &str, current: Option<usize>) {
+    mark(frame, area, query, current, str::to_owned);
+}
+
+/// Marks a query wherever it is on screen, in capitals or not.
+pub fn mark_matches_in_any_case(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    query: &str,
+    current: Option<usize>,
+) {
+    // Only changing ASCII keeps every place in the text the same.
+    mark(frame, area, query, current, str::to_ascii_lowercase);
+}
+
+fn mark(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    query: &str,
+    current: Option<usize>,
+    fold: fn(&str) -> String,
+) {
     if query.is_empty() {
         return;
     }
+    let query = fold(query);
     let buffer = frame.buffer_mut();
     for (row, y) in (area.top()..area.bottom()).enumerate() {
         // Each cell's place in the text of its row.
@@ -595,7 +619,8 @@ pub fn mark_matches(frame: &mut Frame<'_>, area: Rect, query: &str, current: Opt
             starts.push(text.len());
             text.push_str(buffer[(x, y)].symbol());
         }
-        for (start, found) in text.match_indices(query) {
+        let text = fold(&text);
+        for (start, found) in text.match_indices(&query) {
             let modifier = if current == Some(row) {
                 Modifier::REVERSED
             } else {

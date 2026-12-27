@@ -29,7 +29,7 @@ Wait+Screen "Experiment with forecast caching"
 Sleep 1s
 Show
 Sleep 2s
-Type "am"
+Type "ad"
 Wait+Screen "Describe revision"
 Sleep 3s
 Home
@@ -47,7 +47,7 @@ State target/dogfood-artifacts/betamax/description-editor-editing-20260919.json
 Enter
 Wait+Screen "Described revision"
 Sleep 2s
-Type "am"
+Type "ad"
 Wait+Screen "Describe revision"
 Sleep 4s
 Screenshot target/dogfood-artifacts/betamax/description-editor-reopened-20260919.png

@@ -3,6 +3,7 @@ use jk_core::{CommandHistory, CommandSource, SourceAction, SourceView};
 use jk_tui::command_history_view::{
     CommandHistoryAction, CommandHistoryActionResult, CommandHistorySnapshot, CommandHistoryView,
 };
+use jk_tui::log_view::LogAction;
 use jk_tui::rendered_view::RenderedView;
 
 use crate::AppTransition;
@@ -86,10 +87,7 @@ pub fn open_command_history_operation_with_runner<R: JjCommandRunner>(
                 runner,
             );
         }
-        CommandHistoryActionResult::Continue
-        | CommandHistoryActionResult::Refresh
-        | CommandHistoryActionResult::ReturnBack
-        | CommandHistoryActionResult::Quit => {}
+        CommandHistoryActionResult::Continue | CommandHistoryActionResult::Refresh => {}
         _ => {}
     }
 }
@@ -129,6 +127,8 @@ pub fn open_operation_log_from_with_runner<R: JjCommandRunner>(
         return;
     }
 
+    // It is a list, so it opens as one even from a full screen command.
+    state.reader.close();
     let mut runner = RecordingJjCommandRunner::new(runner, &mut state.history, source);
     let query = OperationQuery::log();
     match operation_source.load_query_with_runner(&query, &mut runner) {
@@ -140,9 +140,9 @@ pub fn open_operation_log_from_with_runner<R: JjCommandRunner>(
             state.views.push(AppView::OperationLog { view });
         }
         Err(error) => {
-            if let AppView::Log(log) = state.views.active_mut() {
-                log.show_error(error.to_string());
-            }
+            let mut view = jk_tui::operation_log_view::OperationLogView::default();
+            view.show_error(error.to_string());
+            state.views.push(AppView::OperationLog { view });
         }
     }
 }
@@ -150,22 +150,18 @@ pub fn open_operation_log_from_with_runner<R: JjCommandRunner>(
 pub fn apply_command_history_action(
     view: &mut CommandHistoryView,
     history: &CommandHistory,
-    action: jk_tui::log_view::LogAction,
+    action: LogAction,
 ) -> AppTransition {
     let history_action = match action {
-        jk_tui::log_view::LogAction::Previous => CommandHistoryAction::Previous,
-        jk_tui::log_view::LogAction::Next => CommandHistoryAction::Next,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => CommandHistoryAction::Previous,
-        jk_tui::log_view::LogAction::ScrollNextLine => CommandHistoryAction::Next,
-        jk_tui::log_view::LogAction::PagePrevious => CommandHistoryAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext | jk_tui::log_view::LogAction::ToggleMark => {
-            CommandHistoryAction::PageNext
-        }
-        jk_tui::log_view::LogAction::First => CommandHistoryAction::First,
-        jk_tui::log_view::LogAction::Last => CommandHistoryAction::Last,
-        jk_tui::log_view::LogAction::Refresh => CommandHistoryAction::Refresh,
-        jk_tui::log_view::LogAction::ToggleHelp => CommandHistoryAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Quit => CommandHistoryAction::Quit,
+        LogAction::Previous => CommandHistoryAction::Previous,
+        LogAction::Next => CommandHistoryAction::Next,
+        LogAction::PagePrevious => CommandHistoryAction::PagePrevious,
+        LogAction::PageNext => CommandHistoryAction::PageNext,
+        LogAction::HalfPagePrevious => CommandHistoryAction::HalfPagePrevious,
+        LogAction::HalfPageNext => CommandHistoryAction::HalfPageNext,
+        LogAction::First => CommandHistoryAction::First,
+        LogAction::Last => CommandHistoryAction::Last,
+        LogAction::Refresh => CommandHistoryAction::Refresh,
         _ => return AppTransition::Continue,
     };
 
@@ -176,8 +172,6 @@ pub fn apply_command_history_action(
                 view: RenderedView::new(details.into_snapshot()),
             });
         }
-        CommandHistoryActionResult::ReturnBack => return AppTransition::PopView,
-        CommandHistoryActionResult::Quit => return AppTransition::Quit,
         CommandHistoryActionResult::Continue => {}
         _ => {}
     }

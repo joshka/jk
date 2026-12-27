@@ -48,7 +48,7 @@ Sleep 1s
 Screenshot target/manual/manual-cancel-refresh-failure.png
 State target/manual/manual-cancel-refresh-failure.json
 Sleep 2s
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Enter
 Wait+Screen "fixture refresh failed"
@@ -58,7 +58,7 @@ State target/manual/manual-cancel-refresh-details.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-cancel-refresh"
 Enter

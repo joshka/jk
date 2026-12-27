@@ -1,15 +1,15 @@
 //! The answer beside or below a list: what jj says about the selected row.
 
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
-use jk_tui::change::{Change, SIDE_BY_SIDE, TEMPLATE};
+use jk_tui::change::{Change, TEMPLATE};
 use jk_tui::chrome::{ViewChrome, render_help_overlay};
+use jk_tui::command_discovery::{BindingContext, MenuAction, hints};
+use jk_tui::log_view::LogAction;
 use jk_tui::split::{self, ListSize};
 use jk_tui::styles::TITLE;
 use jk_tui::surface;
@@ -18,6 +18,7 @@ use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
+use crate::key::AppKey;
 use crate::menus::file_list_lines;
 use crate::state::AppView;
 
@@ -68,8 +69,8 @@ pub struct Reader {
     zoomed: bool,
     /// Whether each change opens at its files, as `d` asked, and not at its description.
     at_files: bool,
-    /// Whether jj is set up to draw diffs with another program, which `d` then shows.
-    diff_tool: Arc<AtomicBool>,
+    /// The rows of the answer that were on screen when it was last drawn.
+    page: usize,
     /// The highlighted file while the list of files is open.
     picking: Option<usize>,
     side_by_side: bool,
@@ -90,7 +91,7 @@ impl Default for Reader {
             scroll: 0,
             zoomed: false,
             at_files: false,
-            diff_tool: Arc::default(),
+            page: 20,
             picking: None,
             side_by_side: false,
             search: None,
@@ -103,20 +104,6 @@ impl Default for Reader {
 impl Reader {
     pub fn set_repository(&mut self, repository: Option<PathBuf>) {
         self.repository = repository;
-        let mut spec = JjCommandSpec::render_read_only(
-            ["config", "list", "ui.diff-formatter", "ui.diff.tool"].map(str::to_owned),
-        );
-        if let Some(repository) = &self.repository {
-            spec = spec.with_repository(repository);
-        }
-        let diff_tool = Arc::clone(&self.diff_tool);
-        std::thread::spawn(move || {
-            if let Ok(output) = SystemJjCommandRunner.run(&spec) {
-                let config =
-                    jk_tui::ansi_text::strip_ansi(&String::from_utf8_lossy(&output.stdout));
-                diff_tool.store(names_diff_tool(&config), Ordering::Relaxed);
-            }
-        });
     }
 
     /// Whether this list has an answer that `p` hid.
@@ -186,13 +173,20 @@ impl Reader {
         let mut changed = false;
         while let Ok((question, body)) = self.answers.try_recv() {
             if self.asked.as_ref() == Some(&question) {
+                // A refresh that finds the same change keeps the reader's place in it.
+                let is_same = self.shown.as_ref().is_some_and(|shown| match question.ask {
+                    Ask::Text(_) => *shown == question,
+                    _ => shown.command == question.command,
+                });
                 self.body = body;
                 if let Body::Change(change) = &mut self.body {
                     change.set_full(self.zoomed);
                 }
                 self.shown = Some(question);
                 self.picking = None;
-                self.scroll = self.first_row();
+                if !is_same {
+                    self.scroll = self.first_row();
+                }
                 self.find(false);
                 changed = true;
             }
@@ -205,35 +199,125 @@ impl Reader {
         self.zoomed && question(view).is_some()
     }
 
-    /// Handles the pane's own keys. Help lists them from the shared key table.
+    /// The kind of screen that the answer is while it has all of it.
+    pub fn context(&self, view: &AppView) -> Option<BindingContext> {
+        self.zoomed(view).then_some(match view {
+            AppView::Log(_) => BindingContext::Change,
+            AppView::OperationLog { .. } | AppView::Workspaces { .. } => {
+                BindingContext::AnswerWithDiff
+            }
+            _ => BindingContext::Answer,
+        })
+    }
+
+    /// Asks again about the same row, because the repository may have changed.
+    pub fn forget(&mut self) {
+        self.asked = None;
+    }
+
+    /// Whether keys are text for a search.
+    pub fn is_typing(&self, view: &AppView) -> bool {
+        self.zoomed(view) && self.search.as_ref().is_some_and(|search| search.typing)
+    }
+
+    /// Handles keys while a search is typed or a file is chosen. Returns whether one was.
     pub fn input(&mut self, view: &AppView, key: KeyEvent) -> bool {
+        self.zoomed(view) && (self.search_input(key) || self.pick_input(key))
+    }
+
+    /// Leaves the search being typed or the list of files. Returns whether one was open.
+    pub fn cancel_input(&mut self, view: &AppView) -> bool {
+        if self.is_typing(view) {
+            self.clear_search();
+            return true;
+        }
+        self.zoomed(view) && self.picking.take().is_some()
+    }
+
+    /// Does what a key asks for, if that is up to the answer. Returns whether it was.
+    pub fn act(&mut self, view: &AppView, key: AppKey) -> bool {
         if question(view).is_none() {
             return false;
         }
         if self.zoomed {
-            return self.zoomed_input(key);
+            return self.act_full_screen(view, key);
         }
-        match key.code {
-            KeyCode::Enter => self.zoomed = true,
-            KeyCode::Char('d') if self.reads_diff(view) => {
-                self.zoomed = true;
-                self.at_files = true;
-                if let Body::Change(change) = &mut self.body {
-                    change.set_full(true);
-                }
-                self.scroll = self.first_row();
-            }
-            KeyCode::Char('p') => self.hidden = !self.hidden,
-            KeyCode::Char('J') => self.scroll_by(3),
-            KeyCode::Char('K') => self.scroll_by(-3),
+        match key {
+            AppKey::Open => self.open(false),
+            AppKey::Files if matches!(view, AppView::Log(_)) => self.open(true),
+            AppKey::HidePane => self.hidden = !self.hidden,
+            AppKey::ScrollPaneDown => self.scroll_by(3),
+            AppKey::ScrollPaneUp => self.scroll_by(-3),
             _ => return false,
         }
         true
     }
 
-    /// Whether `d` opens the change here, and not as another program draws it.
-    fn reads_diff(&self, view: &AppView) -> bool {
-        matches!(view, AppView::Log(_)) && !self.diff_tool.load(Ordering::Relaxed)
+    /// Gives the answer the whole screen, at its start or its files.
+    fn open(&mut self, at_files: bool) {
+        self.zoomed = true;
+        self.at_files = at_files;
+        if let Body::Change(change) = &mut self.body {
+            change.set_full(true);
+        }
+        self.scroll = self.first_row();
+    }
+
+    fn act_full_screen(&mut self, view: &AppView, key: AppKey) -> bool {
+        let page = isize::try_from(self.page).unwrap_or(isize::MAX).max(1);
+        match key {
+            AppKey::StartSearch => {
+                self.search = Some(Search {
+                    typing: true,
+                    ..Search::default()
+                });
+                self.find(false);
+            }
+            AppKey::SearchNext => self.step_match(true),
+            AppKey::SearchPrevious => self.step_match(false),
+            // The search was opened last, so it closes first.
+            AppKey::Back if self.search.is_some() => self.clear_search(),
+            AppKey::Back | AppKey::Close => self.close(),
+            // jj's diff of another kind of row opens on top, so closing it comes back here.
+            AppKey::Files if matches!(view, AppView::Log(_)) => {
+                self.at_files = true;
+                self.scroll = self.first_row();
+            }
+            AppKey::FileList => {
+                if let Body::Change(change) = &mut self.body
+                    && !change.file_paths().is_empty()
+                {
+                    self.picking = Some(change.file_at(self.scroll));
+                }
+            }
+            AppKey::SideBySide | AppKey::Menu(MenuAction::SideBySide) => {
+                self.side_by_side = !self.side_by_side;
+            }
+            AppKey::Menu(MenuAction::FirstRow) => self.scroll = 0,
+            AppKey::Action(action) => match action {
+                LogAction::Next => self.scroll_by(1),
+                LogAction::Previous => self.scroll_by(-1),
+                LogAction::HalfPageNext => self.scroll_by((page / 2).max(1)),
+                LogAction::HalfPagePrevious => self.scroll_by(-(page / 2).max(1)),
+                LogAction::PageNext => self.scroll_by(page),
+                LogAction::PagePrevious => self.scroll_by(-page),
+                LogAction::First => self.scroll = 0,
+                LogAction::Last => self.scroll = usize::MAX,
+                LogAction::PreviousFile => self.jump('['),
+                LogAction::NextFile => self.jump(']'),
+                LogAction::PreviousHunk => self.jump('{'),
+                LogAction::NextHunk => self.jump('}'),
+                _ => return false,
+            },
+            _ => return false,
+        }
+        true
+    }
+
+    fn jump(&mut self, to: char) {
+        if let Body::Change(change) = &mut self.body {
+            self.scroll = change.jump(self.scroll, to);
+        }
     }
 
     /// Where a new answer opens.
@@ -261,22 +345,6 @@ impl Reader {
             _ => {}
         }
         true
-    }
-
-    /// The list key for one that moves the list behind a full screen answer: `J` and `K`.
-    ///
-    /// Beside a list, `j` moves the list and `J` the answer. Full screen, it is the reverse.
-    pub fn list_key(&self, view: &AppView, key: KeyEvent) -> Option<KeyEvent> {
-        let typing = self.search.as_ref().is_some_and(|search| search.typing);
-        if !self.zoomed(view) || typing || self.picking.is_some() {
-            return None;
-        }
-        let code = match key.code {
-            KeyCode::Char('J') => KeyCode::Down,
-            KeyCode::Char('K') => KeyCode::Up,
-            _ => return None,
-        };
-        Some(KeyEvent::new(code, KeyModifiers::NONE))
     }
 
     /// Looks for the query again, and shows the first match if `reveal` asks for it.
@@ -377,61 +445,8 @@ impl Reader {
         })
     }
 
-    /// The same movement keys as every other full screen of text.
-    fn zoomed_input(&mut self, key: KeyEvent) -> bool {
-        let control = key.modifiers.contains(KeyModifiers::CONTROL);
-        if !(control && key.code == KeyCode::Char('c')) && self.search_input(key) {
-            return true;
-        }
-        if !(control && key.code == KeyCode::Char('c')) && self.pick_input(key) {
-            return true;
-        }
-        match (key.code, &mut self.body) {
-            (KeyCode::Char('c'), _) if control => return false,
-            (KeyCode::Char(':' | 'q'), _) => return false,
-            (KeyCode::Char('d'), _) if control => self.scroll_by(10),
-            (KeyCode::Char('u'), _) if control => self.scroll_by(-10),
-            (KeyCode::Char('/'), _) => {
-                self.search = Some(Search {
-                    typing: true,
-                    ..Search::default()
-                });
-                self.find(false);
-            }
-            (KeyCode::Char('n'), _) => self.step_match(true),
-            (KeyCode::Char('N'), _) => self.step_match(false),
-            // The search was opened last, so it closes first.
-            (KeyCode::Esc, _) if self.search.is_some() => self.clear_search(),
-            (KeyCode::Esc | KeyCode::Enter | KeyCode::Backspace, _) => {
-                self.close();
-            }
-            // Keys that open another list, as they do from this one.
-            (KeyCode::Char('H' | 'L' | 'B' | 'C' | 'W' | 'o'), _) => {
-                self.close();
-                return false;
-            }
-            // jj's own diff opens on top, so closing it comes back here.
-            (KeyCode::Char('d'), _) => return false,
-            (KeyCode::Char('f'), Body::Change(change)) if !change.file_paths().is_empty() => {
-                self.picking = Some(change.file_at(self.scroll));
-            }
-            (KeyCode::Char('j') | KeyCode::Down, _) => self.scroll_by(1),
-            (KeyCode::Char('k') | KeyCode::Up, _) => self.scroll_by(-1),
-            (KeyCode::Char(' ') | KeyCode::PageDown, _) => self.scroll_by(20),
-            (KeyCode::Char('b') | KeyCode::PageUp, _) => self.scroll_by(-20),
-            (KeyCode::Char('g') | KeyCode::Home, _) => self.scroll = 0,
-            (KeyCode::Char('G') | KeyCode::End, _) => self.scroll = usize::MAX,
-            (KeyCode::Char('s'), _) => self.side_by_side = !self.side_by_side,
-            (KeyCode::Char(jump @ ('[' | ']' | '{' | '}')), Body::Change(change)) => {
-                self.scroll = change.jump(self.scroll, jump);
-            }
-            _ => {}
-        }
-        true
-    }
-
     /// Gives the list its room back.
-    fn close(&mut self) {
+    pub fn close(&mut self) {
         self.clear_search();
         self.zoomed = false;
         self.at_files = false;
@@ -453,27 +468,17 @@ impl Reader {
     }
 
     /// Draws the answer as a screen of its own, under the command that prints it.
-    pub fn render_zoomed(&mut self, frame: &mut Frame<'_>) {
+    pub fn render_zoomed(&mut self, frame: &mut Frame<'_>, context: BindingContext) {
         let command = self
             .shown
             .as_ref()
             .map_or("", |shown| &shown.command)
             .to_owned();
-        let has_two_sides = answer_text(frame.area()).width >= SIDE_BY_SIDE;
-        let hints = match &self.body {
-            Body::Change(_) if has_two_sides => {
-                "j/k scroll  J/K next change  / search  [/] file  f files  {/} hunk  s side by side  \
-                 d jj diff  Esc back"
-            }
-            Body::Change(_) => {
-                "j/k scroll  J/K next change  / search  [/] file  f files  {/} hunk  d jj diff  \
-                 Esc back"
-            }
-            Body::Text(_) => "j/k scroll  J/K next row  / search  space page  g/G ends  Esc back",
-        };
         let areas = ViewChrome::layout(frame.area());
-        let search = self.search_hints();
-        ViewChrome::new(&command, search.as_deref().unwrap_or(hints))
+        let status = self
+            .search_hints()
+            .unwrap_or_else(|| hints(context, areas.status_width()));
+        ViewChrome::new(&command, &status)
             .with_literal_title(true)
             .render(frame, areas);
         self.render_answer(frame, areas.content, false);
@@ -497,7 +502,7 @@ impl Reader {
             let mut title = vec![Span::raw("   ")];
             if docked {
                 // The change ID looks the same here as in the list.
-                if let Body::Change(change) = &self.body {
+                if let Body::Change(change) = &mut self.body {
                     title.push(Span::styled("show ", surface::supporting()));
                     title.extend(change.id().spans.iter().cloned());
                 } else {
@@ -529,6 +534,7 @@ impl Reader {
         };
         let body = answer_text(body);
         let height = usize::from(body.height);
+        self.page = height;
         match &mut self.body {
             Body::Text(text) => {
                 let last = text.lines().count().saturating_sub(height);
@@ -558,14 +564,6 @@ impl Reader {
 /// The part of an answer's area that holds its text.
 fn answer_text(area: Rect) -> Rect {
     area.inner(Margin::new(3, 1))
-}
-
-/// Whether `jj config list` names a program for diffs. Names of jj's own formats start with `:`.
-fn names_diff_tool(config: &str) -> bool {
-    config
-        .lines()
-        .filter_map(|line| line.split_once('='))
-        .any(|(_, value)| !value.trim().trim_matches(['"', '\'']).starts_with(':'))
 }
 
 /// The lines that contain a query, as they look without color.
@@ -649,14 +647,25 @@ mod tests {
     use super::*;
 
     fn press(reader: &mut Reader, keys: &str) {
+        let log = log("a");
         for key in keys.chars() {
             let code = match key {
                 '\n' => KeyCode::Enter,
                 '\u{1b}' => KeyCode::Esc,
                 key => KeyCode::Char(key),
             };
-            assert!(reader.zoomed_input(KeyEvent::new(code, KeyModifiers::NONE)));
+            assert!(send(reader, &log, code), "{key:?}");
         }
+    }
+
+    /// Sends a key the way the application does, and returns whether the reader took it.
+    fn send(reader: &mut Reader, view: &AppView, code: KeyCode) -> bool {
+        let key = KeyEvent::new(code, KeyModifiers::NONE);
+        if reader.input(view, key) {
+            return true;
+        }
+        let context = reader.context(view).unwrap_or(BindingContext::Log);
+        reader.act(view, AppKey::in_context(context, key))
     }
 
     fn reader() -> Reader {
@@ -688,16 +697,6 @@ mod tests {
     }
 
     #[test]
-    fn only_a_program_counts_as_a_diff_tool() {
-        assert!(!names_diff_tool(""));
-        assert!(!names_diff_tool("ui.diff-formatter = \":git\"\n"));
-        assert!(names_diff_tool(
-            "ui.diff-formatter = [\"difft\", \"$left\"]\n"
-        ));
-        assert!(names_diff_tool("ui.diff.tool = 'delta'\n"));
-    }
-
-    #[test]
     fn d_opens_a_change_at_its_files() {
         let patch = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+one\n";
         let change = Change::parse(&format!("id\0header\0Why.\n\0{patch}")).expect("a change");
@@ -706,17 +705,15 @@ mod tests {
             ..Reader::default()
         };
         let log = log("a");
-        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
-        assert!(reader.input(&log, key(KeyCode::Char('d'))));
+        assert!(send(&mut reader, &log, KeyCode::Char('d')));
         // The heading and the description come first, each with an empty row.
         assert!(reader.zoomed && reader.scroll == 4);
-        reader.input(&log, key(KeyCode::Esc));
-        reader.input(&log, key(KeyCode::Enter));
+        send(&mut reader, &log, KeyCode::Esc);
+        send(&mut reader, &log, KeyCode::Enter);
         assert!(reader.zoomed && reader.scroll == 0);
-
-        reader.input(&log, key(KeyCode::Esc));
-        reader.diff_tool.store(true, Ordering::Relaxed);
-        assert!(!reader.input(&log, key(KeyCode::Char('d'))) && !reader.zoomed);
+        // The same key goes there from the description.
+        send(&mut reader, &log, KeyCode::Char('d'));
+        assert!(reader.zoomed && reader.scroll == 4);
     }
 
     #[test]
@@ -740,9 +737,6 @@ mod tests {
         assert_eq!(reader.picking, Some(1));
         press(&mut reader, "\u{1b}");
         assert!(reader.picking.is_none() && reader.zoomed);
-        // `d` goes on to jj's own diff.
-        let key = KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE);
-        assert!(!reader.zoomed_input(key));
     }
 
     #[test]
@@ -771,7 +765,7 @@ mod tests {
     }
 
     fn press_list(reader: &mut Reader, view: &AppView, key: char) -> bool {
-        reader.input(view, KeyEvent::new(KeyCode::Char(key), KeyModifiers::NONE))
+        send(reader, view, KeyCode::Char(key))
     }
 
     /// A reader that has asked about `view`, without running jj.
@@ -817,7 +811,7 @@ mod tests {
     fn draw(reader: &mut Reader) -> String {
         let mut terminal = Terminal::new(TestBackend::new(80, 12)).expect("a terminal");
         terminal
-            .draw(|frame| reader.render_zoomed(frame))
+            .draw(|frame| reader.render_zoomed(frame, BindingContext::Change))
             .expect("a frame");
         terminal.backend().to_string()
     }
@@ -828,13 +822,22 @@ mod tests {
         let text = Body::Text((0..50).map(|line| format!("line {line}\n")).collect());
         let _ = reader.sender.send((question.clone(), text));
         assert!(reader.receive());
+        reader.zoomed = true;
         press(&mut reader, "G");
         assert!(draw(&mut reader).contains("line 49"));
         press(&mut reader, "k");
         let screen = draw(&mut reader);
         assert!(screen.contains("line 48") && !screen.contains("line 49"));
 
-        let _ = reader.sender.send((question, Body::Text("new".to_owned())));
+        // The same change after a refresh keeps its place.
+        let text = Body::Text((0..60).map(|line| format!("line {line}\n")).collect());
+        let _ = reader.sender.send((question, text));
+        assert!(reader.receive());
+        assert!(draw(&mut reader).contains("line 48"));
+
+        let other = super::question(&log("two")).expect("a question");
+        reader.asked = Some(other.clone());
+        let _ = reader.sender.send((other, Body::Text("new".to_owned())));
         assert!(reader.receive());
         assert_eq!(reader.scroll, 0);
     }
@@ -847,52 +850,22 @@ mod tests {
             .sender
             .send((question, Body::Text("the answer".to_owned())));
         assert!(reader.receive());
-        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
 
-        assert!(reader.input(&view, key(KeyCode::Enter)));
+        assert!(send(&mut reader, &view, KeyCode::Enter));
         assert!(reader.zoomed(&view));
         let screen = draw(&mut reader);
         assert!(screen.contains("show one") && screen.contains("Do one"));
         assert!(screen.contains("the answer"));
 
-        for back in [KeyCode::Esc, KeyCode::Backspace] {
+        for back in [
+            KeyCode::Esc,
+            KeyCode::Backspace,
+            KeyCode::Enter,
+            KeyCode::Char('q'),
+        ] {
             reader.zoomed = true;
-            assert!(reader.input(&view, key(back)));
+            assert!(send(&mut reader, &view, back));
             assert!(!reader.zoomed(&view));
-        }
-
-        // Quitting is up to the application.
-        reader.zoomed = true;
-        assert!(!reader.input(&view, key(KeyCode::Char('q'))));
-    }
-
-    #[test]
-    fn keys_for_other_screens_still_open_them() {
-        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
-        for list in ['H', 'L', 'B', 'C', 'W', 'o'] {
-            let mut reader = reader();
-            assert!(!reader.zoomed_input(key(KeyCode::Char(list))));
-            assert!(!reader.zoomed, "{list} opens a list, not its answer");
-        }
-        let mut reader = reader();
-        assert!(!reader.zoomed_input(key(KeyCode::Char('d'))));
-        assert!(reader.zoomed);
-        assert!(reader.zoomed_input(key(KeyCode::Backspace)));
-        assert!(!reader.zoomed);
-    }
-
-    #[test]
-    fn side_by_side_is_offered_where_it_fits() {
-        let patch = "id\0header\0\0diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
-        for (width, fits) in [(105, false), (106, true)] {
-            let mut reader = reader();
-            reader.body = Body::Change(Box::new(Change::parse(patch).expect("a change")));
-            let mut terminal = Terminal::new(TestBackend::new(width, 12)).expect("a terminal");
-            terminal
-                .draw(|frame| reader.render_zoomed(frame))
-                .expect("a frame");
-            let screen = terminal.backend().to_string();
-            assert_eq!(screen.contains("side by side"), fits, "{width} columns");
         }
     }
 
@@ -900,21 +873,32 @@ mod tests {
     fn capital_j_and_k_move_the_list_only_from_the_full_screen() {
         let view = log("one");
         let (mut reader, _) = asked(&view);
-        let key = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE);
-        assert_eq!(reader.list_key(&view, key('J')), None);
+        assert!(send(&mut reader, &view, KeyCode::Char('J')));
+        assert_eq!(reader.scroll, 3);
 
         reader.zoomed = true;
-        let moved = |reader: &Reader, character| {
-            reader
-                .list_key(&view, key(character))
-                .map(|moved| moved.code)
-        };
-        assert_eq!(moved(&reader, 'J'), Some(KeyCode::Down));
-        assert_eq!(moved(&reader, 'K'), Some(KeyCode::Up));
-        assert_eq!(moved(&reader, 'j'), None);
-
+        assert!(
+            !send(&mut reader, &view, KeyCode::Char('J')),
+            "up to the list"
+        );
         press(&mut reader, "/");
-        assert_eq!(moved(&reader, 'J'), None);
+        assert!(
+            send(&mut reader, &view, KeyCode::Char('J')),
+            "text for the search"
+        );
+    }
+
+    #[test]
+    fn half_a_page_is_half_of_what_is_on_screen() {
+        let mut reader = reader();
+        draw(&mut reader);
+        let page = reader.page;
+        let view = log("a");
+        let half = KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL);
+        assert!(reader.act(&view, AppKey::in_context(BindingContext::Change, half)));
+        assert_eq!(reader.scroll, page / 2);
+        press(&mut reader, " ");
+        assert_eq!(reader.scroll, page / 2 + page);
     }
 
     #[test]

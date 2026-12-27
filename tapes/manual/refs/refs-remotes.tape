@@ -25,10 +25,10 @@ Enter
 Wait+Screen "Prepare remote workflow"
 Show
 Caption "Inspect the configured remote before bringing its bookmarks into this repository."
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Sleep 2s
-Type "F"
+Type "af"
 Wait+Screen "Fetch from remote"
 Wait+Screen "fixture"
 Sleep 3s
@@ -44,7 +44,7 @@ Caption "Cancel the preview without contacting the remote, then reopen and confi
 Escape
 Wait+Screen "jk  bookmark list"
 Sleep 2s
-Type "F"
+Type "af"
 Wait+Screen "Fetch from remote"
 Enter
 Wait+Screen "jj git fetch"
@@ -61,7 +61,7 @@ Sleep 2s
 
 Caption "Select demo and preview a push to one explicit remote. This is a dry-run."
 Home
-Type "P"
+Type "ap"
 Wait+Screen "Push dry-run: demo"
 Sleep 2s
 Enter
@@ -77,7 +77,7 @@ Caption "The proposed publication is retained for review. The remote refs were n
 Sleep 3s
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" refs-remotes"
 Enter

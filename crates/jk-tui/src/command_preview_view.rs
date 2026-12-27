@@ -239,7 +239,7 @@ fn footer_text(run_options: bool, scrolls: bool, width: u16) -> Text<'static> {
         } else {
             spans.push(Span::raw("  "));
         }
-        spans.extend([Span::styled("o", dialog_accent()), Span::raw(" options")]);
+        spans.extend([Span::styled("f", dialog_accent()), Span::raw(" flags")]);
     }
     if scrolls {
         let hint = if run_options || width >= 40 {
@@ -542,7 +542,7 @@ mod tests {
             assert_eq!(Some(buffer[(panel.x, panel.y)].bg), dialog().bg);
             let rendered = buffer_to_string(buffer);
             assert!(rendered.contains("enter run  y copy  esc cancel"));
-            assert!(rendered.contains("o options"));
+            assert!(rendered.contains("f flags"));
             assert!(rendered.contains("↑↓ scroll"));
         }
     }
@@ -591,7 +591,7 @@ mod tests {
             let buffer = render(&view, width, area.height);
             let rendered = buffer_to_string(&buffer);
             assert!(rendered.contains("enter run  y copy  esc cancel"));
-            assert!(rendered.contains("o options"));
+            assert!(rendered.contains("f flags"));
             assert!(rendered.contains("↑↓ scroll"));
             let panel = view.panel(area, &view.body());
             let footer = footer_text(true, true, panel.width - PANEL_PADDING);

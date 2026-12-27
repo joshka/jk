@@ -1,679 +1,368 @@
-//! Keyboard input adapter for the binary crate.
+//! What each key does on each kind of screen.
 //!
-//! The TUI crate owns semantic actions, while this module owns the terminal keymap that turns
-//! crossterm events into those actions. Keeping the adapter here lets `jk-tui` stay backend-neutral
-//! and keeps key binding tests close to the binary surface users exercise.
+//! A key that a screen has no use for does nothing there. `jk_tui::command_discovery` lists the
+//! same keys for help and hints, and a test here holds the two together.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use jk_tui::command_discovery::ActionMenuAction;
+use jk_tui::command_discovery::{BindingContext, Menu, MenuAction, menu_rows};
 use jk_tui::log_view::LogAction;
 
-/// Result of interpreting one terminal key event.
+/// What a key asks for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AppKey {
-    /// Dispatch this action to the active view.
+    /// Move, fold, mark, or refresh on the active screen.
     Action(LogAction),
-
-    /// Open the context-aware repository action menu.
-    OpenActionMenu,
-
-    /// Open the selected revision show/details view.
-    OpenShow,
-
-    /// Open the selected revision evolution log.
-    OpenEvolog,
-
-    /// Open repository status.
-    OpenStatus,
-
-    /// Open the workspace list.
-    OpenWorkspaces,
-
-    /// Open the bookmark list.
-    OpenBookmarks,
-    BookmarkMove,
-
-    /// Preview fetching the selected bookmark's remote.
-    FetchRemote,
-
-    /// Preview a dry-run push for the selected bookmark and remote.
-    PushDryRun,
-
-    /// Preview deleting the selected bookmark.
-    DeleteBookmark,
-
-    /// Open the command-history list.
-    OpenCommandHistory,
-
-    /// Open the operation log list.
-    OpenOperationLog,
-
-    /// Copy the current command line.
-    CopyCommand,
-
-    /// Update the selected stale workspace.
-    StartUndo,
-
-    /// Run `jj undo` from the action menu.
-    RunUndo,
-
-    /// Run `jj redo` from the action menu.
-    RunRedo,
-
-    /// Start an inline describe mutation for the selected revision.
-    StartDescribe,
-
-    /// Preview creating a new change from the selected log revisions.
-    StartNew,
-
-    /// Preview editing the selected log revision.
-    StartEdit,
-
-    /// Preview abandoning the selected revision.
-    StartAbandon,
-
-    /// Preview squashing marked sources into the selected destination.
-    StartSquash,
-
-    /// Preview restoring all paths from the selected revision into the working copy.
-    StartRestore,
-    /// Select explicit rebase roles and destination before confirmation.
-    StartRebase,
-    /// Start adding a workspace.
-    StartWorkspaceAdd,
-    /// Start renaming the selected workspace.
-    StartWorkspaceRename,
-    /// Preview forgetting selected workspace metadata.
-    StartWorkspaceForget,
-    /// Preview updating selected stale workspace metadata.
-    StartWorkspaceUpdateStale,
-    /// Open view-scoped display and template options.
-    OpenViewOptions,
-
-    /// Start the `:` prompt for an arbitrary jj command.
-    StartCommandMode,
-
-    /// Start the `!` prompt for a shell-free external command.
-    StartExternalCommandMode,
-
-    /// Reopen command-output input.
-    EditCommandOutput,
-
-    /// Open the current diff file list.
-    OpenDiffFileList,
-
-    /// Close the active mode or return to the previous view.
+    /// Open a menu.
+    OpenMenu(Menu),
+    /// Do what a menu row says.
+    Menu(MenuAction),
+    /// Read the selected row full screen.
+    Open,
+    /// Read the files of the selected row.
+    Files,
+    /// Step back: a search, marks, a full screen change, then the screen itself.
     Back,
-
-    /// Start a search prompt in views that support search.
+    /// Close what is on top, or quit from the first screen.
+    Close,
+    /// Leave jk from anywhere.
+    Quit,
+    /// List the keys.
+    Help,
+    /// Type something to find.
     StartSearch,
-
-    /// Jump to the next search match.
+    /// Go to the next match.
     SearchNext,
-
-    /// Jump to the previous search match.
+    /// Go to the previous match.
     SearchPrevious,
-
-    /// Leave the active view unchanged.
+    /// Scroll the pane beside the list down.
+    ScrollPaneDown,
+    /// Scroll the pane beside the list up.
+    ScrollPaneUp,
+    /// Hide or show the pane beside the list.
+    HidePane,
+    /// Read the next row without leaving full screen.
+    NextRow,
+    /// Read the previous row without leaving full screen.
+    PreviousRow,
+    /// Put old and new text next to each other.
+    SideBySide,
+    /// Choose from the files of a change.
+    FileList,
+    /// Choose the format of jj's own diff.
+    DiffFormat,
+    /// Copy the selected command.
+    CopyCommand,
+    /// Edit the command that made this output.
+    EditCommandOutput,
+    /// Type a jj command.
+    StartCommandMode,
+    /// Type another command.
+    StartExternalCommandMode,
+    /// Nothing.
     Ignore,
 }
 
 impl AppKey {
-    /// Converts a crossterm key event into the current action surface.
-    pub const fn from_crossterm(key: KeyEvent) -> Self {
+    /// What a key does on a kind of screen.
+    pub fn in_context(context: BindingContext, key: KeyEvent) -> Self {
+        if key.modifiers.contains(KeyModifiers::ALT) {
+            return Self::Ignore;
+        }
+        let on = Screen::new(context);
         if key.modifiers.contains(KeyModifiers::CONTROL) {
-            return action_for_control_key(key.code);
+            return on.control_key(key.code);
         }
-
-        if let KeyCode::Char(character) = key.code
-            && let Some(action) = action_for_character_key(character)
-        {
-            return action;
-        }
-
-        match key {
-            KeyEvent {
-                code: KeyCode::Backspace,
-                ..
-            } => Self::Back,
-            KeyEvent {
-                code: KeyCode::Char('q') | KeyCode::Esc,
-                ..
-            } => Self::Action(LogAction::Quit),
-            KeyEvent {
-                code: KeyCode::Enter,
-                ..
-            } => Self::OpenShow,
-            KeyEvent {
-                code: KeyCode::Right,
-                ..
-            } => Self::Action(LogAction::ToggleExpanded),
-            KeyEvent {
-                code: KeyCode::Up, ..
-            } => Self::Action(LogAction::Previous),
-            KeyEvent {
-                code: KeyCode::Down,
-                ..
-            } => Self::Action(LogAction::Next),
-            KeyEvent {
-                code: KeyCode::PageUp,
-                ..
-            } => Self::Action(LogAction::PagePrevious),
-            KeyEvent {
-                code: KeyCode::Char(' '),
-                modifiers,
-                ..
-            } if modifiers.contains(KeyModifiers::SHIFT) => Self::Action(LogAction::PagePrevious),
-            KeyEvent {
-                code: KeyCode::PageDown,
-                ..
-            } => Self::Action(LogAction::PageNext),
-            KeyEvent {
-                code: KeyCode::Char(' '),
-                ..
-            } => Self::Action(LogAction::ToggleMark),
-            KeyEvent {
-                code: KeyCode::Home,
-                ..
-            } => Self::Action(LogAction::First),
-            KeyEvent {
-                code: KeyCode::End, ..
-            } => Self::Action(LogAction::Last),
-            KeyEvent {
-                code: KeyCode::Left,
-                ..
-            } => Self::Action(LogAction::CollapseExpanded),
-            _ => Self::Ignore,
-        }
-    }
-
-    /// Returns the existing application action for a menu selection.
-    pub const fn from_action_menu(action: ActionMenuAction) -> Self {
-        match action {
-            ActionMenuAction::AddWorkspace => Self::StartWorkspaceAdd,
-            ActionMenuAction::RenameWorkspace => Self::StartWorkspaceRename,
-            ActionMenuAction::ForgetWorkspace => Self::StartWorkspaceForget,
-            ActionMenuAction::UpdateStaleWorkspace => Self::StartWorkspaceUpdateStale,
-            ActionMenuAction::Describe => Self::StartDescribe,
-            ActionMenuAction::NewChange => Self::StartNew,
-            ActionMenuAction::EditChange => Self::StartEdit,
-            ActionMenuAction::Abandon => Self::StartAbandon,
-            ActionMenuAction::Squash => Self::StartSquash,
-            ActionMenuAction::Rebase => Self::StartRebase,
-            ActionMenuAction::Restore => Self::StartRestore,
-            ActionMenuAction::Undo => Self::RunUndo,
-            ActionMenuAction::Redo => Self::RunRedo,
-        }
+        on.particular_key(key.code)
+            .or_else(|| on.moving_key(key.code))
+            .or_else(|| on.shared_key(key.code))
+            .unwrap_or(Self::Ignore)
     }
 }
 
-/// Interprets unmodified character keys.
-const fn action_for_character_key(character: char) -> Option<AppKey> {
-    match character {
-        'q' => Some(AppKey::Action(LogAction::Quit)),
-        ':' => Some(AppKey::StartCommandMode),
-        '!' => Some(AppKey::StartExternalCommandMode),
-        'r' => Some(AppKey::Action(LogAction::Refresh)),
-        'H' => Some(AppKey::Action(LogAction::Home)),
-        'L' => Some(AppKey::Action(LogAction::Log)),
-        'V' => Some(AppKey::OpenViewOptions),
-        'W' => Some(AppKey::OpenWorkspaces),
-        'B' => Some(AppKey::OpenBookmarks),
-        'm' => Some(AppKey::BookmarkMove),
-        'F' => Some(AppKey::FetchRemote),
-        'P' => Some(AppKey::PushDryRun),
-        'x' => Some(AppKey::DeleteBookmark),
-        'C' => Some(AppKey::OpenCommandHistory),
-        'e' => Some(AppKey::EditCommandOutput),
-        'f' => Some(AppKey::OpenDiffFileList),
-        'o' => Some(AppKey::OpenOperationLog),
-        'y' => Some(AppKey::CopyCommand),
-        'u' => Some(AppKey::StartUndo),
-        'a' => Some(AppKey::OpenActionMenu),
-        'v' => Some(AppKey::OpenEvolog),
-        'l' => Some(AppKey::Action(LogAction::ToggleExpanded)),
-        'd' => Some(AppKey::Action(LogAction::OpenDiff)),
-        'c' => Some(AppKey::Action(LogAction::ClearMarks)),
-        's' => Some(AppKey::OpenStatus),
-        '?' => Some(AppKey::Action(LogAction::ToggleHelp)),
-        '/' => Some(AppKey::StartSearch),
-        'n' => Some(AppKey::SearchNext),
-        'N' => Some(AppKey::SearchPrevious),
-        'k' => Some(AppKey::Action(LogAction::Previous)),
-        'j' => Some(AppKey::Action(LogAction::Next)),
-        'g' => Some(AppKey::Action(LogAction::First)),
-        'G' => Some(AppKey::Action(LogAction::Last)),
-        '[' => Some(AppKey::Action(LogAction::PreviousFile)),
-        ']' => Some(AppKey::Action(LogAction::NextFile)),
-        '{' => Some(AppKey::Action(LogAction::PreviousHunk)),
-        '}' => Some(AppKey::Action(LogAction::NextHunk)),
-        '-' => Some(AppKey::Action(LogAction::FoldHunk)),
-        '+' => Some(AppKey::Action(LogAction::UnfoldHunk)),
-        '<' => Some(AppKey::Action(LogAction::HorizontalPrevious)),
-        '>' => Some(AppKey::Action(LogAction::HorizontalNext)),
-        'h' => Some(AppKey::Action(LogAction::CollapseExpanded)),
-        _ => None,
-    }
+/// What the keys of a screen depend on.
+#[derive(Clone, Copy)]
+struct Screen {
+    context: BindingContext,
+    /// A row of a list, read full screen.
+    is_full_screen: bool,
+    /// Text that isn't about a row of a list.
+    is_text: bool,
 }
 
-/// Interprets Ctrl-key bindings that should override ordinary character keys.
-const fn action_for_control_key(code: KeyCode) -> AppKey {
-    match code {
-        KeyCode::Char('b') => AppKey::Action(LogAction::PagePrevious),
-        KeyCode::Char('f') => AppKey::Action(LogAction::PageNext),
-        KeyCode::Char('k') => AppKey::Action(LogAction::ScrollPreviousLine),
-        KeyCode::Char('j') => AppKey::Action(LogAction::ScrollNextLine),
-        KeyCode::Left => AppKey::Action(LogAction::FoldAll),
-        KeyCode::Right => AppKey::Action(LogAction::UnfoldAll),
-        _ => AppKey::Ignore,
+impl Screen {
+    const fn new(context: BindingContext) -> Self {
+        Self {
+            context,
+            is_full_screen: matches!(
+                context,
+                BindingContext::Change | BindingContext::Answer | BindingContext::AnswerWithDiff
+            ),
+            is_text: matches!(
+                context,
+                BindingContext::Diff | BindingContext::Inspection | BindingContext::CommandOutput
+            ),
+        }
+    }
+
+    const fn is_list(self) -> bool {
+        !self.is_full_screen && !self.is_text
+    }
+
+    fn control_key(self, code: KeyCode) -> AppKey {
+        let scrolls_lines = self.is_text || self.context == BindingContext::Log;
+        match code {
+            KeyCode::Char('c') => AppKey::Quit,
+            KeyCode::Char('d') => AppKey::Action(LogAction::HalfPageNext),
+            KeyCode::Char('u') => AppKey::Action(LogAction::HalfPagePrevious),
+            KeyCode::Char('f') => AppKey::Action(LogAction::PageNext),
+            KeyCode::Char('b') => AppKey::Action(LogAction::PagePrevious),
+            KeyCode::Char('j') if scrolls_lines => AppKey::Action(LogAction::ScrollNextLine),
+            KeyCode::Char('k') if scrolls_lines => AppKey::Action(LogAction::ScrollPreviousLine),
+            _ => AppKey::Ignore,
+        }
+    }
+
+    /// The keys that depend on the kind of screen.
+    fn particular_key(self, code: KeyCode) -> Option<AppKey> {
+        use BindingContext as On;
+        let is_log = self.context == On::Log;
+        let is_diff = self.context == On::Diff;
+        let has_files = is_diff || self.context == On::Change;
+        let folds = is_log || is_diff;
+        let finds = is_log || !self.is_list();
+        let menu = |menu: Menu| {
+            (!menu_rows(menu, self.context).is_empty()).then_some(AppKey::OpenMenu(menu))
+        };
+        let action = match code {
+            KeyCode::Char('g') => return menu(Menu::Go),
+            KeyCode::Char('a') => return menu(Menu::Act),
+            KeyCode::Char('v') if is_diff => return Some(AppKey::DiffFormat),
+            KeyCode::Char('v') => return menu(Menu::View),
+            KeyCode::Enter if self.is_list() => return Some(AppKey::Open),
+            KeyCode::Enter if self.is_full_screen => return Some(AppKey::Close),
+            KeyCode::Char('d')
+                if is_log
+                    || matches!(
+                        self.context,
+                        On::Change | On::AnswerWithDiff | On::Workspaces | On::OperationLog
+                    ) =>
+            {
+                return Some(AppKey::Files);
+            }
+            KeyCode::Char('/') if finds => return Some(AppKey::StartSearch),
+            KeyCode::Char('n') if finds => return Some(AppKey::SearchNext),
+            KeyCode::Char('N') if finds => return Some(AppKey::SearchPrevious),
+            KeyCode::Char('J') if self.is_list() => return Some(AppKey::ScrollPaneDown),
+            KeyCode::Char('K') if self.is_list() => return Some(AppKey::ScrollPaneUp),
+            KeyCode::Char('p') if self.is_list() => return Some(AppKey::HidePane),
+            KeyCode::Char('J') if self.is_full_screen => return Some(AppKey::NextRow),
+            KeyCode::Char('K') if self.is_full_screen => return Some(AppKey::PreviousRow),
+            KeyCode::Char('s') if self.context == On::Change => return Some(AppKey::SideBySide),
+            KeyCode::Char('f') if has_files => return Some(AppKey::FileList),
+            KeyCode::Char('y') if self.context == On::CommandHistory => {
+                return Some(AppKey::CopyCommand);
+            }
+            KeyCode::Char('e') if self.context == On::CommandOutput => {
+                return Some(AppKey::EditCommandOutput);
+            }
+            KeyCode::Char(' ') if is_log => LogAction::ToggleMark,
+            KeyCode::Char('b') if self.is_full_screen => LogAction::PagePrevious,
+            KeyCode::Char('l') | KeyCode::Right if folds => LogAction::ToggleExpanded,
+            KeyCode::Char('h') | KeyCode::Left if folds => LogAction::CollapseExpanded,
+            KeyCode::Char('[') if has_files => LogAction::PreviousFile,
+            KeyCode::Char(']') if has_files => LogAction::NextFile,
+            KeyCode::Char('{') if has_files => LogAction::PreviousHunk,
+            KeyCode::Char('}') if has_files => LogAction::NextHunk,
+            KeyCode::Char('-') if is_diff => LogAction::FoldHunk,
+            KeyCode::Char('+') if is_diff => LogAction::UnfoldHunk,
+            KeyCode::Char('z') if is_diff => LogAction::ToggleFoldAll,
+            KeyCode::Char('<') if is_diff => LogAction::HorizontalPrevious,
+            KeyCode::Char('>') if is_diff => LogAction::HorizontalNext,
+            _ => return None,
+        };
+        Some(AppKey::Action(action))
+    }
+
+    const fn moving_key(self, code: KeyCode) -> Option<AppKey> {
+        let action = match code {
+            KeyCode::Char('j') | KeyCode::Down => LogAction::Next,
+            KeyCode::Char('k') | KeyCode::Up => LogAction::Previous,
+            KeyCode::Char(' ') | KeyCode::PageDown => LogAction::PageNext,
+            KeyCode::PageUp => LogAction::PagePrevious,
+            KeyCode::Home => LogAction::First,
+            KeyCode::Char('G') | KeyCode::End => LogAction::Last,
+            _ => return None,
+        };
+        Some(AppKey::Action(action))
+    }
+
+    const fn shared_key(self, code: KeyCode) -> Option<AppKey> {
+        Some(match code {
+            KeyCode::Char('r') => AppKey::Action(LogAction::Refresh),
+            KeyCode::Char(':') => AppKey::StartCommandMode,
+            KeyCode::Char('!') => AppKey::StartExternalCommandMode,
+            KeyCode::Char('?') => AppKey::Help,
+            KeyCode::Char('q') => AppKey::Close,
+            KeyCode::Esc | KeyCode::Backspace => AppKey::Back,
+            _ => return None,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
+    use jk_tui::command_discovery::help_sections;
+
     use super::*;
 
-    #[test]
-    fn enter_opens_show_details() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
-            AppKey::OpenShow
-        );
+    fn plain(context: BindingContext, code: KeyCode) -> AppKey {
+        AppKey::in_context(context, KeyEvent::new(code, KeyModifiers::NONE))
+    }
+
+    /// The name that help gives a key.
+    fn name(code: KeyCode) -> String {
+        match code {
+            KeyCode::Char(' ') => "Space".to_owned(),
+            KeyCode::Char(character) => character.to_string(),
+            KeyCode::Up => "↑".to_owned(),
+            KeyCode::Down => "↓".to_owned(),
+            KeyCode::Left => "←".to_owned(),
+            KeyCode::Right => "→".to_owned(),
+            KeyCode::PageUp => "PgUp".to_owned(),
+            KeyCode::PageDown => "PgDn".to_owned(),
+            code => format!("{code:?}"),
+        }
+    }
+
+    fn accepted(context: BindingContext) -> BTreeSet<String> {
+        let special = [
+            KeyCode::Up,
+            KeyCode::Down,
+            KeyCode::Left,
+            KeyCode::Right,
+            KeyCode::PageUp,
+            KeyCode::PageDown,
+            KeyCode::Home,
+            KeyCode::End,
+            KeyCode::Enter,
+            KeyCode::Esc,
+            KeyCode::Backspace,
+            KeyCode::Tab,
+            KeyCode::BackTab,
+            KeyCode::Delete,
+            KeyCode::Insert,
+            KeyCode::F(1),
+        ];
+        let codes = (' '..='~').map(KeyCode::Char).chain(special);
+        codes
+            .flat_map(|code| [(code, KeyModifiers::NONE), (code, KeyModifiers::CONTROL)])
+            .filter(|(code, modifiers)| {
+                AppKey::in_context(context, KeyEvent::new(*code, *modifiers)) != AppKey::Ignore
+            })
+            .map(|(code, modifiers)| match modifiers {
+                KeyModifiers::CONTROL => format!("Ctrl-{}", name(code)),
+                _ => name(code),
+            })
+            .collect()
+    }
+
+    fn listed(context: BindingContext) -> BTreeSet<String> {
+        let menus = Menu::ALL.map(Menu::title);
+        let mut keys = BTreeSet::new();
+        for (title, rows) in help_sections(context) {
+            for (text, _) in rows {
+                if menus.contains(&title) {
+                    // The key that opens the menu, and then one that only counts inside it.
+                    keys.extend(text.split(' ').next().map(str::to_owned));
+                    continue;
+                }
+                for part in text.split(' ') {
+                    let (prefix, pair) = part
+                        .strip_prefix("Ctrl-")
+                        .map_or(("", part), |pair| ("Ctrl-", pair));
+                    match pair.split_once('/') {
+                        Some((first, second)) if !first.is_empty() => {
+                            keys.insert(format!("{prefix}{first}"));
+                            keys.insert(format!("{prefix}{second}"));
+                        }
+                        _ => {
+                            keys.insert(part.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+        keys
     }
 
     #[test]
-    fn left_collapses_expanded_details() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Left, KeyModifiers::NONE)),
-            AppKey::Action(LogAction::CollapseExpanded)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('h'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::CollapseExpanded)
-        );
+    fn help_lists_every_key_that_works_and_no_other() {
+        for context in BindingContext::ALL {
+            assert_eq!(accepted(context), listed(context), "{context:?}");
+        }
     }
 
     #[test]
-    fn right_and_l_toggle_expanded_details() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Right, KeyModifiers::NONE)),
-            AppKey::Action(LogAction::ToggleExpanded)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('l'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::ToggleExpanded)
-        );
+    fn nothing_changes_the_repository_without_the_act_menu() {
+        for context in BindingContext::ALL {
+            for character in ' '..='~' {
+                let action = plain(context, KeyCode::Char(character));
+                assert!(
+                    !matches!(action, AppKey::Menu(_)),
+                    "{context:?} {character}"
+                );
+            }
+        }
     }
 
     #[test]
-    fn uppercase_h_and_l_switch_log_views() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('H'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::Home)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('L'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::Log)
-        );
+    fn capitals_are_only_used_for_known_pairs() {
+        for context in BindingContext::ALL {
+            let capitals = accepted(context)
+                .into_iter()
+                .filter(|key| key.len() == 1 && key.as_bytes()[0].is_ascii_uppercase())
+                .collect::<Vec<_>>();
+            assert!(
+                capitals
+                    .iter()
+                    .all(|key| ["G", "J", "K", "N"].contains(&key.as_str())),
+                "{context:?} {capitals:?}"
+            );
+        }
     }
 
     #[test]
-    fn uppercase_v_opens_view_options() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('V'), KeyModifiers::NONE)),
-            AppKey::OpenViewOptions
-        );
+    fn alt_never_counts_as_the_plain_key() {
+        for context in BindingContext::ALL {
+            let key = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::ALT);
+            assert_eq!(AppKey::in_context(context, key), AppKey::Ignore);
+        }
     }
 
     #[test]
-    fn colon_starts_command_mode() {
+    fn d_reads_files_wherever_there_are_some() {
+        for context in [
+            BindingContext::Log,
+            BindingContext::Change,
+            BindingContext::OperationLog,
+            BindingContext::Workspaces,
+        ] {
+            assert_eq!(plain(context, KeyCode::Char('d')), AppKey::Files);
+        }
         assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char(':'), KeyModifiers::NONE)),
-            AppKey::StartCommandMode
-        );
-    }
-
-    #[test]
-    fn bang_starts_external_command_mode() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('!'), KeyModifiers::NONE)),
-            AppKey::StartExternalCommandMode
-        );
-    }
-
-    #[test]
-    fn uppercase_w_opens_workspaces() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('W'), KeyModifiers::NONE)),
-            AppKey::OpenWorkspaces
-        );
-    }
-
-    #[test]
-    fn bookmark_remote_keys_are_explicit() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('F'), KeyModifiers::NONE)),
-            AppKey::FetchRemote
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('P'), KeyModifiers::NONE)),
-            AppKey::PushDryRun
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE)),
-            AppKey::DeleteBookmark
-        );
-    }
-
-    #[test]
-    fn uppercase_c_opens_command_history() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('C'), KeyModifiers::NONE)),
-            AppKey::OpenCommandHistory
-        );
-    }
-
-    #[test]
-    fn lowercase_o_opens_operation_log() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('o'), KeyModifiers::NONE)),
-            AppKey::OpenOperationLog
-        );
-    }
-
-    #[test]
-    fn lowercase_y_copies_command() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE)),
-            AppKey::CopyCommand
-        );
-    }
-
-    #[test]
-    fn lowercase_e_starts_edit_or_command_output_retry() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('e'), KeyModifiers::NONE)),
-            AppKey::EditCommandOutput
-        );
-    }
-
-    #[test]
-    fn lowercase_f_opens_diff_file_list() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::NONE)),
-            AppKey::OpenDiffFileList
-        );
-    }
-
-    #[test]
-    fn lowercase_u_keeps_workspace_update_binding() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::NONE)),
-            AppKey::StartUndo
-        );
-    }
-
-    #[test]
-    fn uppercase_u_is_menu_only() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('U'), KeyModifiers::NONE)),
+            plain(BindingContext::Bookmarks, KeyCode::Char('d')),
             AppKey::Ignore
         );
     }
 
     #[test]
-    fn uppercase_t_is_unbound_after_view_options_migration() {
+    fn shift_makes_no_difference_to_a_capital() {
+        let key = KeyEvent::new(KeyCode::Char('G'), KeyModifiers::SHIFT);
         assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('T'), KeyModifiers::NONE)),
-            AppKey::Ignore
-        );
-    }
-
-    #[test]
-    fn lowercase_v_opens_evolog() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('v'), KeyModifiers::NONE)),
-            AppKey::OpenEvolog
-        );
-    }
-
-    #[test]
-    fn lowercase_m_routes_only_the_bookmark_move_action() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('m'), KeyModifiers::NONE)),
-            AppKey::BookmarkMove
-        );
-    }
-
-    #[test]
-    fn lowercase_a_opens_action_menu() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('a'), KeyModifiers::NONE)),
-            AppKey::OpenActionMenu
-        );
-    }
-
-    #[test]
-    fn action_menu_selections_reuse_existing_application_actions() {
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Describe),
-            AppKey::StartDescribe
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::NewChange),
-            AppKey::StartNew
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::EditChange),
-            AppKey::StartEdit
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Abandon),
-            AppKey::StartAbandon
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Squash),
-            AppKey::StartSquash
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Rebase),
-            AppKey::StartRebase
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Restore),
-            AppKey::StartRestore
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Undo),
-            AppKey::RunUndo
-        );
-        assert_eq!(
-            AppKey::from_action_menu(ActionMenuAction::Redo),
-            AppKey::RunRedo
-        );
-    }
-
-    #[test]
-    fn lowercase_d_opens_selected_diff() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::OpenDiff)
-        );
-    }
-
-    #[test]
-    fn lowercase_c_clears_log_marks() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::ClearMarks)
-        );
-    }
-
-    #[test]
-    fn lowercase_s_opens_status() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('s'), KeyModifiers::NONE)),
-            AppKey::OpenStatus
-        );
-    }
-
-    #[test]
-    fn question_mark_toggles_mode_help() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('?'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::ToggleHelp)
-        );
-    }
-
-    #[test]
-    fn slash_and_navigate_search_matches() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE)),
-            AppKey::StartSearch
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('n'), KeyModifiers::NONE)),
-            AppKey::SearchNext
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('N'), KeyModifiers::NONE)),
-            AppKey::SearchPrevious
-        );
-    }
-
-    #[test]
-    fn backspace_maps_to_back() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE)),
-            AppKey::Back
-        );
-    }
-
-    #[test]
-    fn brackets_jump_between_diff_files() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('['), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::PreviousFile)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char(']'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::NextFile)
-        );
-    }
-
-    #[test]
-    fn angle_brackets_scroll_horizontally() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('<'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::HorizontalPrevious)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('>'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::HorizontalNext)
-        );
-    }
-
-    #[test]
-    fn braces_jump_between_diff_hunks() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('{'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::PreviousHunk)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('}'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::NextHunk)
-        );
-    }
-
-    #[test]
-    fn minus_and_plus_fold_and_unfold_diff_hunks() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('-'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::FoldHunk)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('+'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::UnfoldHunk)
-        );
-    }
-
-    #[test]
-    fn control_arrows_fold_and_unfold_diff_files() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Left, KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::FoldAll)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Right, KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::UnfoldAll)
-        );
-    }
-
-    #[test]
-    fn page_and_vimish_navigation_keys_move_by_larger_steps() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::PageUp, KeyModifiers::NONE)),
-            AppKey::Action(LogAction::PagePrevious)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::PageDown, KeyModifiers::NONE)),
-            AppKey::Action(LogAction::PageNext)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::PagePrevious)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE)),
-            AppKey::Ignore
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::PageNext)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::SHIFT)),
-            AppKey::Action(LogAction::PagePrevious)
-        );
-    }
-
-    #[test]
-    fn space_toggles_log_mark() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::ToggleMark)
-        );
-    }
-
-    #[test]
-    fn home_end_and_vimish_navigation_keys_move_to_edges() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Home, KeyModifiers::NONE)),
-            AppKey::Action(LogAction::First)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::End, KeyModifiers::NONE)),
+            AppKey::in_context(BindingContext::Log, key),
             AppKey::Action(LogAction::Last)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::First)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('G'), KeyModifiers::NONE)),
-            AppKey::Action(LogAction::Last)
-        );
-    }
-
-    #[test]
-    fn control_j_and_k_scroll_log_by_line() {
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::ScrollNextLine)
-        );
-        assert_eq!(
-            AppKey::from_crossterm(KeyEvent::new(KeyCode::Char('k'), KeyModifiers::CONTROL)),
-            AppKey::Action(LogAction::ScrollPreviousLine)
         );
     }
 }

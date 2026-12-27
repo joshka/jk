@@ -41,12 +41,14 @@ Wait+Screen "Rebase source"
 Sleep 700ms
 Type " "
 Type "j"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-selector.png
 State target/dogfood-artifacts/betamax/workflows-rebase-selector.json
 Type "/destination"
+Enter
+Sleep 500ms
 Enter
 Wait+Screen "Source role:"
 Sleep 800ms
@@ -77,7 +79,7 @@ Enter
 Wait+Screen "Rebase source"
 Type " "
 Type "j"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Enter
 Wait+Screen "Source role:"
@@ -86,18 +88,18 @@ Wait+Screen "u undo"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-success.png
 State target/dogfood-artifacts/betamax/workflows-rebase-success.json
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-history.png
 State target/dogfood-artifacts/betamax/workflows-rebase-history.json
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-operation.png
 State target/dogfood-artifacts/betamax/workflows-rebase-operation.json
 Hide
-Type "q"
+Ctrl+c
 Wait
 Type "test \"$(jj -R \"$rebase_repo\" log --no-graph -r @ -T 'parents.map(|x| x.description().first_line()).join(\",\")')\" = \"Rebase destination\" && printf 'JK_%s\\n' REBASE_SUCCESS"
 Enter
@@ -138,18 +140,18 @@ Wait+Screen "Squashed source changes"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-squash-success.png
 State target/dogfood-artifacts/betamax/workflows-squash-success.json
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-squash-history.png
 State target/dogfood-artifacts/betamax/workflows-squash-history.json
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-squash-operation.png
 State target/dogfood-artifacts/betamax/workflows-squash-operation.json
 Hide
-Type "q"
+Ctrl+c
 Wait
 Type@0ms "test \"$(cat \"$squash_repo/source.txt\")\" = 'source contents' && printf 'JK_%s\\n' SQUASH_CONTENT_RETAINED"
 Enter
@@ -168,8 +170,8 @@ Wait+Screen "Restore working content"
 Sleep 700ms
 Type "j"
 Type "a"
-Wait+Screen "Actions"
-Type "r"
+Wait+Screen "Act"
+Type "t"
 Wait+Screen "Affected content: all paths"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-preview.png
@@ -182,25 +184,25 @@ State target/dogfood-artifacts/betamax/workflows-restore-cancelled.json
 
 Caption "Confirming restore refreshes the working copy and captures its recovery operation."
 Type "a"
-Type "r"
+Type "t"
 Wait+Screen "Affected content: all paths"
 Enter
 Wait+Screen "Restored all paths into working copy"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-success.png
 State target/dogfood-artifacts/betamax/workflows-restore-success.json
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-history.png
 State target/dogfood-artifacts/betamax/workflows-restore-history.json
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-operation.png
 State target/dogfood-artifacts/betamax/workflows-restore-operation.json
 Hide
-Type "q"
+Ctrl+c
 Wait
 Type@0ms "test \"$(cat \"$restore_repo/file.txt\")\" = 'base content' && printf 'JK_%s\\n' RESTORE_CONTENT_MATCHES"
 Enter
@@ -225,7 +227,7 @@ Wait+Screen "Files are not deleted"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-forget-preview.png
 State target/dogfood-artifacts/betamax/workflows-workspace-forget-preview.json
-Type "n"
+Escape
 Wait+Screen "scratch"
 Sleep 600ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-cancelled.png
@@ -278,12 +280,12 @@ Caption "Confirming forget removes metadata but retains the workspace directory 
 Type "a"
 Type "f"
 Wait+Screen "Files are not deleted"
-Type "y"
+Enter
 Wait+Screen "default"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-forgotten.png
 State target/dogfood-artifacts/betamax/workflows-workspace-forgotten.json
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-history.png
@@ -295,14 +297,14 @@ Type "j"
 Type "j"
 Type "j"
 Type "j"
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-operation.png
 State target/dogfood-artifacts/betamax/workflows-workspace-operation.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Wait
 Type "test -f \"$fixture_root/workspaces/one/demo-added/README.md\" && cmp \"$workspaces_repo/README.md\" \"$fixture_root/workspaces/one/demo-added/README.md\" && printf 'JK_%s\\n' WORKSPACE_FILES_RETAINED"
 Enter

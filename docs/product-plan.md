@@ -29,7 +29,7 @@ compatibility work should not outrank the local `jj` command surface.
 
 The standalone [CLI surface addendum](plans/cli-surface-addendum.md) is the command/flag audit for
 `jj 0.42.0`. It sharpens this plan without replacing it: use the addendum for reusable flag-family
-primitives, `v`/`V` key assignments, selector coverage, and command-family priority updates.
+primitives, key assignments, selector coverage, and command-family priority updates.
 
 Useful source links for `jj` compatibility and ecosystem context:
 
@@ -72,10 +72,10 @@ a new jj user learns jj faster because `jk` makes the underlying commands visibl
 The 2026-09-20 integration direction is broad coverage of the jj commands a normal user regularly
 uses, presented through coherent native workflows. Prioritize inspection, creating and editing
 changes, moving changes and content, bookmarks and sharing, workspace management, and recovery.
-Command mode keeps installed commands and aliases accessible while native workflows grow. Availability
-through command mode or representation in the [screen atlas](design/README.md) does not mean a command
-has a completed native flow. Keep implemented behavior, unmerged work, and roadmap targets
-explicit in release and review notes.
+Command mode keeps installed commands and aliases accessible while native workflows grow.
+Availability through command mode or representation in the [screen atlas](design/README.md) does not
+mean a command has a completed native flow. Keep implemented behavior, unmerged work, and roadmap
+targets explicit in release and review notes.
 
 The visual direction established in [Design a coherent TUI UI strategy][design-task] is equally
 central: jj CLI presentation, calm borderless content, and polish through spacing, alignment,
@@ -315,7 +315,8 @@ Important framing:
   [jj-vcs/jj#9319](https://github.com/jj-vcs/jj/pull/9319) design material as product intent,
   not as independent demand evidence.
 - Preserve the "interactive jj" stance. Users praise tools that extend jj and teach the underlying
-  command, while pane-first tools are criticized when it is unclear which region or object is active.
+  command, while pane-first tools are criticized when it is unclear which region or object is
+  active.
 - Do not optimize for a permanent pane grid. The demand is for fast focus changes, previews,
   pickers, overlays, and stable context.
 - Workspaces show up as normal daily jj usage. They should stay early core scope.
@@ -444,19 +445,19 @@ All rewrite/destructive/network actions should follow:
 1. Resolve object roles.
 2. Build `JjCommandSpec`.
 3. Show preview: command, object summary, consequences, affected marks.
-4. `Enter` runs, `e` edits command, `y` copies command, `Esc` cancels.
+4. `Enter` runs, `f` edits flags, `y` copies command, `Esc` cancels.
 5. Restore terminal if the command opens editor/diff-editor/merge-tool.
 6. Refresh state after success.
 7. Show result, command history entry, and operation-recovery actions.
 
-Current implementation status: pressing `a` on the log opens the context-aware action menu. Inside
+Current implementation status: pressing `a` opens the context-aware action menu. Inside
 the menu, `n` runs `jj new PARENT...` and `e` runs `jj edit REV`, using ordered marks as parents
-when present and otherwise using the selected revision. `a a` checks `self.empty()` first: empty
-revisions are abandoned immediately, while non-empty revisions open the destructive preview. Describe,
-New, Edit, Undo, and Redo run immediately after their respective input or menu selection. Every executed
-action records the command and resulting operation id, refreshes the graph,
-and keeps the recovery controls visible alongside a short result message.
-Squash resolves ordered marks as sources and the cursor as destination, previews explicit
+when present and otherwise using the selected revision. `a a` checks for files and a description
+first: empty revisions without a description are abandoned immediately, while others open the
+destructive preview. Describe, New, and Edit run immediately after their respective input or menu
+selection. Undo and Redo ask first. Every executed action records the command and resulting
+operation id, refreshes the graph, and keeps the recovery controls visible alongside a short result
+message. Squash resolves ordered marks as sources and the cursor as destination, previews explicit
 `--from`/`--into` roles, and currently moves whole changes only.
 
 ### 3.6 Recovery is first-class
@@ -464,8 +465,8 @@ Squash resolves ordered marks as sources and the cursor as destination, previews
 After every mutation:
 
 - Show a short success/failure status.
-- Offer `o` to open operation log.
-- Offer `u` undo and `U` redo where valid.
+- Offer `g o` to open operation log.
+- Offer `a u` undo and `a o` redo where valid.
 - Offer command-history view.
 
 ### 3.7 Key collisions are solved by scope and prefix menus
@@ -690,18 +691,18 @@ configuration may remap it later.
 | Key         | Meaning                                                                     |
 | ----------- | --------------------------------------------------------------------------- |
 | `?`         | Contextual help.                                                            |
-| `Esc`       | Close overlay/prompt, clear transient mode/marks, or go back.               |
-| `Backspace` | Go back one view in the view stack.                                         |
-| `q`         | Quit the app, except when an overlay treats it as close.                    |
+| `Esc`       | One step back: prompt, search, marks, then screen. Never quits.             |
+| `Backspace` | Same as `Esc`, except in text, where it deletes a character.                |
+| `q`         | Close what is on top; quit from the first screen.                           |
 | `:`         | jj command mode, `jj` prefix optional.                                      |
 | `!`         | External command mode, explicit non-shell command unless user runs `sh -c`. |
 | `r`         | Refresh current view.                                                       |
-| `a u`       | Undo from the action menu, runs immediately.                                |
-| `a U`       | Redo from the action menu, runs immediately.                                |
+| `g`         | Go menu: places in the repository, and `g g` for the first row.             |
+| `a`         | Act menu: everything that changes the repository.                           |
+| `v`         | View menu: the same thing another way.                                      |
 | `Tab`       | Cycle focused regions within the active screen, if that screen has regions. |
-| `V`         | Reusable View Options overlay for display, diff, graph, and template flags. |
 | `h/l`       | Collapse/open or fold/unfold where sensible.                                |
-| `Ctrl-c`    | Emergency quit; restore terminal.                                           |
+| `Ctrl-c`    | Cancel a prompt or question; otherwise quit and restore the terminal.       |
 
 ### 5.2 Navigation keys for object screens
 
@@ -720,76 +721,53 @@ pickers.
 | `z t`           | Put selection at top.                                                                  |
 | `z b`           | Put selection at bottom.                                                               |
 | `/`             | Search/filter prompt.                                                                  |
-| `Ctrl-n/Ctrl-p` | Next/previous search match.                                                            |
+| `n/N`           | Next/previous search match.                                                            |
 | `Space`         | Mark/unmark selected object.                                                           |
-| `c`             | Clear marks when marks exist; otherwise screen-specific commit/create action if valid. |
 | `y`             | Yank/copy ID/revset/path/command for current object.                                   |
 
-Rationale: the log action menu owns `n` for `new`; search repeat remains scoped to diff and rendered
-inspection views rather than competing with the log action menu.
+Rationale: new changes are made from the act menu, so `n` is free to repeat a search on every
+screen.
 
 ### 5.3 Revision graph / main TUI
 
-| Key     | Meaning                                                                                  |
-| ------- | ---------------------------------------------------------------------------------------- |
-| `Enter` | Read the selected change full screen.                                                    |
-| `p`     | Open/toggle temporary preview or detail view for selected object.                        |
-| `d`     | Read the selected change from its first file; `d` again shows `jj diff`.                 |
-| `S`     | Stat view for selected/marked revisions.                                                 |
-| `v`     | Evolution log for selected revision: `jj evolog`.                                        |
-| `s`     | Status screen.                                                                           |
-| `f`     | Revset/filter input with completion.                                                     |
-| `a n`   | New change from cursor/marks: `jj new ...`.                                              |
-| `N`     | New change with inline message.                                                          |
-| `c`     | Commit working-copy change when selected/current object is `@`: `jj commit`.             |
-| `a e`   | Edit selected revision: `jj edit <rev>`; runs immediately from menu.                     |
-| `a m`   | Inline describe/message: `jj describe -m ... <rev>`.                                     |
-| `M`     | Describe in editor: `jj describe <rev>`.                                                 |
-| `a`     | Action menu for rewrite/content/destructive commands.                                    |
-| `o`     | Operation log.                                                                           |
-| `B`     | Bookmarks screen.                                                                        |
-| `T`     | Tags screen.                                                                             |
-| `W`     | Workspaces screen.                                                                       |
-| `F`     | Fetch screen/default fetch.                                                              |
-| `P`     | Push screen, dry-run first.                                                              |
-| `V`     | View Options overlay for graph/list, template, patch, stat, and diff display flags.      |
-| `@`     | Jump to working-copy commit.                                                             |
+| Key         | Meaning                                                  |
+| ----------- | -------------------------------------------------------- |
+| `Enter`     | Read the selected change full screen.                    |
+| `d`         | Read the selected change from its first file.            |
+| `p`         | Hide or show the pane.                                   |
+| `J/K`       | Scroll the pane.                                         |
+| `Space`     | Mark, in order.                                          |
+| `l/h`       | Unfold and fold; on `~`, open and leave what it hides.   |
+| `/`, `n/N`  | Find a change.                                           |
+| `v d`       | jj's own diff: `jj diff -r <rev>`.                       |
+| `v e`       | Evolution log: `jj evolog -r <rev>`.                     |
+| `v t`       | Log template.                                            |
 
-### 5.4 Action menu from revision graph
+The go menu is the same everywhere: `l` log, `h` home, `s` status, `b` bookmarks, `w` workspaces,
+`o` operation log, `c` command history. Tags would be `t`. Going somewhere replaces the current
+place, so one step back leads to the first screen.
 
-The `a` prefix opens a visible overlay. Keys are active only while the overlay is open.
+Planned: a revset input, `jj commit`, describing in an editor, and a jump to `@`.
 
-Current implementation note: the first prefix menu contains the shipped describe, new, edit,
-squash, abandon, undo, and redo workflows. `a a` checks whether the selected revision is empty and only
-opens the command-spec-backed abandon preview when it is not; empty revisions run immediately.
-`m`, `n`, `e`, `u`, and `U` run their action-menu rows immediately. `a s` always opens a
-whole-change confirmation with explicit source and destination roles.
+### 5.4 Act menu from revision graph
 
-Current implementation note: `n` runs the action-menu `jj new PARENT...` path from the log.
-Ordered marks become parents when present; otherwise the selected revision is the parent. The
-command is recorded and the log refreshes after success. Search-next remains scoped to diff and
-rendered inspection views.
+The `a` prefix opens a visible menu, in the log and on a full screen change. Its keys are active
+only while the menu is open.
 
-Current implementation note: `e` runs the action-menu `jj edit REV` path from the log. The same key
-still reopens the command prompt when a command-output view is active.
+| Key   | jj command family | Notes                                                                  |
+| ----- | ----------------- | ---------------------------------------------------------------------- |
+| `a d` | `jj describe`     | Inline editor; Enter saves.                                            |
+| `a n` | `jj new`          | Runs immediately. Ordered marks become parents, else the selection.    |
+| `a e` | `jj edit`         | Runs immediately.                                                      |
+| `a s` | `jj squash`       | Marked sources into a chosen destination; whole changes only.          |
+| `a r` | `jj rebase`       | `r`/`b`/`s` say what, `o`/`A`/`B` say where, like jj's own flags.      |
+| `a a` | `jj abandon`      | Asks, unless the change has no files and no description.               |
+| `a t` | `jj restore`      | All paths into `@`, after a preview.                                   |
+| `a u` | `jj undo`         | Asks first.                                                            |
+| `a o` | `jj redo`         | Asks first.                                                            |
 
-| Key   | jj command family               | Notes                                                      |
-| ----- | ------------------------------- | ---------------------------------------------------------- |
-| `a a` | `jj abandon`                    | Check emptiness; preview non-empty revisions.              |
-| `b`   | `jj absorb`                     | Review with `jj op show -p` after success.                 |
-| `a s` | `jj squash`                     | Marked sources into cursor; whole changes only.            |
-| `S`   | `jj split`                      | Uses configured diff editor initially.                     |
-| `r`   | `jj restore`                    | File/hunk/revision aware; confirm.                         |
-| `v`   | `jj revert`                     | Confirm destination.                                       |
-| `d`   | `jj diffedit`                   | External diff editor flow.                                 |
-| `f`   | `jj fix`                        | Preview and post-op review.                                |
-| `m`   | `jj metaedit`                   | Metadata editor/options.                                   |
-| `M`   | Merge/new-with-multiple-parents | `jj new <target> <source>` role picker.                    |
-| `D`   | `jj duplicate`                  | Confirm duplicates/targets.                                |
-| `p`   | `jj parallelize`                | Preview.                                                   |
-| `P`   | `jj simplify-parents`           | Preview.                                                   |
-| `c`   | `jj resolve`                    | Conflict resolver/tool flow.                               |
-| `E`   | `jj edit --ignore-immutable`    | Confirm strongly.                                          |
+Planned, with keys to choose when they are built: absorb, split, revert, diffedit, fix, metaedit,
+merge, duplicate, parallelize, simplify-parents, resolve, and edit with `--ignore-immutable`.
 
 ### 5.5 Diff/show/details screen
 
@@ -803,12 +781,12 @@ still reopens the command prompt when a command-output view is active.
 | `{ / }`                                     | Previous/next hunk.                                                    |
 | `h/l`                                       | Fold/unfold current file.                                              |
 | `- / +`                                     | Fold/unfold current hunk.                                              |
-| `Ctrl-left/Ctrl-right`                      | Fold/unfold all files.                                                 |
+| `z`                                         | Fold/unfold all files.                                                 |
 | `< / >`                                     | Horizontal scroll.                                                     |
-| `/`, `Ctrl-n`, `Ctrl-p`                     | Search.                                                                |
+| `/`, `n`, `N`                               | Search.                                                                |
 | `Space`                                     | Mark/unmark file or hunk when focus is on a selectable section.        |
 | `f`                                         | File picker/jump overlay.                                              |
-| `V`                                         | View Options overlay.                                                  |
+| `v`                                         | Diff format; the view menu on a full screen change.                    |
 | `S`                                         | Toggle/open stat view.                                                 |
 | `o`                                         | Open full diff for current file/path from a focused summary or picker. |
 | `O`                                         | Open selected file in external editor.                                 |
@@ -832,39 +810,28 @@ still reopens the command prompt when a command-output view is active.
 
 ### 5.7 Operation log screen
 
-| Key     | Meaning                                                                        |
-| ------- | ------------------------------------------------------------------------------ |
-| `Enter` | `jj op show <op>`.                                                             |
-| `d`     | `jj op diff` for selected operation.                                           |
-| `S`     | Stat operation diff/show.                                                      |
-| `V`     | View Options overlay.                                                          |
-| `l`     | Open revision graph at operation: `jj --at-op=<op> log --ignore-working-copy`. |
-| `s`     | Status at operation.                                                           |
-| `r`     | `jj op restore <op>`, confirmed.                                               |
-| `v`     | `jj op revert <op>`, confirmed.                                                |
-| `u/U`   | Undo/redo from current operation context.                                      |
-| `y`     | Copy operation ID or command.                                                  |
+| Key     | Meaning                                  |
+| ------- | ---------------------------------------- |
+| `Enter` | `jj op show <op>`.                       |
+| `d`     | `jj op diff` for the selected operation. |
+
+Planned: the log and status at an operation, `jj op restore` and `jj op revert` (both confirmed,
+behind `a`), and copying an operation ID.
 
 ### 5.8 Bookmarks screen
 
 | Key     | Meaning                                    |
 | ------- | ------------------------------------------ |
 | `Enter` | Read its changes since trunk, full screen. |
-| `d`     | Diff target revision.                      |
-| `c`     | Create bookmark at cursor/target revision. |
-| `s`     | Set bookmark to revision.                  |
-| `m`     | Move bookmark.                             |
-| `a`     | Advance bookmark.                          |
-| `x`     | Delete bookmark, confirmed.                |
-| `f`     | Forget bookmark.                           |
-| `r`     | Rename bookmark.                           |
-| `t`     | Track remote bookmark.                     |
-| `T`     | Untrack bookmark.                          |
-| `P`     | Push selected bookmark, dry-run first.     |
-| `F`     | Fetch selected/tracked remote.             |
-| `Space` | Mark/unmark bookmark.                      |
+| `a c`   | Create a bookmark.                         |
+| `a m`   | Move it.                                   |
+| `a d`   | Delete it, confirmed.                      |
+| `a f`   | Fetch from a chosen remote.                |
+| `a p`   | Push it, dry run only for now.             |
+| `a u`   | Undo.                                      |
+| `a o`   | Redo.                                      |
 
-Rationale: `u` remains global undo; untrack uses `T`.
+Planned, behind `a`: set, advance, forget, rename, track, and untrack.
 
 ### 5.9 Tags screen
 
@@ -892,7 +859,7 @@ Rationale: `u` remains global undo; untrack uses `T`.
 ### 5.11 Workspaces screen
 
 Workspaces are early core scope, not an advanced-only feature. They should be a focused screen and
-picker reachable from anywhere with `W`, not a permanent sidebar.
+picker reachable from anywhere with `g w`, not a permanent sidebar.
 
 The exact command coverage should start conservative and jj-shaped:
 
@@ -916,20 +883,18 @@ Which workspace has uncommitted/current work?
 What happens if I switch context or update stale state?
 ```
 
-| Key             | Meaning                              |
-| --------------- | ------------------------------------ |
-| `j/k`           | Move workspace selection.            |
-| `Ctrl-j/Ctrl-k` | Scroll without changing selection.   |
-| `Enter`         | Read its changes full screen.        |
-| `n`             | Create workspace.                    |
-| `u`             | Update stale workspace.              |
-| `f`             | Forget workspace, confirmed.         |
-| `s`             | Status for workspace.                |
-| `d`             | Diff for workspace.                  |
-| `o`             | Operation log relevant to workspace. |
-| `a`             | Workspace actions.                   |
-| `?`             | Help.                                |
-| `Esc`           | Back.                                |
+| Key     | Meaning                               |
+| ------- | ------------------------------------- |
+| `Enter` | Read its changes full screen.         |
+| `d`     | Diff for workspace.                   |
+| `v l`   | Log for workspace.                    |
+| `v s`   | Status for workspace.                 |
+| `a a`   | Add a workspace.                      |
+| `a r`   | Rename it.                            |
+| `a f`   | Forget it, confirmed. The files stay. |
+| `a s`   | Update a stale workspace.             |
+| `a u`   | Undo.                                 |
+| `a o`   | Redo.                                 |
 
 ### 5.12 Command mode
 
@@ -993,9 +958,9 @@ Navigation contract:
 | `jj log`                            | Log graph             | P0       | Default screen. Honor `ui.default-command`, `revsets.log`, templates, graph style. |
 | `jj diff`                           | `d`, Diff screen      | P0       | Support `-r`, `--from`, `--to`, filesets, display modes.                           |
 | `jj show`                           | `Enter`, Show/details | P0       | Metadata + diff; View Options.                                                     |
-| `jj status`                         | `s`, Status screen    | P0       | Working copy, conflicts, bookmarks, file list.                                     |
+| `jj status`                         | `g s`, Status screen  | P0       | Working copy, conflicts, bookmarks, file list.                                     |
 | `jj interdiff`                      | `I` later or evolog   | P1       | Useful for comparing evolution of a change; marks map to from/to.                  |
-| `jj evolog`                         | `v`                   | P1       | Evolution history; useful for split/divergence.                                    |
+| `jj evolog`                         | `v e`                 | P1       | Evolution history; useful for split/divergence.                                    |
 | `jj file list/show/annotate/search` | File/detail screens   | P1       | Add after the file model and selectors are stable.                                 |
 
 ### 7.2 Revision and history edit commands
@@ -1007,7 +972,7 @@ Navigation contract:
 | `jj new`              | `a n`                       | P0       | From cursor/marks as parents; with/without message. |
 | `jj commit`           | `c` where `@`/status valid  | P0       | Working-copy flow.                                  |
 | `jj edit`             | `a e`                       | P0/P1    | Menu action; `a E` for ignore immutable.            |
-| `jj rebase`           | `a R`                       | P0       | Visual role picker.                                 |
+| `jj rebase`           | `a r`                       | P0       | Visual role picker.                                 |
 | `jj abandon`          | `a a`                       | P0/P1    | Check emptiness; preview non-empty revisions.       |
 | `jj revert`           | `a v`                       | P2       | Destination picker.                                 |
 | `jj duplicate`        | `a D`                       | P2       | Preserve command preview.                           |
@@ -1021,7 +986,7 @@ Navigation contract:
 | ----------------------------- | ------------------------ | -------- | ------------------------------------------------------------- |
 | `jj squash`                   | `a s`                    | P0       | Revision, file, and later hunk-aware.                         |
 | `jj split`                    | `a S`                    | P0       | Start with diff editor; later non-interactive file/hunk flow. |
-| `jj restore`                  | `a r`                    | P0       | Revision/file/hunk-aware; confirm.                            |
+| `jj restore`                  | `a t`                    | P0       | Revision/file/hunk-aware; confirm.                            |
 | `jj diffedit`                 | `a d`                    | P1       | External diff editor flow.                                    |
 | `jj absorb`                   | `a b`                    | P1       | Post-op `jj op show -p` review.                               |
 | `jj fix`                      | `a f`                    | P1       | Integrate with config-defined fix tools.                      |
@@ -1032,25 +997,25 @@ Navigation contract:
 
 | jj command                | jk action         | Priority | Notes                   |
 | ------------------------- | ----------------- | -------- | ----------------------- |
-| `jj op log`               | `o`               | P0       | First-class screen.     |
+| `jj op log`               | `g o`             | P0       | First-class screen.     |
 | `jj op show`              | `Enter` in op log | P0       | Show operation changes. |
 | `jj op diff`              | `d` in op log     | P0       | Compare operations.     |
 | `jj op restore`           | `r` in op log     | P0/P1    | Strong confirmation.    |
-| `jj op revert`            | `v` in op log     | P0/P1    | Strong confirmation.    |
+| `jj op revert`            | `a v` in op log   | P0/P1    | Strong confirmation.    |
 | `jj undo`                 | `a u`             | P0       | Forecast, then run.     |
-| `jj redo`                 | `a U`             | P0       | Forecast, then run.     |
+| `jj redo`                 | `a o`             | P0       | Forecast, then run.     |
 | `jj op abandon/integrate` | op action menu    | P2       | Advanced maintenance.   |
 
 ### 7.5 Bookmarks, tags, Git
 
 | jj command                                       | jk screen/action          | Priority | Notes                                   |
 | ------------------------------------------------ | ------------------------- | -------- | --------------------------------------- |
-| `jj bookmark list`                               | `B`                       | P0       | Local/remote/tracking/conflict state.   |
+| `jj bookmark list`                               | `g b`                     | P0       | Local/remote/tracking/conflict state.   |
 | `jj bookmark create/set/move/advance`            | Bookmark screen           | P0       | Role picker for target revision.        |
 | `jj bookmark delete/forget/rename/track/untrack` | Bookmark screen           | P0       | Scoped keys.                            |
 | `jj tag list/set/delete`                         | `T`                       | P1       | Similar to bookmarks.                   |
-| `jj git fetch`                                   | `F`                       | P0       | Default direct, chooser when ambiguous. |
-| `jj git push`                                    | `P`                       | P0       | Dry-run first.                          |
+| `jj git fetch`                                   | `a f` in bookmarks        | P0       | Default direct, chooser when ambiguous. |
+| `jj git push`                                    | `a p` in bookmarks        | P0       | Dry-run first.                          |
 | `jj git remote list/add/remove/rename/set-url`   | Git remote screen         | P1       | Remote setup and repair.                |
 | `jj git import/export`                           | Git action menu           | P1/P2    | Useful in colocated repos.              |
 | `jj git clone/init`                              | Welcome/onboarding screen | P1/P2    | Useful outside existing repositories.   |
@@ -1274,7 +1239,7 @@ From graph:
 - `d` with one mark and cursor: `jj diff --from <mark> --to <cursor>`.
 - `d` with two marks: `jj diff --from <mark0> --to <mark1>`.
 - `S` uses same resolver plus `--stat`.
-- `V` opens View Options.
+- `v` changes the format.
 
 Diff view:
 
@@ -1291,8 +1256,8 @@ Diff view:
 
 Diff workflow should grow in three layers:
 
-1. **jj-shaped inspection:** render `jj diff`, `jj show`, and `jj status` faithfully, with cursor and
-   marks resolving to visible commands.
+1. **jj-shaped inspection:** render `jj diff`, `jj show`, and `jj status` faithfully, with cursor
+   and marks resolving to visible commands.
 2. **File-centric navigation:** add a searchable file list, sticky revision/file context,
    next/previous file commands, and quick format toggles.
 3. **Repository-at-revision browsing:** let users inspect the file tree for a selected revision,
@@ -1333,7 +1298,7 @@ Show view should include:
 
 ### 9.3 Rebase workflow
 
-`a R` opens rebase mode.
+`a r` opens rebase mode.
 
 Default role inference:
 
@@ -1386,7 +1351,7 @@ Long-term rebase preview should be visual:
 
 ### 9.4 Describe/message workflow
 
-`m` opens inline description prompt.
+`a d` opens inline description prompt.
 
 Prompt keys:
 
@@ -1396,10 +1361,11 @@ Prompt keys:
 - `Esc`: cancel.
 - `Ctrl+s`: save when multiline editor is active.
 
-Current implementation status: `m` opens the inline prompt prefilled with the selected revision's full
-description, shows an insertion cursor, and supports `Ctrl-u` clear. `Enter` saves immediately through
-the recorded mutation path, then captures the operation id, refreshes the log, and shows the recovery
-footer. It does not yet support multiline editing, editor handoff, or a before/after review panel.
+Current implementation status: `a d` opens the inline prompt prefilled with the selected revision's
+full description, shows an insertion cursor, and supports `Ctrl-u` clear. `Enter` saves immediately
+through the recorded mutation path, then captures the operation id, refreshes the log, and shows the
+recovery footer. It does not yet support multiline editing, editor handoff, or a before/after review
+panel.
 
 `M` opens configured editor directly:
 
@@ -1420,8 +1386,8 @@ Role inference:
 - If cursor is absent: default jj behavior.
 
 Current implementation status: action-menu `n` implements the marks-or-cursor parent rule and runs
-through the recorded mutation runner, operation-id capture, log refresh, and recovery footer. It does
-not yet support inline messages or the later role-resolver overlay.
+through the recorded mutation runner, operation-id capture, log refresh, and recovery footer. It
+does not yet support inline messages or the later role-resolver overlay.
 
 `N`: create new change with inline message.
 
@@ -1436,8 +1402,8 @@ jj edit <rev>
 If revision is immutable or hidden, require stronger preview or route to action menu variant.
 
 Current implementation status: action-menu `e` implements the selected-revision immediate path and
-runs through the recorded mutation runner, operation-id capture, log refresh, and recovery footer. It
-does not yet add immutable-specific warning copy or the stronger `a E` ignore-immutable variant.
+runs through the recorded mutation runner, operation-id capture, log refresh, and recovery footer.
+It does not yet add immutable-specific warning copy or the stronger `a E` ignore-immutable variant.
 
 ### 9.6 Squash/split/restore/absorb
 
@@ -1468,7 +1434,7 @@ Absorb:
 
 ### 9.7 Operation recovery workflow
 
-`o` opens op log.
+`g o` opens op log.
 
 After every mutation, show recovery footer:
 
@@ -1482,7 +1448,7 @@ Op log actions:
 - `Enter`: op show.
 - `d`: op diff.
 - `r`: restore selected op, strong confirmation.
-- `v`: revert selected op, strong confirmation.
+- `a v`: revert selected op, strong confirmation.
 - `l`: inspect graph at op.
 
 ### 9.8 Bookmarks/tags workflow
@@ -1500,7 +1466,7 @@ say that bookmark delete does not abandon revisions.
 
 Push from bookmarks:
 
-- `P` dry-runs selected bookmarks.
+- `a p` dry-runs selected bookmarks.
 - Confirm pushes actual bookmarks.
 
 Tags are similar but smaller.
@@ -1509,13 +1475,13 @@ Tags are similar but smaller.
 
 Fetch:
 
-- `F` runs default fetch if unambiguous.
+- `a f` runs default fetch if unambiguous.
 - If multiple remotes or marked bookmarks/remotes, open fetch screen.
 - Options should include tracked-only, specific bookmark, all remotes.
 
 Push:
 
-- `P` always opens push preview.
+- `a p` always opens push preview.
 - Use `jj git push --dry-run ...` first where possible.
 - Show remote, bookmarks, new/deleted bookmarks, and safety notes.
 - `Enter` runs actual push.
@@ -1780,12 +1746,12 @@ programs, wait for expected screen text, capture screenshots, write structured t
 fail when expected output does not appear before a timeout.
 
 Capture important checkpoints with both `Screenshot` and `State` after semantic `Wait+Screen`
-assertions. Review the PNG's layout and hierarchy alongside the JSON's `viewport_text`, styled spans,
-and style table. Use this pair to check readable content and jj color preservation, including a
-color-enabled fixture and a constrained terminal. `NO_COLOR` captures are useful for the monochrome
-case but cannot establish color fidelity. Include fresh-name PNGs or GIFs and matching text/state
-evidence in the task or pull request that reviews the behavior. Use GIFs for meaningful transitions;
-retain PNG/state checkpoints for close inspection.
+assertions. Review the PNG's layout and hierarchy alongside the JSON's `viewport_text`, styled
+spans, and style table. Use this pair to check readable content and jj color preservation, including
+a color-enabled fixture and a constrained terminal. `NO_COLOR` captures are useful for the
+monochrome case but cannot establish color fidelity. Include fresh-name PNGs or GIFs and matching
+text/state evidence in the task or pull request that reviews the behavior. Use GIFs for meaningful
+transitions; retain PNG/state checkpoints for close inspection.
 
 The current repo already has the seed of this model:
 
@@ -2006,7 +1972,7 @@ git-remote-repo
   local bare remote for fetch/push dry-run flows
 ```
 
-Workspaces should be early in this suite, not advanced. Add `docs-workspaces.tape` as soon as `W`
+Workspaces should be early in this suite, not advanced. Add `docs-workspaces.tape` as soon as `g w`
 exists.
 
 #### 13.4.3 Betamax-driven documentation
@@ -2252,8 +2218,8 @@ Safety classes determine confirmation:
 
 - Read-only: no confirmation.
 - Local metadata: preview optional, but command visible.
-- Local rewrite: preview required unless the action has a dedicated editing submission, such as inline
-  Describe, where `Enter` is the explicit confirmation.
+- Local rewrite: preview required unless the action has a dedicated editing submission, such as
+  inline Describe, where `Enter` is the explicit confirmation.
 - Destructive local: preview + strong confirm.
 - Network read: direct allowed if user initiated.
 - Network write: dry-run/preview required where supported.
@@ -2337,7 +2303,8 @@ Keep one dominant documentation job per page:
   equivalent and a Betamax-generated artifact.
 - **Workflow guides:** help users complete tasks such as inspect, rebase, describe, squash/split,
   operation recovery, bookmarks/tags, fetch/push, command mode, and workspaces.
-- **Reference pages:** state exact keys, commands, config keys, safety classes, and command mappings.
+- **Reference pages:** state exact keys, commands, config keys, safety classes, and command
+  mappings.
 - **Explanation pages:** carry mental models, tradeoffs, compatibility principles, and prior-art
   comparison. Keep user-demand evidence factual and respectful: describe what users are trying to
   accomplish, not which tool is "wrong."
@@ -2441,7 +2408,7 @@ After 1.0:
 | ------- | --------------------------- | ------------------------------------------------------------------------------------------ |
 | 0.3     | Foundation                  | CommandSpec, view stack, generated help/hotbar, line scrolling, mark model.                |
 | 0.4     | jj-shaped inspection        | `jk diff -r/--from/--to`, show, status, View Options, diff search/file jump, evolog.       |
-| 0.5     | Command mode and workspaces | `:`, `!`, command discovery, command output, rerun/copy, external runner, `W` workspace.   |
+| 0.5     | Command mode and workspaces | `:`, `!`, command discovery, command output, rerun/copy, external runner, `g w` workspace. |
 | 0.6     | Safe mutation core          | describe inline/editor, new, commit, edit, rebase picker, abandon, undo/redo, op log.      |
 | 0.7     | Content workflows           | squash, split, restore, diffedit, absorb; file selection; initial hunk path via jj editor. |
 | 0.8     | Refs and remotes            | bookmarks, tags, fetch, push dry-run, remote management.                                   |
@@ -2643,10 +2610,10 @@ Start here.
 ### Step 8: Add show and status
 
 - `Enter` opens `jj show <rev>`.
-- `s` opens `jj status`.
+- `g s` opens `jj status`.
 - Reuse diff navigation where possible.
 - Keep current diff navigation discoverable: `[ ]` for files, `{ }` for hunks, `f` for file list,
-  `/` for search, and `V` for format options.
+  `/` for search, and `v` for format options.
 
 ### Step 9: Add command history and `:`
 
@@ -2657,14 +2624,14 @@ Start here.
 
 ### Step 10: Add the workspace screen
 
-- `W` opens `jj workspace list` as a focused screen.
+- `g w` opens `jj workspace list` as a focused screen.
 - Add workspace status and diff actions.
 - Add update-stale and forget confirmation flows.
 - Add `multi-workspace-repo` fixture and Betamax workspace tapes.
 
 ### Step 11: Add op log
 
-- `o` opens `jj op log`.
+- `g o` opens `jj op log`.
 - `Enter`, `d`, `S`, `r`, `v`, `l` as specified.
 - Add restore/revert previews.
 
@@ -2702,10 +2669,9 @@ jk is interactive jj, not a Git dashboard for jj.
 - Note prior-art implementation languages because they show which architecture and ecosystem
   choices each project validates.
 - Treat workspaces as early core scope for daily jj users, not an advanced feature.
-- Treat `jk` as a flag-family TUI: build shared selectors, `V` View Options, Run Options, and
+- Treat `jk` as a flag-family TUI: build shared selectors, the `v` view menu, Run Options, and
   generated command/flag manifests before expanding one-off command forms.
-- Reserve standalone `v` for `jj evolog` and use `V` for display, graph, diff, and template
-  options.
+- `v` opens the view menu, which holds `jj evolog`, jj's own diff, and display options.
 
 ### 24.3 Betamax product-spine rule
 

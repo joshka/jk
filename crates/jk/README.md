@@ -40,12 +40,12 @@ In this source checkout, you can:
 - navigate, search, fold, and compare diffs without losing the selected revision;
 - use `:` for captured jj commands and `!` for shell-free captured external commands;
 - describe inline and use the action menu for New, Edit, Undo, Redo, and Abandon;
-- use `a R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
+- use `a r` to choose rebase roles and a destination, `a s` for whole-change squash, and `a t` to
   restore all paths from the selected commit into the working copy;
 - review rebase, squash, and restore commands before confirmation, adjust their Run Options, and
   inspect recorded results and links to the resulting operation;
-- use `W` to inspect, add, rename, forget, and update stale workspaces;
-- use `B` for bookmarks, confirmed fetch from an explicit remote, and scoped push dry-runs.
+- use `g w` to inspect, add, rename, forget, and update stale workspaces;
+- use `g b` for bookmarks, confirmed fetch from an explicit remote, and scoped push dry-runs.
 
 The main canvas inherits terminal colors. A separate gutter identifies the cursor and marked
 changes without replacing jj's graph symbols or semantic text colors. Explicit log refresh runs

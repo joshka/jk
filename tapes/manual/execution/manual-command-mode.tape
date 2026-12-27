@@ -63,7 +63,7 @@ Screenshot target/manual/manual-command-mode-failure.png
 State target/manual/manual-command-mode-failure.json
 Sleep 2s
 Caption "Command History keeps failed output so diagnostics remain available."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-command-mode-history.png
@@ -71,7 +71,7 @@ State target/manual/manual-command-mode-history.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-command-mode"
 Enter

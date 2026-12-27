@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Move branch scope onto the destination; review the affected descendants."
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "bo"
 Type "/Rebase destination"
@@ -32,6 +32,8 @@ Sleep 1s
 Screenshot target/manual/manual-rebase-branch-onto-selector.png
 State target/manual/manual-rebase-branch-onto-selector.json
 Sleep 2s
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Caption "Read the exact source, destination, scope, and command before changing history."
@@ -46,7 +48,7 @@ Sleep 1s
 Screenshot target/manual/manual-rebase-branch-onto-success.png
 State target/manual/manual-rebase-branch-onto-success.json
 Sleep 2s
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-rebase-branch-onto-history.png
@@ -54,7 +56,7 @@ State target/manual/manual-rebase-branch-onto-history.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-rebase-branch-onto"
 Enter

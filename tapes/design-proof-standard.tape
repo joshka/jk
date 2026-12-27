@@ -26,35 +26,35 @@ Type@0ms "clear; \"$bin\" -R \"$fixture\" -n 12"
 Enter
 Sleep 500ms
 State target/dogfood-artifacts/betamax/design-proof-standard-startup.json
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Show
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-standard-graph.png
 State target/dogfood-artifacts/betamax/design-proof-standard-graph.json
 
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-standard-help.png
 State target/dogfood-artifacts/betamax/design-proof-standard-help.json
 
 Escape
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Wait+Screen "diff details"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-standard-diff.png
 State target/dogfood-artifacts/betamax/design-proof-standard-diff.json
 
-Type "H"
-Wait+Screen "Show selected change details"
+Type "gh"
+Wait+Screen "enter read"
 Space
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-standard-marked-graph.png
 State target/dogfood-artifacts/betamax/design-proof-standard-marked-graph.json
 Type "j"
 Type "a"
-Wait+Screen "Squash"
+Wait+Screen "Act"
 Type "s"
 Wait+Screen "Source 1:"
 Sleep 700ms
@@ -62,7 +62,7 @@ Screenshot target/dogfood-artifacts/betamax/design-proof-standard-preview.png
 State target/dogfood-artifacts/betamax/design-proof-standard-preview.json
 
 Escape
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Hide
 Type "q"
 Wait

@@ -50,7 +50,7 @@ cancellable log refresh are implemented. Remaining foundation work:
 Revision and from/to diff forms, selected-change show, status, evolog, diff search, and file/hunk
 navigation are implemented. Remaining inspection work:
 
-- Extend reusable `V` View Options across views and configured display options.
+- Extend the `v` view menu across views and configured display options.
 - Add searchable file lists, fileset operands, and richer comparisons.
 - Expand configuration-fidelity fixtures and paired Betamax checkpoints as these forms grow.
 
@@ -70,7 +70,7 @@ for safety-sensitive actions.
 
 - Extend the command-local [Run Options drawer](run-options.md) beyond working-copy policy,
   eligible historical operations, and immutable override only when scope and recovery are explicit.
-- Add editor describe and before/after review. The inline `m` prompt is implemented: it prefills
+- Add editor describe and before/after review. The inline `a d` prompt is implemented: it prefills
   the selected revision's full description, shows an insertion cursor, supports `Ctrl-u` clear,
   and saves directly on `Enter`.
 - Complete native commit and advanced new forms. New, edit, inline describe, and abandon already
@@ -78,7 +78,7 @@ for safety-sensitive actions.
   Abandon checks emptiness and opens destructive confirmation for non-empty revisions.
 - Preserve explicit operand roles in whole-change squash, all-path restore, and workspace lifecycle
   previews. Their implemented limits are recorded in the coverage audit.
-- Rebase destination search and exact-command confirmation are implemented through `a R`.
+- Rebase destination search and exact-command confirmation are implemented through `a r`.
   The default is revision-only onto; branch, source-and-descendants, and insertion modes are explicit.
   Multi-parent destinations and ghost previews remain follow-up work.
 - Extend the implemented undo/redo, operation views, and command-history links to each new mutation
@@ -127,7 +127,7 @@ Reusable primitives come before broad workflow coverage:
 
 - Command specs must carry `GlobalOptions` and command/flag metadata before mutation previews,
   command history, or command-mode output try to format commands independently.
-- `V` View Options must exist before adding separate display toggles for log, diff, show, evolog,
+- The `v` view menu must exist before adding separate display toggles for log, diff, show, evolog,
   operation log, or templates.
 - Run Options must exist before exposing advanced safety flags such as `--ignore-working-copy`,
   `--at-operation`, `--no-integrate-operation`, `--ignore-immutable`, `--config`, and
@@ -181,7 +181,7 @@ Make long histories and far-away targets practical to navigate.
 
 Expose display and template flags as reusable view state instead of per-command popups.
 
-- Scope: `V` overlay, diff/display format state, graph/list state, template choices, and command
+- Scope: `v` menu, diff/display format state, graph/list state, template choices, and command
   spec regeneration.
 - Acceptance: log, diff, show, status, evolog, and operation views can share display options without
   taking standalone command keys.

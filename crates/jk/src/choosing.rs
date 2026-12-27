@@ -35,6 +35,19 @@ impl Picker {
         }
     }
 
+    /// Forgets the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        let chosen = self.chosen();
+        let had_search = !std::mem::take(&mut self.query).is_empty();
+        self.selected = chosen
+            .and_then(|commit| {
+                let mut choices = self.choices.iter();
+                choices.position(|choice| choice.revision == commit)
+            })
+            .unwrap_or(0);
+        had_search
+    }
+
     pub fn filtered(&self) -> Vec<&RevisionChoice> {
         let query = self.query.to_lowercase();
         self.choices
@@ -55,9 +68,18 @@ impl Picker {
 
     /// Handles moving and searching. Returns whether the key was one of those.
     pub fn input(&mut self, key: KeyEvent) -> bool {
-        if self.searching && key.code != KeyCode::Enter {
+        if self.searching {
             match key.code {
-                KeyCode::Esc => self.searching = false,
+                // The match is found, and choosing it is a decision of its own.
+                KeyCode::Enter => self.searching = false,
+                KeyCode::Esc => {
+                    self.searching = false;
+                    self.clear_search();
+                }
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    self.query.clear();
+                    self.selected = 0;
+                }
                 KeyCode::Backspace => {
                     self.query.pop();
                     self.selected = 0;
@@ -74,6 +96,12 @@ impl Picker {
                 }
                 _ => {}
             }
+            return true;
+        }
+        if key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+        {
             return true;
         }
         match key.code {
@@ -104,6 +132,7 @@ impl Picker {
             Line::from(vec![
                 Span::styled("/       ", dialog_accent()),
                 Span::raw(self.query.clone()),
+                Span::raw(if self.searching { "▏" } else { "" }),
             ])
         })
     }
@@ -262,5 +291,32 @@ mod tests {
         assert_eq!(picker.chosen().as_deref(), Some("commit-three"));
         press(&mut picker, KeyCode::Char('x'));
         assert_eq!(picker.chosen(), None);
+    }
+
+    #[test]
+    fn enter_keeps_the_match_and_only_then_is_free_to_run() {
+        let mut picker = Picker::new(&log(), &[], None);
+        for character in "/thr".chars() {
+            press(&mut picker, KeyCode::Char(character));
+        }
+        assert!(press(&mut picker, KeyCode::Enter), "ends the search");
+        assert_eq!(picker.chosen().as_deref(), Some("commit-three"));
+        assert!(!press(&mut picker, KeyCode::Enter), "goes to the command");
+
+        // Leaving the search keeps the change it found.
+        assert!(picker.clear_search());
+        assert_eq!(picker.chosen().as_deref(), Some("commit-three"));
+        assert_eq!(picker.filtered().len(), 3);
+        assert!(!picker.clear_search());
+    }
+
+    #[test]
+    fn control_u_starts_the_search_over() {
+        let mut picker = Picker::new(&log(), &[], None);
+        for character in "/thr".chars() {
+            press(&mut picker, KeyCode::Char(character));
+        }
+        picker.input(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+        assert!(picker.searching && picker.query.is_empty());
     }
 }

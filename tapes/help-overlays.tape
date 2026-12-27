@@ -35,17 +35,19 @@ Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 800ms
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/help-overlays-log.png
 State target/dogfood-artifacts/betamax/help-overlays-log.json
+Escape
+Sleep 300ms
 
 Caption "Diff help groups file movement, folding, search, and return controls."
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Sleep 600ms
 Type "?"
-Wait+Screen "Move and find:"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/help-overlays-diff.png
 State target/dogfood-artifacts/betamax/help-overlays-diff.json
@@ -53,11 +55,11 @@ Escape
 Sleep 300ms
 
 Caption "Workspace help keeps workspace-specific actions together."
-Type "W"
+Type "gw"
 Wait+Screen "jk  workspace"
 Sleep 600ms
 Type "?"
-Wait+Screen "Open log"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/help-overlays-workspaces.png
 State target/dogfood-artifacts/betamax/help-overlays-workspaces.json
@@ -65,11 +67,11 @@ Escape
 Sleep 300ms
 
 Caption "Command history help centers the retained command workflow."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 600ms
 Type "?"
-Wait+Screen "Open command details"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/help-overlays-command-history.png
 State target/dogfood-artifacts/betamax/help-overlays-command-history.json
@@ -77,16 +79,16 @@ Escape
 Sleep 300ms
 Escape
 Sleep 300ms
-Type "L"
+Type "gl"
 Wait+Screen "/(?m)^ *jk( .*)? *$/"
 Sleep 300ms
 
 Caption "Operation log help keeps recovery and operation inspection visible."
-Type "o"
+Type "go"
 Wait+Screen "op log"
 Sleep 600ms
 Type "?"
-Wait+Screen "Open show"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/help-overlays-operation-log.png
 State target/dogfood-artifacts/betamax/help-overlays-operation-log.json
@@ -94,7 +96,7 @@ State target/dogfood-artifacts/betamax/help-overlays-operation-log.json
 Caption ""
 Escape
 Sleep 300ms
-Type "q"
+Ctrl+c
 Hide
 Type "exit"
 Enter

@@ -76,6 +76,9 @@ Show
 Sleep 2s
 Caption "Undo restores the prior repository content; verify the files before continuing."
 Type "au"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 1s
 Screenshot target/manual/manual-squash-multiple-recovered.png

@@ -7,7 +7,7 @@ use ratatui::prelude::{Color, Style};
 use ratatui::widgets::{Block, Paragraph};
 
 use crate::chrome::{ViewChrome, render_help_overlay};
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
+use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::rendered_log::rendered_text;
 use crate::rendered_state::RenderedState;
 
@@ -27,12 +27,6 @@ pub enum RenderedActionResult {
 
     /// Refresh the rendered output from the data source.
     Refresh,
-
-    /// Return to the previous view.
-    ReturnToLog,
-
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by a rendered inspection view.
@@ -54,6 +48,12 @@ pub enum RenderedAction {
     /// Scroll one visible page later.
     PageNext,
 
+    /// Scroll half a page earlier.
+    HalfPagePrevious,
+
+    /// Scroll half a page later.
+    HalfPageNext,
+
     /// Move to the first rendered line.
     First,
 
@@ -69,17 +69,8 @@ pub enum RenderedAction {
     /// Jump to the previous search match.
     SearchPrevious,
 
-    /// Toggle mode-specific help.
-    ToggleHelp,
-
     /// Refresh the rendered output.
     Refresh,
-
-    /// Return to the previous view.
-    ReturnToLog,
-
-    /// Quit the TUI.
-    Quit,
 }
 
 /// Interactive view for read-only `jj` output such as `show` and `status`.
@@ -87,7 +78,6 @@ pub enum RenderedAction {
 pub struct RenderedView {
     state: RenderedState,
     status_message: Option<String>,
-    help_visible: bool,
     body_style: RenderedBodyStyle,
     literal_title: bool,
 }
@@ -106,7 +96,6 @@ impl RenderedView {
         Self {
             state: RenderedState::new(snapshot),
             status_message: None,
-            help_visible: false,
             body_style: RenderedBodyStyle::Plain,
             literal_title: false,
         }
@@ -151,6 +140,11 @@ impl RenderedView {
         self.status_message = Some(error.into());
     }
 
+    /// Ends the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        self.state.clear_search()
+    }
+
     /// Applies a single input action.
     #[must_use]
     pub fn apply(&mut self, action: RenderedAction) -> RenderedActionResult {
@@ -168,6 +162,12 @@ impl RenderedView {
             RenderedAction::PageNext => {
                 self.state.select_page_next();
             }
+            RenderedAction::HalfPagePrevious => {
+                self.state.scroll_half_page(false);
+            }
+            RenderedAction::HalfPageNext => {
+                self.state.scroll_half_page(true);
+            }
             RenderedAction::First => {
                 self.state.select_first();
             }
@@ -183,15 +183,7 @@ impl RenderedView {
             RenderedAction::SearchPrevious => {
                 self.state.search_previous();
             }
-            RenderedAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-            }
             RenderedAction::Refresh => return RenderedActionResult::Refresh,
-            RenderedAction::ReturnToLog => return RenderedActionResult::ReturnToLog,
-            RenderedAction::Quit if self.help_visible => {
-                self.help_visible = false;
-            }
-            RenderedAction::Quit => return RenderedActionResult::Quit,
         }
         RenderedActionResult::Continue
     }
@@ -227,13 +219,14 @@ impl RenderedView {
             .set_viewport_height(usize::from(areas.content.height));
 
         let search_status = self.state.search_status();
-        let mut fallback_status = adaptive_hotbar(BindingContext::Inspection, areas.status_width());
-        if self.body_style == RenderedBodyStyle::CommandOutput {
-            fallback_status = format!("e edit  : command  {fallback_status}");
-        }
+        let context = match self.body_style {
+            RenderedBodyStyle::Plain => BindingContext::Inspection,
+            RenderedBodyStyle::CommandOutput => BindingContext::CommandOutput,
+        };
+        let fallback_status = adaptive_hotbar(context, areas.status_width());
         let status = status_override
-            .or(self.status_message.as_deref())
             .or(search_status.as_deref())
+            .or(self.status_message.as_deref())
             .unwrap_or(&fallback_status);
         let chrome =
             ViewChrome::new(self.state.title(), status).with_literal_title(self.literal_title);
@@ -249,15 +242,6 @@ impl RenderedView {
         ));
         frame.render_widget(paragraph, areas.content);
         crate::surface::band_file_headings(frame, areas.content);
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::Inspection),
-                &help_lines(BindingContext::Inspection),
-            );
-        }
     }
 }
 
@@ -334,18 +318,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn refresh_and_return_actions_request_outer_loop_effects() {
+    fn refresh_action_requests_an_outer_loop_effect() {
         let mut view = RenderedView::new(snapshot("aaa", "first\n"));
 
         assert_eq!(
             view.apply(RenderedAction::Refresh),
             RenderedActionResult::Refresh
         );
-        assert_eq!(
-            view.apply(RenderedAction::ReturnToLog),
-            RenderedActionResult::ReturnToLog
-        );
-        assert_eq!(view.apply(RenderedAction::Quit), RenderedActionResult::Quit);
     }
 
     #[test]
@@ -371,7 +350,7 @@ mod tests {
 
         let rendered = buffer_to_string(terminal.backend().buffer());
         assert!(rendered.contains("second line"));
-        assert!(buffer_line(terminal.backend().buffer(), 3).contains("r refresh"));
+        assert!(buffer_line(terminal.backend().buffer(), 3).contains("q quit"));
     }
 
     #[test]
@@ -410,27 +389,6 @@ mod tests {
         assert!(draw_result.is_ok());
 
         assert!(buffer_line(terminal.backend().buffer(), 4).contains("/alpha  1/2"));
-    }
-
-    #[test]
-    fn help_action_shows_inspection_specific_keys() {
-        let mut view = RenderedView::new(snapshot("aaa", "alpha\n"));
-        let _ = view.apply(RenderedAction::ToggleHelp);
-        let backend = TestBackend::new(72, 18);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("Inspection keys"));
-        assert!(rendered.contains("Move and find:"));
-        assert!(rendered.contains("search, next, previous"));
-        assert!(!rendered.contains('│'));
-        assert!(!rendered.contains('┌'));
     }
 
     #[test]

@@ -165,7 +165,7 @@
   "source_lock": [
     {
       "path": "crates/jk-cli/src/abandon.rs",
-      "sha256": "747bffa801155c6d2d0751b83b8fe26c56412b8e1d945b06be9e9f963d4fcdfe"
+      "sha256": "27555f5696a91bcaf029e3ff4295e290ae211779910d4a1c21d5e1a291225e11"
     },
     {
       "path": "crates/jk-cli/src/bookmarks.rs",
@@ -245,11 +245,11 @@
     },
     {
       "path": "crates/jk-tui/src/diff_state.rs",
-      "sha256": "70ace503d8474196d9a555daa823a537fcea4d7a8c8c4e3e4209b1371060e1f2"
+      "sha256": "8d0a17685263697189a88fa0818fbbecf190381339921c114f66d71424676a43"
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "ef18443501958621f6465b429d536f5cfe9f3a04b19388383f55ae21ff44ed20"
+      "sha256": "61ec42f80eb0fd3281e00db6609b677b2b210934fe214cd51770a64d8fcf6334"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -257,11 +257,11 @@
     },
     {
       "path": "crates/jk/src/command_mode.rs",
-      "sha256": "1dfbd78f6ca8d3c51ecea0b557c28e82ca2c35fdeade4a3cdba965657db7b712"
+      "sha256": "0b100fe254ff6655ce20a9c0118b689c5f8ed150a95532a81d14bcf862cc3d79"
     },
     {
       "path": "crates/jk/src/run_options.rs",
-      "sha256": "31e4166433cc851d8c7daac28ea39158425c1fbbce9e4e1308ab72d8b638d01e"
+      "sha256": "0dddcd058d01b63bb1433d6ece3838fc80cde1a76efef99f1ccf1d718bd04d11"
     }
   ],
   "scenarios": [
@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "c3e8d6ddef1c180ee0250aeaa4fa8a7e6ae06f8394217d9253a5442f63292172",
+      "tape_sha256": "6a7c3ad7d2f70d1badd075910f44e5db5c9bc61c6f0ce8777390a54b916c1038",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -320,7 +320,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/abandon-empty.mp4",
         "checkpoints": [
           {
@@ -338,34 +338,22 @@
             "png": "target/manual/abandon-empty-undone.png",
             "state": "target/manual/abandon-empty-undone.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-empty",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-empty",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "6a741b10ab5e8f820283d36707ebcf8cd8a6d8e808cb30804d344475f2b830d7"
+      "tape_sha256": "02484eef3fc29ef4fc19506b59aebfe9a017cec1e2ba176e9e1f495bc43ee24e"
     },
     {
       "id": "abandon-probe-failure",
       "title": "Cancel when the empty-change check fails",
       "group": "changes",
       "tape": "tapes/manual/changes/abandon-probe-failure.tape",
-      "tape_sha256": "e9e31d48e9437371baefc7bd768cfb9ca7171bdaa511324b2c16a6918d933076",
+      "tape_sha256": "c254c82d2ee3572dddf8f4f1cfe963135fcaf4dd5d34c72fc576457b2ad282cb",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/abandon-probe-failure.mp4",
         "checkpoints": [
           {
@@ -378,19 +366,7 @@
             "png": "target/manual/abandon-probe-failure-cancelled.png",
             "state": "target/manual/abandon-probe-failure-cancelled.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-probe-failure",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-probe-failure",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -403,7 +379,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/abandon-review.mp4",
         "checkpoints": [
           {
@@ -426,21 +402,9 @@
             "png": "target/manual/abandon-review-restored.png",
             "state": "target/manual/abandon-review-restored.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-review",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "abandon-review",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "2e7f1db85e32b736dfadc3004a736953e15a2986aaa3cb86604c17e9ef53b504"
+      "tape_sha256": "2bd98d6694463771f31eff92ca580db90fbd740d2c36eb0d59ba5dcb064a7bd5"
     },
     {
       "id": "change-edit-failure",
@@ -467,7 +431,7 @@
           }
         ]
       },
-      "tape_sha256": "63f52a271bb13af831c75f0338ef25d125cc89eae51b0b355d4208d09820b46b"
+      "tape_sha256": "514b6b0b2229a85427672a1daeff3bf665da6612a15bcc94fdf7a9f7418ea0f6"
     },
     {
       "id": "change-lifecycle",
@@ -480,7 +444,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/change-lifecycle.mp4",
         "checkpoints": [
           {
@@ -503,21 +467,9 @@
             "png": "target/manual/change-lifecycle-recovered.png",
             "state": "target/manual/change-lifecycle-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "change-lifecycle",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "change-lifecycle",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "7c77ed180b9b4bdf186b1f41d49561be1f7f6664cd21c6cf831615d02231044e"
+      "tape_sha256": "619155cfb1866468a29322882bd18df01e6298f70593f0c9fc7c7081a621a336"
     },
     {
       "id": "command-alternatives",
@@ -554,14 +506,14 @@
           }
         ]
       },
-      "tape_sha256": "772b0af8ff1f41b282603a91ac87656f04d0602a041936f58f08989f83aac375"
+      "tape_sha256": "f85aec13b7ce9138cb976eed196271f86d02642973a7970493421dafb9bc46dd"
     },
     {
       "id": "command-filesets",
       "title": "Split and restore selected files",
       "group": "changes",
       "tape": "tapes/manual/changes/command-filesets.tape",
-      "tape_sha256": "381a04161ad359c9131b92619dd850c73f6bf3c215d57dcd37c6400f74095a3e",
+      "tape_sha256": "c59ee12b64fdb85f5f423d48c0cc5b39921d20d176e1e37e0da7aafe2bf669fe",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
@@ -603,7 +555,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/new-parents.mp4",
         "checkpoints": [
           {
@@ -621,28 +573,16 @@
             "png": "target/manual/new-parents-undone.png",
             "state": "target/manual/new-parents-undone.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "new-parents",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "new-parents",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "95848a829857a512303795c9189435711e875812751ef566eaf85a4deaf1ee7d"
+      "tape_sha256": "0559e260d42448cac19447553a4bcf4368d385df0b6c403feb0a04173687dd92"
     },
     {
       "id": "manual-cancel-refresh",
       "title": "Replace a slow refresh and inspect a failure",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-cancel-refresh.tape",
-      "tape_sha256": "cd9df07699e9e02770df950d87a6bdf22fbe84f948d0428e751562dca0df4e0b",
+      "tape_sha256": "fdffb514d02b2d083249648093a92a1e43560892dd7ee59d99957be072876b19",
       "manual_slug": "inspect",
       "manual_slugs": [
         "inspect"
@@ -679,7 +619,7 @@
       "title": "Correct command input and inspect failures",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-mode.tape",
-      "tape_sha256": "b1773ac6fe945ac697c7c0ba2e67d2fb39b2afd9e51bad063d59b8eeacf76c48",
+      "tape_sha256": "0e27c3e8d5f3efbb91b237bcfac91dd30c4c59453ae8ead14b8916ea7368c132",
       "manual_slug": "recovery",
       "manual_slugs": [
         "recovery",
@@ -717,7 +657,7 @@
       "title": "Use the native confirmation for bookmarks and remotes",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-restrictions.tape",
-      "tape_sha256": "0f4702f10d80739aa15056064319c5c97498f1fd011dc50cd4e2b7a01fcb02e9",
+      "tape_sha256": "ff2c96b30a44963e5aa1bc1590b9e6370bf2462569b839b2d821b18768b1584b",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -750,13 +690,13 @@
       "title": "Inspect automatic dialog appearance",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-auto.tape",
-      "tape_sha256": "926888b8a8ded5ad79b0f01d36b9cab2eb28968b79101139e4dd08958b0a1b89",
+      "tape_sha256": "c0fe36fc92afb090ba6b023ce6ad525ab7d53c56b320dc83da7b2624d6764223",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-dialog-auto.mp4",
         "checkpoints": [
           {
@@ -774,19 +714,7 @@
             "png": "target/manual/manual-dialog-auto-help.png",
             "state": "target/manual/manual-dialog-auto-help.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-auto",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-auto",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -794,13 +722,13 @@
       "title": "Review a preview with dark dialogs",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-dark.tape",
-      "tape_sha256": "27cee80e6a184bb71de535012649461cf0c1cd986339db6d02b36df6bd3f7653",
+      "tape_sha256": "6112c2c23979042fe0551d29724502a30496d61d28b4ec2547221353f67a1279",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-dialog-dark.mp4",
         "checkpoints": [
           {
@@ -818,19 +746,7 @@
             "png": "target/manual/manual-dialog-dark-help.png",
             "state": "target/manual/manual-dialog-dark-help.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-dark",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-dark",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -838,13 +754,13 @@
       "title": "Review a preview with light dialogs",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-light.tape",
-      "tape_sha256": "44c88b46a116181a8affe686049940a3918b6dcd66231be7eef79a0412f72c27",
+      "tape_sha256": "2eb837a5e20f3130d2885380db1368a1272de0ec28bdfa7ee336906ac21f8b62",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-dialog-light.mp4",
         "checkpoints": [
           {
@@ -862,19 +778,7 @@
             "png": "target/manual/manual-dialog-light-help.png",
             "state": "target/manual/manual-dialog-light-help.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-light",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-dialog-light",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -882,7 +786,7 @@
       "title": "Correct ambiguous source selections",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-invalid-operands.tape",
-      "tape_sha256": "fa53606a8fbf0343ad6ca13e11996ff01b2451d7dd94fc001ea6caeed7c66924",
+      "tape_sha256": "92f95cb1efd5bac3e3e240ce3813fedd799b79a3986696f2ea56c074e358f8a7",
       "manual_slug": "rebase",
       "manual_slugs": [
         "rebase",
@@ -945,7 +849,7 @@
           }
         ]
       },
-      "tape_sha256": "ad2502c840a956e17f64951a592b8f0a0050d0dba45f4597e85ebefb7323fbff"
+      "tape_sha256": "f0264e62cecfb802021aaff370d1c501f16f93f08cc17fa952e0b04399a71c89"
     },
     {
       "id": "inspect-diff-formats",
@@ -982,7 +886,7 @@
           }
         ]
       },
-      "tape_sha256": "378a68d304781be91a0d7b490bc3b745cad7c92c7e74f229b4e0d4a312541de0"
+      "tape_sha256": "6c314f2c64ccddd8010196d9d7365fbcfcc98a9f032ce89b117997e9f6336d14"
     },
     {
       "id": "inspect-diff-navigate",
@@ -1019,7 +923,7 @@
           }
         ]
       },
-      "tape_sha256": "6ff523685aa93af8c7733bb6d7e2ec009573aa882f40b08570d8d1b40ed92348"
+      "tape_sha256": "79afc81b67df4560235f3626cdb5e137c56d8659d0d2fcccf833426f746d5039"
     },
     {
       "id": "inspect-elision",
@@ -1089,7 +993,7 @@
           }
         ]
       },
-      "tape_sha256": "594aca72f179740bc9ea1e8082f54a69ab8810a50d705979a962e2d5dc32c309"
+      "tape_sha256": "8b962d36c9750e785c4710456e6e4e75df099e6334346f82acacdf4497d25bc4"
     },
     {
       "id": "inspect-log-options",
@@ -1101,7 +1005,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-log-options.mp4",
         "checkpoints": [
           {
@@ -1124,21 +1028,9 @@
             "png": "target/manual/inspect-log-options-configured.png",
             "state": "target/manual/inspect-log-options-configured.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-log-options",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-log-options",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "8e21db0b82026689070a71c82f7ce42c4bc40faaea50d9b337e18b02e5797f99"
+      "tape_sha256": "5e9e80e59073ddafbab3f96f9f3f94176deda9f6a45337536dd9569fbdd5fac0"
     },
     {
       "id": "inspect-operations",
@@ -1175,7 +1067,7 @@
           }
         ]
       },
-      "tape_sha256": "c0e135cb49da533f69018464dca5930fba7b0b95a22ae829b71804a94ba11280"
+      "tape_sha256": "0b9106f70379793b0b94320740c35e5befd85fe849a1c523aa752d6efbd2f202"
     },
     {
       "id": "inspect-orient",
@@ -1212,7 +1104,7 @@
           }
         ]
       },
-      "tape_sha256": "827bdef1781a11a1157f94fce442077f8a2283be7da695eca54b7bb183194120"
+      "tape_sha256": "fb18e583bd6f8a63542e8f220fabd641736d14d3a578ab8b2b7a2c0fb73e2e9c"
     },
     {
       "id": "inspect-root-forms",
@@ -1257,7 +1149,7 @@
       "title": "Manage remote bookmark tracking",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
-      "tape_sha256": "7f968e8e8628cc685d287d4478b94504e62c66fbe67c9c89f6619074bdec8a48",
+      "tape_sha256": "4a2f994c3a3f6a6f57d18d9d3120bdc2fb23c0d816f35aca10237bca5c86dd0d",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes"
@@ -1324,7 +1216,7 @@
           }
         ]
       },
-      "tape_sha256": "604762ee48c881c22ba512fc66f3cbe753aed1203af2707de3d3cfa55e32a225"
+      "tape_sha256": "2fb0dc10c64ca042916d41479d060d8819a95637c5d96ede5541ae94d3f716b5"
     },
     {
       "id": "refs-remotes",
@@ -1361,7 +1253,7 @@
           }
         ]
       },
-      "tape_sha256": "c3943c8a28935dcb0f198e8594f0f97d5d7826e35ecad0e4ea91a8e8fbffb095"
+      "tape_sha256": "d9fb02037ee5c1e63e2eb563765a7ef61ecbedac0a8cc929cb0b5128a5f4fef4"
     },
     {
       "id": "manual-rebase-branch-after",
@@ -1398,7 +1290,7 @@
           }
         ]
       },
-      "tape_sha256": "6c2545241d562c73a30302bab21baefb9abeb5b0cbcc92414033eedf270d8797"
+      "tape_sha256": "6dd3b92c36f851bc4b87439767e1a690f15caad17f797aa712c475cd11590454"
     },
     {
       "id": "manual-rebase-branch-before",
@@ -1435,7 +1327,7 @@
           }
         ]
       },
-      "tape_sha256": "9c38cbc4b8a6462f02c52ce3bd9c29e25df6165cbe81a865ba41526829751dc4"
+      "tape_sha256": "ee049abf367c2155c047537b9123641ee6647e844cb1175f175d4472df810182"
     },
     {
       "id": "manual-rebase-branch-onto",
@@ -1472,7 +1364,7 @@
           }
         ]
       },
-      "tape_sha256": "3e202b8ca196f68c66fba4531c63a06a4f04c4875a5797b5ff3f05031225a457"
+      "tape_sha256": "2f9623cfc5ac258deb4437b85c5bc2f43f70cb7d67bfdf7626bccfc6f1207673"
     },
     {
       "id": "manual-rebase-revision-after",
@@ -1509,7 +1401,7 @@
           }
         ]
       },
-      "tape_sha256": "69a170e55226d7723092238336009696b4b2bbc9281108aabcda6812368d4752"
+      "tape_sha256": "9408b48a360a99cefa4b38554f0afae2fce171bb4a9b45fd5146ed50269fe953"
     },
     {
       "id": "manual-rebase-revision-before",
@@ -1546,7 +1438,7 @@
           }
         ]
       },
-      "tape_sha256": "393d7e6181fc8757b73647ca16c37d693950f106a60d552f15c2afa230c40de7"
+      "tape_sha256": "05a9e6086ba4dd8c5a341499514a84219f4a91d71ec61b777376a711739c683d"
     },
     {
       "id": "manual-rebase-revision-onto",
@@ -1583,7 +1475,7 @@
           }
         ]
       },
-      "tape_sha256": "eed63d59c6ee06d1b849a3cf9a24604bd8f069c1b51f579126ff7d127336d1ec"
+      "tape_sha256": "d36d4f9ab8704a5237ecf8d5d98cd0fdecde6e64d848eacfe7669014513c0720"
     },
     {
       "id": "manual-rebase-source-after",
@@ -1620,7 +1512,7 @@
           }
         ]
       },
-      "tape_sha256": "530d6ced8fb28dad0fb520ba0cacd27103b01d6741bdf46ae857f125e373b06f"
+      "tape_sha256": "f41f21895eaff21ca10226516d389f2a54b298caa6d26f0c6687c465e9115413"
     },
     {
       "id": "manual-rebase-source-before",
@@ -1657,7 +1549,7 @@
           }
         ]
       },
-      "tape_sha256": "ea0686b585fedb187b5d9fab97f9d134dc539f47ed36ea181aaff50ab3fdbcb1"
+      "tape_sha256": "a404072c6f60ff6e51232a8dae43d6c02f78d555748e0e922eb1f23e49fe8a9a"
     },
     {
       "id": "manual-rebase-source-onto",
@@ -1694,7 +1586,7 @@
           }
         ]
       },
-      "tape_sha256": "18c776f46594a5c2043fedf332a7da606cb4b76ad1858247c541bbe302c7a362"
+      "tape_sha256": "db08614323620f43f3e9e175927b42c92487d4375475297cf859310b9ed40a20"
     },
     {
       "id": "manual-restore",
@@ -1706,7 +1598,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-restore.mp4",
         "checkpoints": [
           {
@@ -1724,28 +1616,16 @@
             "png": "target/manual/manual-restore-recovered.png",
             "state": "target/manual/manual-restore-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-restore",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-restore",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "fafc44b03094338aabc38c9e19468509a5b12eed1b49252701c7b80ad26b63fd"
+      "tape_sha256": "905ee011aa4a3b85913d5bdb8471df65ef60a265e2528af76fc17f405a32af64"
     },
     {
       "id": "manual-run-options-historical",
       "title": "Rebase from an earlier operation while preserving working-copy files",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-historical.tape",
-      "tape_sha256": "e837349cd84298c8400b16896d4ccedc78eaced2c388aba897e44e5e4bc84b6b",
+      "tape_sha256": "555a320b4ad0d3fcb5cfab0256f93628ddbd40d7cdb2b83ad38832a86bd03884",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1782,7 +1662,7 @@
       "title": "Rebase history while leaving working-copy files unchanged",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-ignore.tape",
-      "tape_sha256": "1895f6314c641a57e10f1c60b75e87b5d845ee813807fa52513318f8a58ad156",
+      "tape_sha256": "472cc697e6c99a876e576eef78fb955a7d5e3aec05ff6cba2ed2bf920d828ae2",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1819,7 +1699,7 @@
       "title": "Review immutable protection before overriding it",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-immutable.tape",
-      "tape_sha256": "eea3475fad5bb2c5fb8df54c2c448b566987632bd20c3bcd517ce23033422bec",
+      "tape_sha256": "76f087f84b6a6c180eaeb18458b644a143020cf522c71822a009bf021eb6d33d",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1901,20 +1781,20 @@
           }
         ]
       },
-      "tape_sha256": "9361fdc52241d7dd2a095cc946d9dee90a6f120832fef767807d1c009fc53674"
+      "tape_sha256": "884edd2127c030718a0416190e24518a3da77293d4ccf6209b2c309d7e7d2c1d"
     },
     {
       "id": "manual-squash-multiple",
       "title": "Combine several sources into one change",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-squash-multiple.tape",
-      "tape_sha256": "df14ae2d87ecc14654ecdefe168632ea1ca190d924b86c47e4c34fee0c075709",
+      "tape_sha256": "b6769048c1cd336b682857999d9bc141a1efa1b51b73d671ae53b12f478e2454",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-squash-multiple.mp4",
         "checkpoints": [
           {
@@ -1932,19 +1812,7 @@
             "png": "target/manual/manual-squash-multiple-recovered.png",
             "state": "target/manual/manual-squash-multiple-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-squash-multiple",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-squash-multiple",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1957,7 +1825,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-squash.mp4",
         "checkpoints": [
           {
@@ -1975,28 +1843,16 @@
             "png": "target/manual/manual-squash-recovered.png",
             "state": "target/manual/manual-squash-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-squash",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-squash",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "20b4034a5ee729b630ccbd1c6b80c702d7796771f0228e211e71b18c3d40dcfe"
+      "tape_sha256": "293ce0adcefff8bbabae652ecd5e0574b281fd75e243c0e40da1d39e09770034"
     },
     {
       "id": "startup-container",
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "57fe5758677e88ffb7015c2b04adae7eb41c6a295a71915175e907218ad81ab7",
+      "tape_sha256": "f57b825af8a30b194fef0f8d33bda7186d3a6470d543b3d544eea47c03e2048a",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -2063,7 +1919,7 @@
           }
         ]
       },
-      "tape_sha256": "89a2731332eb585b1d53ac22301adafab724de23625f43419ba417652d20c8ec"
+      "tape_sha256": "2a70c218cc5db12385784836ec28ec1d382da80c231f7bebb5e61fec72c5d2a6"
     },
     {
       "id": "workspaces-lifecycle",
@@ -2100,7 +1956,7 @@
           }
         ]
       },
-      "tape_sha256": "9d461be718c7fb4c29a2eb673975f730013ae3c78b819d5272fdd987479b9485"
+      "tape_sha256": "ba607cafcd02a512397a5967f6246b31c08074715bee07d734db1ea700418b0c"
     },
     {
       "id": "workspaces-stale",
@@ -2137,7 +1993,7 @@
           }
         ]
       },
-      "tape_sha256": "c3e4abb0b562a525c73c96057dc9f4741e6070fbf04a29e2f3667b57dede4288"
+      "tape_sha256": "b758506d4817c2acb63b0e3c16637a78a883a0b4732652f7a34306854ad4fd3f"
     }
   ],
   "commands": [
@@ -2160,7 +2016,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "All native views use the selected repository.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
@@ -2238,7 +2094,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Changes jk dialog surfaces; jj controls its own repository output colors.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
@@ -2304,7 +2160,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk log",
-        "L"
+        "g l"
       ],
       "options": [],
       "intent": "Open log even when the configured home command differs.",
@@ -2312,8 +2168,8 @@
       "affected_objects": [
         "working-copy snapshot"
       ],
-      "result": "Shows the explicit log; H returns to the configured home view.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "result": "Shows the explicit log; g h returns to the configured home view.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2350,7 +2206,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Subcommand limit takes precedence over top-level limit.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
@@ -2376,14 +2232,14 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 configured"
+        "v t \u2192 configured"
       ],
       "options": [],
       "intent": "Choose the amount of detail visible per change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2409,7 +2265,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 comfortable"
+        "v t \u2192 comfortable"
       ],
       "options": [
         "-T",
@@ -2419,7 +2275,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2445,7 +2301,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 compact"
+        "v t \u2192 compact"
       ],
       "options": [
         "-T",
@@ -2455,7 +2311,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2481,7 +2337,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 full description"
+        "v t \u2192 full description"
       ],
       "options": [
         "-T",
@@ -2491,7 +2347,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2517,7 +2373,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 detailed"
+        "v t \u2192 detailed"
       ],
       "options": [
         "-T",
@@ -2527,7 +2383,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2553,7 +2409,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 oneline"
+        "v t \u2192 oneline"
       ],
       "options": [
         "-T",
@@ -2563,7 +2419,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2589,7 +2445,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "V \u2192 Template \u2192 redacted"
+        "v t \u2192 redacted"
       ],
       "options": [
         "-T",
@@ -2599,7 +2455,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2635,7 +2491,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
@@ -2670,7 +2526,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Pushes a drill-down graph; Left or Backspace returns to the previous graph.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2681,7 +2537,7 @@
         {
           "path": "crates/jk-tui/src/log_view.rs",
           "symbol": "pub fn selected_elision_revset",
-          "line": 365
+          "line": 362
         }
       ],
       "scenario_ids": [
@@ -2698,8 +2554,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 patch"
+        "v d from log",
+        "v \u2192 patch"
       ],
       "options": [
         "-r",
@@ -2710,7 +2566,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj patch output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2747,8 +2603,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 summary"
+        "v d from log",
+        "v \u2192 summary"
       ],
       "options": [
         "-r",
@@ -2760,7 +2616,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj summary output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2795,8 +2651,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 stat"
+        "v d from log",
+        "v \u2192 stat"
       ],
       "options": [
         "-r",
@@ -2808,7 +2664,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj stat output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2843,8 +2699,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 types"
+        "v d from log",
+        "v \u2192 types"
       ],
       "options": [
         "-r",
@@ -2856,7 +2712,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj types output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2891,8 +2747,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 name-only"
+        "v d from log",
+        "v \u2192 name-only"
       ],
       "options": [
         "-r",
@@ -2904,7 +2760,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2939,8 +2795,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 git"
+        "v d from log",
+        "v \u2192 git"
       ],
       "options": [
         "-r",
@@ -2952,7 +2808,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj git output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -2989,8 +2845,8 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "d from log",
-        "V \u2192 color-words"
+        "v d from log",
+        "v \u2192 color-words"
       ],
       "options": [
         "-r",
@@ -3002,7 +2858,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3040,7 +2896,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 patch"
+        "v \u2192 patch"
       ],
       "options": [
         "--from",
@@ -3050,7 +2906,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj patch output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3090,7 +2946,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 summary"
+        "v \u2192 summary"
       ],
       "options": [
         "--from",
@@ -3101,7 +2957,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj summary output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3139,7 +2995,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 stat"
+        "v \u2192 stat"
       ],
       "options": [
         "--from",
@@ -3150,7 +3006,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj stat output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3188,7 +3044,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 types"
+        "v \u2192 types"
       ],
       "options": [
         "--from",
@@ -3199,7 +3055,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj types output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3237,7 +3093,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 name-only"
+        "v \u2192 name-only"
       ],
       "options": [
         "--from",
@@ -3248,7 +3104,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3286,7 +3142,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 git"
+        "v \u2192 git"
       ],
       "options": [
         "--from",
@@ -3297,7 +3153,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj git output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3337,7 +3193,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "jk diff --from FROM --to TO",
-        "V \u2192 color-words"
+        "v \u2192 color-words"
       ],
       "options": [
         "--from",
@@ -3348,7 +3204,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3405,18 +3261,18 @@
       "source_anchors": [
         {
           "path": "crates/jk/src/key.rs",
-          "symbol": "const fn action_for_character_key",
-          "line": 211
+          "symbol": "const fn moving_key",
+          "line": 186
         },
         {
           "path": "crates/jk-tui/src/diff_state.rs",
           "symbol": "fn file_sections",
-          "line": 803
+          "line": 834
         },
         {
           "path": "crates/jk-tui/src/diff_state.rs",
           "symbol": "fn hunk_sections",
-          "line": 834
+          "line": 865
         }
       ],
       "scenario_ids": [
@@ -3445,7 +3301,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows the selected revision; marks do not replace the selected row.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3480,7 +3336,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Passes revisions in argument order to jj.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3515,7 +3371,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "s",
+        "g s",
         "jk status"
       ],
       "options": [],
@@ -3525,7 +3381,7 @@
         "working-copy snapshot"
       ],
       "result": "Displays jj status for the active repository.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3562,7 +3418,7 @@
         "working-copy snapshot"
       ],
       "result": "Passes each fileset directly to jj.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3595,14 +3451,14 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "v on a log row"
+        "v e on a log row"
       ],
       "options": [],
       "intent": "Understand earlier versions of the selected change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows the evolution log for the selected revision.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -3642,10 +3498,10 @@
         "working-copy files"
       ],
       "result": "Creates a new working-copy change and selects it.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when a n is chosen; Escape can close the action menu before choosing it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C, then a u to undo the latest operation if that is still the new operation.",
+      "recovery": "Inspect g c, then a u to undo the latest operation if that is still the new operation.",
       "limitations": [],
       "source_anchors": [
         {
@@ -3656,7 +3512,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1373
+          "line": 1312
         }
       ],
       "scenario_ids": [
@@ -3683,8 +3539,8 @@
         "working-copy files"
       ],
       "result": "Creates a new working-copy change using ordered marks instead of the cursor.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
-      "cancel": "Runs immediately when a n is chosen; clear marks with c or leave the action menu before choosing it.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
+      "cancel": "Runs immediately when a n is chosen; clear marks with Escape or leave the action menu before choosing it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [],
@@ -3721,7 +3577,7 @@
         "working-copy files"
       ],
       "result": "Switches the working-copy revision and updates its files.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when a e is chosen; Escape closes the action menu before selection.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -3748,7 +3604,7 @@
       "support": "native",
       "manual_slug": "shape-changes",
       "entry_points": [
-        "a m; Ctrl-j inserts a newline; Enter saves"
+        "a d; Ctrl-j inserts a newline; Enter saves"
       ],
       "options": [
         "-m MESSAGE"
@@ -3760,7 +3616,7 @@
         "descendants"
       ],
       "result": "Rewrites the selected revision description using the inline editor.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape discards the inline draft.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -3806,7 +3662,7 @@
         "possibly working-copy files"
       ],
       "result": "Abandons the selected revision and lets jj rebase descendants.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately after a successful empty probe.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
@@ -3822,7 +3678,7 @@
         {
           "path": "crates/jk/src/mutations.rs",
           "symbol": "pub fn abandon_or_preview",
-          "line": 200
+          "line": 238
         }
       ],
       "scenario_ids": [
@@ -3850,8 +3706,8 @@
         "possibly working-copy files"
       ],
       "result": "Abandons the selected revision and lets jj rebase descendants.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
-      "cancel": "Cancel is initially selected; n or Escape cancels. In embedded diff, Escape returns to the summary.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
+      "cancel": "Escape or q cancels. In embedded diff, Escape returns to the summary.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
       "limitations": [
@@ -3866,7 +3722,7 @@
         {
           "path": "crates/jk/src/mutations.rs",
           "symbol": "pub fn abandon_or_preview",
-          "line": 200
+          "line": 238
         }
       ],
       "scenario_ids": [
@@ -3897,8 +3753,8 @@
         "possibly working-copy files"
       ],
       "result": "Abandons the selected revision and lets jj rebase descendants.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
-      "cancel": "Cancel is initially selected; n or Escape cancels. In embedded diff, Escape returns to the summary.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
+      "cancel": "Escape or q cancels. In embedded diff, Escape returns to the summary.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
       "limitations": [
@@ -3913,7 +3769,7 @@
         {
           "path": "crates/jk/src/mutations.rs",
           "symbol": "pub fn abandon_or_preview",
-          "line": 200
+          "line": 238
         }
       ],
       "scenario_ids": [
@@ -3933,7 +3789,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source r; placement o; choose destination; Enter preview; Enter run"
+        "a r; source r; placement o; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-r",
@@ -3947,7 +3803,7 @@
         "source descendants"
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -3987,7 +3843,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source r; placement A; choose destination; Enter preview; Enter run"
+        "a r; source r; placement A; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-r",
@@ -4003,7 +3859,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4043,7 +3899,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source r; placement B; choose destination; Enter preview; Enter run"
+        "a r; source r; placement B; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-r",
@@ -4060,7 +3916,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION and its descendants are then rebased onto the moved set, placing the moved work immediately before the destination. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4100,7 +3956,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source s; placement o; choose destination; Enter preview; Enter run"
+        "a r; source s; placement o; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-s",
@@ -4114,7 +3970,7 @@
         "source descendants"
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4154,7 +4010,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source s; placement A; choose destination; Enter preview; Enter run"
+        "a r; source s; placement A; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-s",
@@ -4170,7 +4026,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4210,7 +4066,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source s; placement B; choose destination; Enter preview; Enter run"
+        "a r; source s; placement B; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-s",
@@ -4227,7 +4083,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4267,7 +4123,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source b; placement o; choose destination; Enter preview; Enter run"
+        "a r; source b; placement o; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-b",
@@ -4281,7 +4137,7 @@
         "source descendants"
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4321,7 +4177,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source b; placement A; choose destination; Enter preview; Enter run"
+        "a r; source b; placement A; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-b",
@@ -4337,7 +4193,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4377,7 +4233,7 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "R; source b; placement B; choose destination; Enter preview; Enter run"
+        "a r; source b; placement B; choose destination; Enter preview; Enter run"
       ],
       "options": [
         "-b",
@@ -4394,7 +4250,7 @@
         "possibly other workspaces\u2019 working-copy revisions"
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
-      "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open C and the resulting operation.",
+      "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4449,7 +4305,7 @@
         "descendants"
       ],
       "result": "Keeps the destination description; jj may abandon emptied sources.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4498,7 +4354,7 @@
         "descendants"
       ],
       "result": "Keeps the destination description; jj may abandon emptied sources.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4532,7 +4388,7 @@
       "support": "native",
       "manual_slug": "shape-changes",
       "entry_points": [
-        "Clear marks; select source; a r"
+        "Clear marks; select source; a t"
       ],
       "options": [
         "--from",
@@ -4544,7 +4400,7 @@
         "working-copy tree"
       ],
       "result": "Uses an exact source commit and the latest working-copy destination.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
@@ -4579,14 +4435,14 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B"
+        "g b"
       ],
       "options": [],
       "intent": "Inspect named revisions and their local and remote state.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows exact names and targets.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Refresh the list after correcting repository configuration.",
@@ -4617,7 +4473,7 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B, then c"
+        "g b, a c"
       ],
       "options": [],
       "intent": "Inspect named revisions and create a bookmark.",
@@ -4626,10 +4482,10 @@
         "local bookmark reference"
       ],
       "result": "Refreshes bookmarks and retains the command result in history.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and op log; a u can undo the latest local bookmark operation.",
+      "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
         "Remote or conflicted rows cannot use local mutation actions.",
         "These mutations are rejected in : command mode.",
@@ -4660,7 +4516,7 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B, select local bookmark, m"
+        "g b, select local bookmark, a m"
       ],
       "options": [],
       "intent": "Inspect named revisions and move a bookmark.",
@@ -4669,10 +4525,10 @@
         "local bookmark reference"
       ],
       "result": "Refreshes bookmarks and retains the command result in history.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and op log; a u can undo the latest local bookmark operation.",
+      "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
         "Remote or conflicted rows cannot use local mutation actions.",
         "These mutations are rejected in : command mode.",
@@ -4703,7 +4559,7 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B, select local bookmark, x"
+        "g b, select local bookmark, a d"
       ],
       "options": [],
       "intent": "Inspect named revisions and delete a local bookmark.",
@@ -4712,10 +4568,10 @@
         "local bookmark reference"
       ],
       "result": "Refreshes bookmarks and retains the command result in history.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and op log; a u can undo the latest local bookmark operation.",
+      "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
         "Remote or conflicted rows cannot use local mutation actions.",
         "These mutations are rejected in : command mode."
@@ -4745,14 +4601,14 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "F or P when a remote must be chosen"
+        "a f or a p in bookmarks when a remote must be chosen"
       ],
       "options": [],
       "intent": "Bind a network command to an explicit remote.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Lists configured remotes before the command preview.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -4780,7 +4636,7 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B then F"
+        "g b, a f"
       ],
       "options": [
         "--remote"
@@ -4793,7 +4649,7 @@
         "tracking references"
       ],
       "result": "Runs fetch after confirmation, then refreshes bookmark state.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation before undoing local reference changes; downloaded objects may remain.",
@@ -4824,7 +4680,7 @@
       "support": "native",
       "manual_slug": "bookmarks-remotes",
       "entry_points": [
-        "B, select bookmark, P"
+        "g b, select bookmark, a p"
       ],
       "options": [
         "--dry-run",
@@ -4837,7 +4693,7 @@
         "remote connection"
       ],
       "result": "Contacts the remote if needed but publishes no changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Read the dry-run result. Leave jk and run an explicit jj git push when ready to publish.",
@@ -4870,14 +4726,14 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W or jk workspaces"
+        "g w or jk workspaces"
       ],
       "options": [],
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows registered workspace names, paths and working-copy state. W opens this list from another view; jk workspaces starts here.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "result": "Shows registered workspace names, paths and working-copy state. g w opens this list from another view; jk workspaces starts here.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
@@ -4903,14 +4759,14 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, s"
+        "g w, select workspace, v s"
       ],
       "options": [],
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
@@ -4940,14 +4796,14 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, l"
+        "g w, select workspace, v l"
       ],
       "options": [],
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
@@ -4976,14 +4832,14 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, d"
+        "g w, select workspace, d"
       ],
       "options": [],
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
@@ -5012,7 +4868,7 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, a a"
+        "g w, a a"
       ],
       "options": [
         "PATH; name is derived from destination basename"
@@ -5024,10 +4880,10 @@
         "workspace files"
       ],
       "result": "Creates a directory and registration, based on the commit shown as Starts from.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the created directory. Forget metadata only after checking that the directory has no needed work.",
+      "recovery": "Inspect g c and the created directory. Forget metadata only after checking that the directory has no needed work.",
       "limitations": [
         "Add accepts a path and derives the workspace name from its basename; independent name, revision, message and sparse-pattern options require command mode."
       ],
@@ -5054,7 +4910,7 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, a r"
+        "g w, select workspace, a r"
       ],
       "options": [],
       "intent": "Change a workspace name without moving its directory.",
@@ -5063,7 +4919,7 @@
         "workspace metadata"
       ],
       "result": "Updates the selected workspace name.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Rename again to the previous name.",
@@ -5091,7 +4947,7 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, a f"
+        "g w, select workspace, a f"
       ],
       "options": [],
       "intent": "Remove workspace registration without deleting its files.",
@@ -5100,7 +4956,7 @@
         "workspace metadata"
       ],
       "result": "Removes registration; the directory remains.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Preserve the existing directory and inspect the forget operation in the operation log before undoing it. Workspace add requires a new destination; it does not register an existing directory in place.",
@@ -5128,7 +4984,7 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, u or a u"
+        "g w, select workspace, a s"
       ],
       "options": [],
       "intent": "Bring a workspace working copy up to date after shared history changed.",
@@ -5138,10 +4994,10 @@
         "workspace files"
       ],
       "result": "Updates the selected workspace files and stale metadata.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and repository operations before undoing; check files in the selected workspace.",
+      "recovery": "Inspect g c and repository operations before undoing; check files in the selected workspace.",
       "limitations": [],
       "source_anchors": [
         {
@@ -5166,14 +5022,14 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "o"
+        "g o"
       ],
       "options": [],
       "intent": "Understand repository-wide changes independently of commit history.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -5203,14 +5059,14 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "o, select operation, Enter"
+        "g o, select operation, Enter"
       ],
       "options": [],
       "intent": "Understand repository-wide changes independently of commit history.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -5241,14 +5097,14 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "o, select operation, d"
+        "g o, select operation, d"
       ],
       "options": [],
       "intent": "Understand repository-wide changes independently of commit history.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -5289,7 +5145,7 @@
         "possibly working-copy files"
       ],
       "result": "Runs jj undo and refreshes the log.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when the action is chosen; Escape closes the menu before selection.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
@@ -5316,7 +5172,7 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "a U"
+        "a o"
       ],
       "options": [],
       "intent": "Recover the operation most recently undone.",
@@ -5326,7 +5182,7 @@
         "possibly working-copy files"
       ],
       "result": "Runs jj redo and refreshes the log.",
-      "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
+      "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when the action is chosen; Escape closes the menu before selection.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
@@ -5352,14 +5208,14 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "C; Enter output; o operation; y copy"
+        "g c; Enter output; v o operation; y copy"
       ],
       "options": [],
       "intent": "Connect a command, its output and resulting repository operation.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows commands and diagnostics for the current jk session; an exact operation link opens when available.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Backspace leaves command details for history; Backspace again returns to the preceding view. Escape in command details quits jk.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
@@ -5370,7 +5226,7 @@
         {
           "path": "crates/jk/src/command_history.rs",
           "symbol": "pub fn open_command_history",
-          "line": 15
+          "line": 16
         }
       ],
       "scenario_ids": [
@@ -5392,7 +5248,7 @@
       "support": "native",
       "manual_slug": "run-options",
       "entry_points": [
-        "o in rebase/squash/restore preview \u2192 Working copy"
+        "f in rebase/squash/restore preview \u2192 Working copy"
       ],
       "options": [
         "Working copy"
@@ -5403,10 +5259,10 @@
         "pending command options"
       ],
       "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Open C to inspect exact executed options; historical execution may create concurrent operation history.",
+      "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
         "Only rebase, squash and restore previews expose Run options."
       ],
@@ -5419,7 +5275,7 @@
         {
           "path": "crates/jk/src/run_options.rs",
           "symbol": "fn command(&self)",
-          "line": 172
+          "line": 177
         }
       ],
       "scenario_ids": [
@@ -5441,7 +5297,7 @@
       "support": "native",
       "manual_slug": "run-options",
       "entry_points": [
-        "o in a rebase or squash preview \u2192 Operation"
+        "f in a rebase or squash preview \u2192 Operation"
       ],
       "options": [
         "Operation"
@@ -5452,10 +5308,10 @@
         "pending command options"
       ],
       "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Open C to inspect exact executed options; historical execution may create concurrent operation history.",
+      "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
         "Only rebase, squash and restore previews expose Run options.",
         "Restore does not allow a historical operation.",
@@ -5471,7 +5327,7 @@
         {
           "path": "crates/jk/src/run_options.rs",
           "symbol": "fn command(&self)",
-          "line": 172
+          "line": 177
         }
       ],
       "scenario_ids": [
@@ -5493,7 +5349,7 @@
       "support": "native",
       "manual_slug": "run-options",
       "entry_points": [
-        "o in rebase/squash/restore preview \u2192 Immutable commits"
+        "f in rebase/squash/restore preview \u2192 Immutable commits"
       ],
       "options": [
         "Immutable commits"
@@ -5504,10 +5360,10 @@
         "pending command options"
       ],
       "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Open C to inspect exact executed options; historical execution may create concurrent operation history.",
+      "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
         "Only rebase, squash and restore previews expose Run options."
       ],
@@ -5520,7 +5376,7 @@
         {
           "path": "crates/jk/src/run_options.rs",
           "symbol": "fn command(&self)",
-          "line": 172
+          "line": 177
         }
       ],
       "scenario_ids": [
@@ -5547,10 +5403,10 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Captures stdout, stderr and exit status with stdin closed; e reopens the command for correction.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels the input prompt before execution. Backspace returns from captured output; Escape in captured output quits jk.",
       "failure": "Parse errors stay in the prompt. Command failures open captured output; e edits and retries.",
-      "recovery": "Inspect the output and C before returning to log and refreshing after a mutation.",
+      "recovery": "Inspect the output and g c before returning to log and refreshing after a mutation.",
       "limitations": [
         "No shell expansion or foreground editor/tool handoff.",
         "Bookmark create/move/delete and Git fetch/push are rejected.",
@@ -5599,7 +5455,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Runs an argv vector in the origin repository directory, capturing output with stdin closed.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels the input prompt before execution. Backspace returns from captured output; Escape in captured output quits jk.",
       "failure": "Spawn errors and nonzero exits appear in captured output; e reopens the input.",
       "recovery": "Inspect program output before retrying; jk cannot infer the side effects of an arbitrary executable.",
@@ -5643,10 +5499,10 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Cancels the older load; only the newest applicable result can replace the visible graph.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
-      "cancel": "A second r supersedes the first request. Escape on the root log quits the app; it is not a dedicated cancel-refresh control.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
+      "cancel": "A second r supersedes the first request. Escape does not cancel a refresh.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Read a failed refresh in C, correct its cause, and refresh again. Retained rows are the previous snapshot.",
+      "recovery": "Read a failed refresh in g c, correct its cause, and refresh again. Retained rows are the previous snapshot.",
       "limitations": [
         "This cancellation does not cover synchronous mutation or command-mode execution."
       ],
@@ -5682,10 +5538,10 @@
         "possibly ancestors or descendants"
       ],
       "result": "Describes/commits the working-copy change and starts a new working-copy child according to jj commit behavior; the selected log row is not the operand.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5725,10 +5581,10 @@
         "possibly working-copy files"
       ],
       "result": "Creates new copies of the explicit revisions; originals remain. Inspect the new change identities.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5765,10 +5621,10 @@
         "possibly working-copy files"
       ],
       "result": "Creates changes applying the inverse of the selected revisions onto the explicit destination; original changes remain.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5806,10 +5662,10 @@
         "possibly ancestors or descendants"
       ],
       "result": "Moves eligible working-copy edits into their ancestor changes; inspect every rewritten ancestor and any remaining working-copy content.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5843,10 +5699,10 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5880,10 +5736,10 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5921,10 +5777,10 @@
         "possibly ancestors or descendants"
       ],
       "result": "Splits selected files into one revision and remaining changes into another. The message names the selected part; no native fileset picker is involved.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -5965,10 +5821,10 @@
         "possibly ancestors or descendants"
       ],
       "result": "Copies only matching source paths into the working-copy destination; other paths remain as they were.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6008,10 +5864,10 @@
         "possibly ancestors or descendants"
       ],
       "result": "Undoes the selected revision\u2019s changes in matching paths relative to its merged parents; other paths remain unchanged.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6050,10 +5906,10 @@
         "descendants"
       ],
       "result": "Moves matching paths from source to destination while retaining the destination description.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6092,10 +5948,10 @@
         "possibly working-copy files"
       ],
       "result": "Abandons all explicit revisions and rebases descendants with no native confirmation dialog.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6131,10 +5987,10 @@
         "possibly working-copy files"
       ],
       "result": "Creates a new working-copy change above the explicit parents with the supplied message.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6171,10 +6027,10 @@
         "possibly working-copy files"
       ],
       "result": "Rebases every explicit source revision to the destination; inspect both moved revisions and reconnected descendants.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6211,10 +6067,10 @@
         "local bookmark or tracking metadata"
       ],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6250,10 +6106,10 @@
         "local bookmark or tracking metadata"
       ],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6289,10 +6145,10 @@
         "local bookmark or tracking metadata"
       ],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6328,10 +6184,10 @@
         "local bookmark or tracking metadata"
       ],
       "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6368,10 +6224,10 @@
         "workspace metadata"
       ],
       "result": "Creates a workspace at an unused destination with the supplied name and parent revision.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6408,10 +6264,10 @@
         "possibly working-copy files"
       ],
       "result": "Creates a new operation restoring the earlier repository view. Inspect current files and references before continuing.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6448,10 +6304,10 @@
         "possibly working-copy files"
       ],
       "result": "Makes the identified operation part of the operation log; divergent histories can require integration.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect C and the operation log before undoing a repository change.",
+      "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
         "Command mode forwards arguments to installed jj; this row is not a native form.",
         "Provide all operands and messages needed to avoid an interactive tool."
@@ -6484,7 +6340,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "The terminal is not handed to an editor.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6524,7 +6380,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Interactive diff tools require leaving jk.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6565,7 +6421,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Interactive diff tools require leaving jk.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6606,7 +6462,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Interactive merge tools require leaving jk.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6646,7 +6502,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Native push is dry-run only; : rejects git push.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6686,7 +6542,7 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "No native shared fileset or hunk mutation selection exists.",
-      "verification": "Check the view title, selected object and rendered output; use Command History (C) for the exact command.",
+      "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
@@ -6726,9 +6582,9 @@
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
       "result": "Captured command mode accepts explicit historical restore operands. Native Run options refuses historical restore into symbolic @.",
-      "verification": "Inspect the exact command, captured output and operation IDs in C; compare operation history and affected content.",
+      "verification": "Inspect the exact command, captured output and operation IDs in g c; compare operation history and affected content.",
       "cancel": "Escape cancels the : prompt before execution; Enter runs the captured command.",
-      "failure": "Inspect captured stderr and C before retrying; command-mode execution has no native result/recovery dialog.",
+      "failure": "Inspect captured stderr and g c before retrying; command-mode execution has no native result/recovery dialog.",
       "recovery": "Inspect the resulting operation ID before using op restore or op integrate; working-copy files may be unchanged.",
       "limitations": [
         "Run options rejects historical restore to preserve the meaning of @."
@@ -6772,9 +6628,9 @@
         "possibly working-copy files"
       ],
       "result": "Command mode forwards the option and captures its operation ID; no dedicated native recovery flow is provided.",
-      "verification": "Inspect the exact command, captured output and operation IDs in C; compare operation history and affected content.",
+      "verification": "Inspect the exact command, captured output and operation IDs in g c; compare operation history and affected content.",
       "cancel": "Escape cancels the : prompt before execution; Enter runs the captured command.",
-      "failure": "Inspect captured stderr and C before retrying; command-mode execution has no native result/recovery dialog.",
+      "failure": "Inspect captured stderr and g c before retrying; command-mode execution has no native result/recovery dialog.",
       "recovery": "Inspect the resulting operation ID before using op restore or op integrate; working-copy files may be unchanged.",
       "limitations": [
         "No native detached-operation result/recovery workflow exists."

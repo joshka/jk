@@ -53,9 +53,12 @@ Show
 Sleep 2s
 Caption "Undo the commit before comparing another operation."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 2s
 Caption "Duplicate creates a new change identity with the same patch."
@@ -86,9 +89,12 @@ Wait+Screen "Experiment with forecast caching"
 Show
 Sleep 2s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 2s
 Caption "Revert creates a reverse patch on the requested destination. It keeps the original."
@@ -119,9 +125,12 @@ Wait+Screen "Experiment with forecast caching"
 Show
 Sleep 2s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 2s
 Caption "Absorb moves edits to the ancestors that last changed those lines. New files stay in @."

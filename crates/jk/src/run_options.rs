@@ -75,9 +75,9 @@ pub(crate) fn success_message(spec: &JjCommandSpec, ordinary: &'static str) -> &
         spec.global_options().operation(),
         OperationLoadPolicy::AtOperation(_)
     ) {
-        "Completed at historical operation · latest history refreshed · C history"
+        "Completed at historical operation · latest history refreshed · g c history"
     } else if spec.global_options().working_copy() == WorkingCopyPolicy::Ignore {
-        "Completed without updating working-copy files · C history"
+        "Completed without updating working-copy files · g c history"
     } else {
         ordinary
     }
@@ -139,6 +139,11 @@ enum Decision {
 }
 
 impl RunOptionsDialog {
+    /// Whether keys are text for an operation ID.
+    pub(crate) const fn is_typing(&self) -> bool {
+        self.editing
+    }
+
     fn new(spec: JjCommandSpec) -> Option<Self> {
         if !available(&spec) {
             return None;
@@ -191,7 +196,7 @@ impl RunOptionsDialog {
         if key.kind != KeyEventKind::Press {
             return Decision::Stay;
         }
-        if key.code == KeyCode::Esc {
+        if key.code == KeyCode::Esc || (key.code == KeyCode::Char('q') && !self.editing) {
             return Decision::Cancel;
         }
         if self.editing {
@@ -209,13 +214,11 @@ impl RunOptionsDialog {
             }
             KeyCode::PageDown => self.scroll = self.scroll.saturating_add(5).min(self.max_scroll),
             KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(5),
-            KeyCode::Enter | KeyCode::Char(' ') => self.activate(),
-            KeyCode::Char('a') if self.can_apply && key.modifiers == KeyModifiers::NONE => {
-                match self.command() {
-                    Ok(spec) => return Decision::Apply(spec),
-                    Err(error) => self.error = Some(error),
-                }
-            }
+            KeyCode::Char(' ') => self.activate(),
+            KeyCode::Enter if self.can_apply => match self.command() {
+                Ok(spec) => return Decision::Apply(spec),
+                Err(error) => self.error = Some(error),
+            },
             _ => {}
         }
         Decision::Stay
@@ -334,7 +337,7 @@ impl RunOptionsDialog {
         if !self.can_apply {
             frame.render_widget(Clear, area);
             frame.render_widget(
-                Paragraph::new("Enlarge terminal to edit run options.\nEsc cancel").style(dialog()),
+                Paragraph::new("Enlarge terminal to edit flags.\nEsc cancel").style(dialog()),
                 area,
             );
             return;
@@ -364,7 +367,7 @@ impl RunOptionsDialog {
         let inner = Rect::new(panel.x + 1, panel.y, panel.width - 2, panel.height);
         frame.render_widget(
             Paragraph::new(Line::from(vec![
-                Span::styled("Run options", dialog_accent()),
+                Span::styled("Flags", dialog_accent()),
                 Span::styled(" · this command only", dialog_supporting()),
             ])),
             Rect::new(inner.x, inner.y, inner.width, 1),
@@ -416,11 +419,11 @@ impl RunOptionsDialog {
             );
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled("Enter", dialog_accent()),
+                    Span::styled("enter", dialog_accent()),
                     Span::raw(" done  "),
                     Span::styled("Ctrl-u", dialog_accent()),
                     Span::raw(" latest  "),
-                    Span::styled("Esc", dialog_accent()),
+                    Span::styled("esc", dialog_accent()),
                     Span::raw(" cancel"),
                 ]))
                 .style(dialog_supporting()),
@@ -432,10 +435,10 @@ impl RunOptionsDialog {
             ));
         } else {
             let mut controls = vec![
-                Span::styled("↑↓", dialog_accent()),
-                Span::raw(" select  "),
-                Span::styled("Enter", dialog_accent()),
-                Span::raw(" edit"),
+                Span::styled("j/k", dialog_accent()),
+                Span::raw(" move  "),
+                Span::styled("space", dialog_accent()),
+                Span::raw(" change"),
             ];
             if self.max_scroll > 0 {
                 controls.extend([
@@ -450,9 +453,9 @@ impl RunOptionsDialog {
             );
             frame.render_widget(
                 Paragraph::new(Line::from(vec![
-                    Span::styled("a", dialog_accent()),
+                    Span::styled("enter", dialog_accent()),
                     Span::raw(" apply to preview  "),
-                    Span::styled("Esc", dialog_accent()),
+                    Span::styled("esc", dialog_accent()),
                     Span::raw(" cancel"),
                 ]))
                 .style(dialog_supporting()),
@@ -556,7 +559,7 @@ mod tests {
         assert_eq!(Some(buffer[(20, top + 2)].fg), dialog_accent().fg);
         assert_eq!(Some(buffer[(22, top + 2)].fg), surface.fg);
         assert_eq!(
-            Some(buffer[(22, top + height - 1)].fg),
+            Some(buffer[(26, top + height - 1)].fg),
             dialog_supporting().fg
         );
         assert_eq!(Some(buffer[(20, top + height - 1)].fg), dialog_accent().fg);
@@ -581,8 +584,8 @@ mod tests {
             panic!("run options opened");
         };
         render(dialog, 80, 24);
-        dialog.input(key(KeyCode::Enter));
-        handle_input(&mut state, key(KeyCode::Char('a')));
+        dialog.input(key(KeyCode::Char(' ')));
+        handle_input(&mut state, key(KeyCode::Enter));
         let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
             panic!("returned to preview");
         };
@@ -701,7 +704,7 @@ mod tests {
             assert!(
                 lines
                     .iter()
-                    .any(|line| line.contains("a apply to preview  Esc cancel"))
+                    .any(|line| line.contains("enter apply to preview  esc cancel"))
             );
             assert!(lines.iter().any(|line| line.contains("Immutable commits")));
             assert!(

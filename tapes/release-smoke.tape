@@ -59,7 +59,7 @@ Enter
 Wait+Screen "file.txt"
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-command-status.json
-Type "q"
+Ctrl+c
 Sleep 1500ms
 
 Caption "Failed jj commands stay visible as recoverable command output."
@@ -74,7 +74,7 @@ Enter
 Wait+Screen "unrecognized subcommand"
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-command-failure.json
-Type "q"
+Ctrl+c
 Sleep 1500ms
 
 Caption "Inline description editing saves directly with Enter."
@@ -83,8 +83,8 @@ Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 500ms
 Type "a"
-Wait+Screen "Actions"
-Type "m"
+Wait+Screen "Act"
+Type "d"
 Wait+Screen "Describe revision"
 Ctrl+U
 Type "Release smoke message"
@@ -98,17 +98,17 @@ Caption "Saving refreshes the log with the new description."
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-after-describe.json
 Caption "Command History records the mutation, output, and captured operation."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-command-history.json
 Caption "The captured operation opens directly for recovery and audit context."
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-operation-show.json
 Caption ""
-Type "q"
+Ctrl+c
 Hide
 Type "exit"
 Enter

@@ -23,7 +23,7 @@ Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Wait+Screen "incoming"
 Show
@@ -45,7 +45,7 @@ Screenshot target/manual/command-bookmarks-tracked.png
 State target/manual/command-bookmarks-tracked.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" command-bookmarks-tracked"
 Enter
@@ -53,7 +53,7 @@ Wait+Screen "MANUAL_ASSERT_OK command-bookmarks-tracked"
 Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Show
 
@@ -72,7 +72,7 @@ Screenshot target/manual/command-bookmarks-untracked.png
 State target/manual/command-bookmarks-untracked.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" command-bookmarks-untracked"
 Enter
@@ -80,7 +80,7 @@ Wait+Screen "MANUAL_ASSERT_OK command-bookmarks-untracked"
 Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Show
 
@@ -99,7 +99,7 @@ Screenshot target/manual/command-bookmarks-renamed.png
 State target/manual/command-bookmarks-renamed.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" command-bookmarks-renamed"
 Enter
@@ -107,7 +107,7 @@ Wait+Screen "MANUAL_ASSERT_OK command-bookmarks-renamed"
 Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Show
 
@@ -127,7 +127,7 @@ Screenshot target/manual/command-bookmarks-forgotten.png
 State target/manual/command-bookmarks-forgotten.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" command-bookmarks-forgotten"
 Enter

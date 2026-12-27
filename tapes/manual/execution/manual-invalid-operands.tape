@@ -26,22 +26,22 @@ Caption "Rebase moves both marked changes together, but some commands refuse mar
 Type " "
 Type "j"
 Type " "
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-rebase.png
 State target/manual/manual-invalid-operands-rebase.json
 Sleep 2s
 Escape
-Wait+Screen "enter show"
+Wait+Screen "enter read"
 Caption "Restore operates on one cursor revision and refuses active marks."
-Type "ar"
+Type "at"
 Wait+Screen "Restore"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-restore.png
 State target/manual/manual-invalid-operands-restore.json
 Sleep 2s
-Type "c"
+Escape
 Caption "Squash requires marked source changes and a different destination cursor."
 Type "as"
 Wait+Screen "Mark at least one source"

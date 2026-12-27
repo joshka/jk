@@ -323,11 +323,25 @@ impl LogState {
 
     /// Moves selection one viewport toward newer visible rendered lines.
     pub fn select_page_previous(&mut self) {
+        self.select_lines_previous(self.viewport_height);
+    }
+
+    /// Moves selection half a viewport.
+    pub fn select_half_page(&mut self, forward: bool) {
+        let half = (self.viewport_height / 2).max(1);
+        if forward {
+            self.select_lines_next(half);
+        } else {
+            self.select_lines_previous(half);
+        }
+    }
+
+    fn select_lines_previous(&mut self, lines: usize) {
         let Some(selected_line) = self.selected_rendered_line() else {
             return;
         };
 
-        let target_line = selected_line.saturating_sub(self.viewport_height);
+        let target_line = selected_line.saturating_sub(lines);
         let target_index = self
             .selectables()
             .iter()
@@ -338,11 +352,15 @@ impl LogState {
 
     /// Moves selection one viewport toward older visible rendered lines.
     pub fn select_page_next(&mut self) {
+        self.select_lines_next(self.viewport_height);
+    }
+
+    fn select_lines_next(&mut self, lines: usize) {
         let Some(selected_line) = self.selected_rendered_line() else {
             return;
         };
 
-        let target_line = selected_line.saturating_add(self.viewport_height);
+        let target_line = selected_line.saturating_add(lines);
         let selectables = self.selectables();
         let last_index = selectables.len().saturating_sub(1);
         let target_index = selectables
@@ -350,6 +368,34 @@ impl LogState {
             .position(|selection| self.selection_rendered_line(*selection) >= target_line)
             .unwrap_or(last_index);
         self.select_selectable_index(target_index);
+    }
+
+    /// The entries whose lines contain some text in any case, with the line each starts on.
+    pub fn matches(&self, query: &str) -> Vec<(usize, usize)> {
+        if query.is_empty() {
+            return Vec::new();
+        }
+        let query = query.to_lowercase();
+        let lines = strip_ansi(&self.rendered).to_lowercase();
+        let lines = lines.lines().collect::<Vec<_>>();
+        self.entries
+            .iter()
+            .enumerate()
+            .filter(|(index, entry)| {
+                let start = entry.rendered_line();
+                let end = self.entry_content_end_line(*index).unwrap_or(start);
+                let shown = lines.get(start..=end).unwrap_or_default();
+                shown.iter().any(|line| line.contains(&query))
+            })
+            .map(|(index, entry)| (index, entry.rendered_line()))
+            .collect()
+    }
+
+    /// Selects an entry by its place in [`Self::entries`].
+    pub fn select_entry(&mut self, entry: usize) {
+        if let Some(index) = self.selectable_index(LogSelection::Entry(entry)) {
+            self.select_selectable_index(index);
+        }
     }
 
     /// Moves selection to the first semantic entry.

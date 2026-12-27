@@ -1,5 +1,4 @@
-use jk_cli::LogTemplateSelection;
-use jk_tui::command_discovery::{BindingContext, discovery_lines_for_width_and_rows, overlay_line};
+use jk_tui::command_discovery::{BindingContext, help_page, overlay_line};
 use jk_tui::command_preview_view::CommandPreviewView;
 use jk_tui::styles::{dialog, dialog_accent};
 use ratatui::layout::Rect;
@@ -7,358 +6,233 @@ use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::command_mode::{external_command_lines, jj_command_lines};
-use crate::menus::{
-    action_menu_lines, diff_file_list_lines, template_selector_lines, view_options_lines,
-};
+use crate::menus::{diff_file_list_lines, diff_format_lines, menu_lines, template_selector_lines};
 use crate::state::{AppState, AppView, BookmarkMutationField, BookmarkMutationKind, InputMode};
 
-pub fn render_app(
-    frame: &mut ratatui::Frame<'_>,
-    state: &mut AppState,
-    template: &LogTemplateSelection,
-) {
+/// The title of the list of keys.
+const HELP: &str = "Help";
+
+pub fn render_app(frame: &mut ratatui::Frame<'_>, state: &mut AppState) {
     jk_tui::split::limit_list(None);
-    render_screen(frame, state, template);
+    render_screen(frame, state);
     if let Some(row) = jk_tui::split::covered_from() {
         // An empty row keeps a selection at the end of the list apart from the panel's heading.
         jk_tui::split::limit_list(Some(row.saturating_sub(1)));
         frame.buffer_mut().reset();
-        render_screen(frame, state, template);
+        render_screen(frame, state);
         jk_tui::split::limit_list(None);
     }
 }
 
-fn render_screen(
-    frame: &mut ratatui::Frame<'_>,
-    state: &mut AppState,
-    template: &LogTemplateSelection,
-) {
-    let mut mode = state.modes.active().cloned();
-    // A command is typed below the screen it is about, which stays as it was.
-    let prompt = mode
-        .as_ref()
-        .filter(|_| jk_tui::surface::has_tints())
-        .and_then(Prompt::new);
-    if prompt.is_some() {
-        mode = None;
-    }
-    if mode.is_none() && state.reader.zoomed(state.views.active()) {
-        jk_tui::split::set_list(None);
-        state.reader.render_zoomed(frame);
-        if let Some(prompt) = &prompt {
-            prompt.render(frame);
-        } else if let Some(message) = state.toast_message() {
-            render_toast(frame, message);
+fn render_screen(frame: &mut ratatui::Frame<'_>, state: &mut AppState) {
+    let mode = state.modes.active().cloned();
+    let is_log = matches!(state.views.active(), AppView::Log(_));
+    jk_tui::command_discovery::set_first_screen(!state.views.has_parent());
+    match &mode {
+        Some(
+            InputMode::RebaseDestination { .. }
+            | InputMode::SquashDestination { .. }
+            | InputMode::Recovery { .. }
+            | InputMode::AbandonConfirmation { .. },
+        ) if is_log => {
+            render_in_graph(frame, state);
+            render_toast(frame, state);
+            return;
         }
+        Some(InputMode::Search { query }) => render_view(frame, state, Some(query)),
+        _ => render_view(frame, state, None),
+    }
+    // Everything else is drawn over the screen it was opened from, which stays as it was.
+    let Some(mode) = &mode else {
+        render_toast(frame, state);
+        return;
+    };
+    if let Some(prompt) = Prompt::new(mode).filter(|_| jk_tui::surface::has_tints()) {
+        prompt.render(frame);
         return;
     }
+    render_over_view(frame, state, mode);
+    render_toast(frame, state);
+}
+
+/// Draws the active screen, with the text being typed for a search on its bottom row.
+fn render_view(frame: &mut ratatui::Frame<'_>, state: &mut AppState, search: Option<&str>) {
+    let view = state.views.active_mut();
+    if let Some(context) = state.reader.context(view) {
+        jk_tui::split::set_list(None);
+        state.reader.render_zoomed(frame, context);
+        return;
+    }
+    jk_tui::split::set_list(state.reader.list_size(view));
+    if state.reader.hides_answer(view) {
+        jk_tui::split::answer_hidden();
+    }
+    let search = search.map(|query| format!("/{query}▏"));
+    match (view, search) {
+        (AppView::Log(view), Some(search)) => view.render_with_status(frame, &search),
+        (AppView::Log(view), None) => view.render(frame),
+        (AppView::Diff { view, .. }, Some(search)) => view.render_with_status(frame, &search),
+        (AppView::Diff { view, .. }, None) => view.render(frame),
+        (AppView::Bookmarks { view }, _) => view.render(frame),
+        (AppView::Workspaces { view }, _) => view.render(frame),
+        (AppView::CommandHistory { view }, _) => view.render(frame),
+        (AppView::OperationLog { view }, _) => view.render(frame),
+        (view, search) => {
+            if let Some(view) = view.rendered_mut() {
+                match search {
+                    Some(search) => view.render_with_status(frame, &search),
+                    None => view.render(frame),
+                }
+            }
+        }
+    }
+    state.reader.render(frame);
+}
+
+/// Draws a choice that is made in the graph, or that the graph shows the outcome of.
+fn render_in_graph(frame: &mut ratatui::Frame<'_>, state: &mut AppState) {
     jk_tui::split::set_list(state.reader.list_size(state.views.active()));
     if state.reader.hides_answer(state.views.active()) {
         jk_tui::split::answer_hidden();
     }
-    match state.views.active_mut() {
-        AppView::Log(log) => match &mode {
-            Some(InputMode::RunOptions { .. }) => {
+    let AppView::Log(log) = state.views.active_mut() else {
+        return;
+    };
+    match state.modes.active_mut() {
+        Some(InputMode::RebaseDestination { pending }) => {
+            if jk_tui::surface::has_tints() {
+                pending.render_in_graph(frame, log, &state.forecaster);
+            } else {
                 log.render(frame);
                 clear_overlay_status_row(frame);
-                if let Some(InputMode::RunOptions { dialog }) = state.modes.active_mut() {
-                    dialog.render(frame);
+                pending.render(frame);
+            }
+        }
+        Some(InputMode::SquashDestination { pending }) => {
+            pending.render(frame, log, &state.forecaster);
+        }
+        Some(InputMode::Recovery { pending }) => {
+            pending.render(frame, log, &state.forecaster);
+        }
+        Some(InputMode::AbandonConfirmation { dialog, .. }) => {
+            let mut notes = Vec::new();
+            match state.forecaster.any() {
+                Some(Ok(forecast)) => {
+                    notes.extend(
+                        forecast
+                            .said
+                            .iter()
+                            .filter(|line| line.starts_with("Deleted bookmarks"))
+                            .chain(&forecast.conflicts)
+                            .cloned(),
+                    );
+                    forecast.log.render_choosing(frame, &forecast.parts, None);
                 }
+                _ => log.render(frame),
             }
-            Some(InputMode::RebaseDestination { pending }) => {
-                if jk_tui::surface::has_tints() {
-                    pending.render_in_graph(frame, log, &state.forecaster);
-                } else {
-                    log.render(frame);
-                    clear_overlay_status_row(frame);
-                    pending.render(frame);
-                }
-            }
-            Some(InputMode::SquashDestination { pending }) => {
-                pending.render(frame, log, &state.forecaster);
-            }
-            Some(InputMode::Recovery { pending }) => {
-                pending.render(frame, log, &state.forecaster);
-            }
-            Some(InputMode::ActionMenu { context, selected }) => {
-                log.render(frame);
-                let width = usize::from(frame.area().width.saturating_sub(6));
-                let lines = action_menu_lines(*context, *selected, width);
-                render_mode_overlay(frame, "Actions", &lines);
-            }
-            Some(InputMode::ViewOptions { context, selected }) => {
-                let lines = view_options_lines(*context, *selected, template, None);
-                log.render_with_selector(frame, "View Options", &lines);
-                clear_overlay_status_row(frame);
-            }
-            Some(InputMode::LogTemplate { options, selected }) => {
-                let lines = template_selector_lines(options, *selected);
-                log.render_with_selector(frame, "Log template", &lines);
-                clear_overlay_status_row(frame);
-            }
-            Some(InputMode::CommandDiscovery {
-                context,
-                query,
-                scroll_offset,
-            }) => {
-                log.render(frame);
-                render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-            }
-            Some(InputMode::JjCommand { input, error }) => {
-                log.render(frame);
-                let lines = jj_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "jj command", &lines);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                log.render(frame);
-                let lines = external_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "external command", &lines);
-            }
-            Some(InputMode::DescribeMessage { .. }) => {
-                log.render(frame);
-                clear_overlay_status_row(frame);
-                if let Some(InputMode::DescribeMessage { rev, message }) = state.modes.active_mut()
-                {
-                    message.render(frame, rev);
-                }
-            }
-            Some(InputMode::AbandonConfirmation { .. }) => {
-                let mut notes = Vec::new();
-                match state.forecaster.any() {
-                    Some(Ok(forecast)) => {
-                        notes.extend(
-                            forecast
-                                .said
-                                .iter()
-                                .filter(|line| line.starts_with("Deleted bookmarks"))
-                                .chain(&forecast.conflicts)
-                                .cloned(),
-                        );
-                        forecast.log.render_choosing(frame, &forecast.parts, None);
-                    }
-                    _ => log.render(frame),
-                }
-                clear_overlay_status_row(frame);
-                if let Some(InputMode::AbandonConfirmation { dialog, .. }) =
-                    state.modes.active_mut()
-                {
-                    dialog.set_notes(notes);
-                    dialog.render(frame);
-                }
-            }
-            Some(InputMode::CommandPreview { .. }) => {
-                log.render(frame);
-                clear_overlay_status_row(frame);
-                let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut() else {
-                    return;
-                };
-                let view = CommandPreviewView::new(pending.preview.clone())
-                    .with_status(pending.copy_status.clone())
-                    .with_details(pending.details.clone())
-                    .with_run_options(crate::run_options::available(&pending.preview.spec));
-                pending.can_confirm = view.can_confirm(frame.area());
-                pending.max_scroll = view.max_scroll(frame.area());
-                pending.scroll = pending.scroll.min(pending.max_scroll);
-                view.with_scroll(pending.scroll).render(frame);
-            }
-            _ => log.render(frame),
-        },
-        AppView::Bookmarks { view } => match &mode {
-            Some(InputMode::JjCommand { input, error }) => {
-                view.render(frame);
-                let lines = jj_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "jj command", &lines);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                view.render(frame);
-                let lines = external_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "external command", &lines);
-            }
-
-            Some(InputMode::RemotePicker {
-                names,
-                selected,
-                bookmark,
-            }) => {
-                view.render(frame);
-                let title = bookmark.as_ref().map_or_else(
-                    || "Fetch from remote".to_owned(),
-                    |name| format!("Push dry-run: {name}"),
-                );
-                let lines = remote_picker_lines(names, *selected, frame.area().height);
-                render_mode_overlay(frame, &title, &lines);
-            }
-            Some(InputMode::BookmarkMutation {
-                kind,
-                name,
-                revision,
-                field,
-                error,
-            }) => {
-                view.render(frame);
-                render_mode_overlay(
-                    frame,
-                    "Bookmark mutation",
-                    &bookmark_mutation_lines(*kind, name, revision, *field, error.as_deref()),
-                );
-            }
-            Some(InputMode::CommandPreview { .. }) => {
-                view.render(frame);
-                clear_overlay_status_row(frame);
-                let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut() else {
-                    return;
-                };
-                let preview = CommandPreviewView::new(pending.preview.clone())
-                    .with_status(pending.copy_status.clone())
-                    .with_details(pending.details.clone());
-                pending.can_confirm = preview.can_confirm(frame.area());
-                pending.max_scroll = preview.max_scroll(frame.area());
-                pending.scroll = pending.scroll.min(pending.max_scroll);
-                preview.with_scroll(pending.scroll).render(frame);
-            }
-            _ => view.render(frame),
-        },
-        AppView::Diff { view, query } => match &mode {
-            Some(InputMode::ViewOptions { context, selected }) => {
-                let lines = view_options_lines(*context, *selected, template, Some(query.format()));
-                view.render_with_overlay(frame, "View Options", &lines);
-                clear_overlay_status_row(frame);
-            }
-            Some(InputMode::DiffFileList { selected }) => {
-                let lines = diff_file_list_lines(view, *selected);
-                view.render_with_overlay(frame, "Diff files", &lines);
-                clear_overlay_status_row(frame);
-            }
-            Some(InputMode::DiffSearch { query }) => {
-                let status = format!("/{query}");
-                view.render_with_status(frame, &status);
-            }
-            Some(InputMode::CommandDiscovery {
-                context,
-                query,
-                scroll_offset,
-            }) => {
-                view.render(frame);
-                render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-            }
-            Some(InputMode::JjCommand { input, error }) => {
-                let lines = jj_command_lines(input, error.as_deref());
-                view.render_with_overlay(frame, "jj command", &lines);
-                clear_overlay_status_row(frame);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                let lines = external_command_lines(input, error.as_deref());
-                view.render_with_overlay(frame, "external command", &lines);
-                clear_overlay_status_row(frame);
-            }
-            _ => view.render(frame),
-        },
-        AppView::Show { view, .. } => render_inspection(frame, view, &mode, template),
-        AppView::Evolog { view, .. } => render_inspection(frame, view, &mode, template),
-        AppView::Status { view, .. } => render_inspection(frame, view, &mode, template),
-        AppView::Workspaces { view } => match &mode {
-            Some(InputMode::ActionMenu { context, selected }) => {
-                view.render(frame);
-                let width = usize::from(frame.area().width.saturating_sub(6));
-                let lines = action_menu_lines(*context, *selected, width);
-                render_mode_overlay(frame, "Actions", &lines);
-            }
-            Some(InputMode::WorkspaceLifecycle { .. }) => {
-                view.render(frame);
-                clear_overlay_status_row(frame);
-                if let Some(InputMode::WorkspaceLifecycle { dialog }) = state.modes.active_mut() {
-                    dialog.render(frame);
-                }
-            }
-            Some(InputMode::ViewOptions { context, selected }) => {
-                let lines = view_options_lines(*context, *selected, template, None);
-                view.render(frame);
-                render_mode_overlay(frame, "View Options", &lines);
-            }
-            Some(InputMode::CommandDiscovery {
-                context,
-                query,
-                scroll_offset,
-            }) => {
-                view.render(frame);
-                render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-            }
-            Some(InputMode::JjCommand { input, error }) => {
-                view.render(frame);
-                let lines = jj_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "jj command", &lines);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                view.render(frame);
-                let lines = external_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "external command", &lines);
-            }
-            _ => view.render(frame),
-        },
-        AppView::CommandHistory { view } => match &mode {
-            Some(InputMode::CommandDiscovery {
-                context,
-                query,
-                scroll_offset,
-            }) => {
-                view.render(frame);
-                render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-            }
-            Some(InputMode::JjCommand { input, error }) => {
-                view.render(frame);
-                let lines = jj_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "jj command", &lines);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                view.render(frame);
-                let lines = external_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "external command", &lines);
-            }
-            _ => view.render(frame),
-        },
-        AppView::OperationLog { view } => match &mode {
-            Some(InputMode::ViewOptions { context, selected }) => {
-                let lines = view_options_lines(*context, *selected, template, None);
-                view.render(frame);
-                render_mode_overlay(frame, "View Options", &lines);
-            }
-            Some(InputMode::CommandDiscovery {
-                context,
-                query,
-                scroll_offset,
-            }) => {
-                view.render(frame);
-                render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-            }
-            Some(InputMode::JjCommand { input, error }) => {
-                view.render(frame);
-                let lines = jj_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "jj command", &lines);
-            }
-            Some(InputMode::ExternalCommand { input, error }) => {
-                view.render(frame);
-                let lines = external_command_lines(input, error.as_deref());
-                render_mode_overlay(frame, "external command", &lines);
-            }
-            _ => view.render(frame),
-        },
-        AppView::CommandHistoryDetails { view }
-        | AppView::CommandOutput { view, .. }
-        | AppView::WorkspaceLog { view, .. }
-        | AppView::WorkspaceStatus { view, .. }
-        | AppView::WorkspaceDiff { view, .. }
-        | AppView::OperationShow { view, .. }
-        | AppView::OperationDiff { view, .. } => render_inspection(frame, view, &mode, template),
+            clear_overlay_status_row(frame);
+            dialog.set_notes(notes);
+            dialog.render(frame);
+        }
+        _ => {}
     }
+}
 
-    if mode.is_none() {
-        state.reader.render(frame);
-    }
+/// Draws a menu, a prompt, or a question over the active screen.
+fn render_over_view(frame: &mut ratatui::Frame<'_>, state: &mut AppState, mode: &InputMode) {
+    let (title, lines) = match mode {
+        InputMode::Menu {
+            menu,
+            context,
+            selected,
+        } => (
+            menu.title().to_owned(),
+            menu_lines(*menu, *context, *selected),
+        ),
+        InputMode::DiffFormats { selected } => {
+            let AppView::Diff { query, .. } = state.views.active() else {
+                return;
+            };
+            let lines = diff_format_lines(*selected, query.format());
+            ("Diff format".to_owned(), lines)
+        }
+        InputMode::DiffFileList { selected } => {
+            let AppView::Diff { view, .. } = state.views.active() else {
+                return;
+            };
+            let lines = diff_file_list_lines(view, *selected);
+            ("Diff files".to_owned(), lines)
+        }
+        InputMode::LogTemplate { options, selected } => {
+            let lines = template_selector_lines(options, *selected);
+            ("Log template".to_owned(), lines)
+        }
+        InputMode::JjCommand { input, error } => {
+            let lines = jj_command_lines(input, error.as_deref());
+            ("jj command".to_owned(), lines)
+        }
+        InputMode::ExternalCommand { input, error } => {
+            let lines = external_command_lines(input, error.as_deref());
+            ("external command".to_owned(), lines)
+        }
+        InputMode::RemotePicker {
+            names,
+            selected,
+            bookmark,
+        } => {
+            let title = bookmark.as_ref().map_or_else(
+                || "Fetch from remote".to_owned(),
+                |name| format!("Push dry-run: {name}"),
+            );
+            let lines = remote_picker_lines(names, *selected, frame.area().height);
+            (title, lines)
+        }
+        InputMode::BookmarkMutation {
+            kind,
+            name,
+            revision,
+            field,
+            error,
+        } => (
+            "Bookmark mutation".to_owned(),
+            bookmark_mutation_lines(*kind, name, revision, *field, error.as_deref()),
+        ),
+        _ => {
+            render_dialog(frame, state);
+            return;
+        }
+    };
+    render_mode_overlay(frame, &title, &lines);
+}
 
-    if let Some(prompt) = &prompt {
-        prompt.render(frame);
-    } else if let Some(message) = state.toast_message() {
-        render_toast(frame, message);
+/// Draws the modes that keep something about how they were drawn.
+fn render_dialog(frame: &mut ratatui::Frame<'_>, state: &mut AppState) {
+    match state.modes.active_mut() {
+        Some(InputMode::Help { context, offset }) => render_help(frame, *context, offset),
+        Some(InputMode::RunOptions { dialog }) => {
+            clear_overlay_status_row(frame);
+            dialog.render(frame);
+        }
+        Some(InputMode::DescribeMessage { rev, message }) => {
+            clear_overlay_status_row(frame);
+            message.render(frame, rev);
+        }
+        Some(InputMode::WorkspaceLifecycle { dialog }) => {
+            clear_overlay_status_row(frame);
+            dialog.render(frame);
+        }
+        Some(InputMode::CommandPreview { pending }) => {
+            clear_overlay_status_row(frame);
+            let preview = CommandPreviewView::new(pending.preview.clone())
+                .with_status(pending.copy_status.clone())
+                .with_details(pending.details.clone())
+                .with_run_options(crate::run_options::available(&pending.preview.spec));
+            pending.can_confirm = preview.can_confirm(frame.area());
+            pending.max_scroll = preview.max_scroll(frame.area());
+            pending.scroll = pending.scroll.min(pending.max_scroll);
+            preview.with_scroll(pending.scroll).render(frame);
+        }
+        _ => {}
     }
 }
 
@@ -415,7 +289,10 @@ impl Prompt {
     }
 }
 
-fn render_toast(frame: &mut ratatui::Frame<'_>, message: &str) {
+fn render_toast(frame: &mut ratatui::Frame<'_>, state: &mut AppState) {
+    let Some(message) = state.toast_message() else {
+        return;
+    };
     let area = frame.area();
     if area.width < 12 || area.height < 3 {
         return;
@@ -450,7 +327,7 @@ fn remote_picker_lines(names: &[String], selected: usize, height: u16) -> Vec<St
     } else {
         lines.push(String::new());
     }
-    lines.push("↑/↓ choose  Enter preview  Esc cancel".to_owned());
+    lines.push("j/k move   enter preview   esc cancel".to_owned());
     lines
 }
 
@@ -490,72 +367,24 @@ fn bookmark_mutation_lines(
     }
     lines.push(
         match kind {
-            BookmarkMutationKind::Create => "Tab field  Enter preview  Esc cancel",
-            BookmarkMutationKind::Move => "Enter preview  Esc cancel",
+            BookmarkMutationKind::Create => "tab field   enter preview   esc cancel",
+            BookmarkMutationKind::Move => "enter preview   esc cancel",
         }
         .to_owned(),
     );
     lines
 }
 
-fn render_inspection(
-    frame: &mut ratatui::Frame<'_>,
-    view: &mut jk_tui::rendered_view::RenderedView,
-    mode: &Option<InputMode>,
-    template: &LogTemplateSelection,
-) {
-    match mode {
-        Some(InputMode::ViewOptions { context, selected }) => {
-            let lines = view_options_lines(*context, *selected, template, None);
-            view.render_with_overlay(frame, "View Options", &lines);
-            clear_overlay_status_row(frame);
-        }
-        Some(InputMode::InspectionSearch { query }) => {
-            let status = format!("/{query}");
-            view.render_with_status(frame, &status);
-        }
-        Some(InputMode::CommandDiscovery {
-            context,
-            query,
-            scroll_offset,
-        }) => {
-            view.render(frame);
-            render_command_discovery_overlay(frame, *context, query, *scroll_offset);
-        }
-        Some(InputMode::JjCommand { input, error }) => {
-            let lines = jj_command_lines(input, error.as_deref());
-            view.render_with_overlay(frame, "jj command", &lines);
-            clear_overlay_status_row(frame);
-        }
-        Some(InputMode::ExternalCommand { input, error }) => {
-            let lines = external_command_lines(input, error.as_deref());
-            view.render_with_overlay(frame, "external command", &lines);
-            clear_overlay_status_row(frame);
-        }
-        _ => view.render(frame),
-    }
-}
-
-fn render_command_discovery_overlay(
-    frame: &mut ratatui::Frame<'_>,
-    context: BindingContext,
-    query: &str,
-    scroll_offset: usize,
-) {
-    let content_width = command_discovery_format_width(frame);
-    let visible_rows = command_discovery_visible_rows(content_width, frame.area().height);
-    let lines = discovery_lines_for_width_and_rows(
-        context,
-        query,
-        scroll_offset,
-        content_width,
-        visible_rows,
-    );
-    // Size from the full rendered document, not the current scroll slice, so the Help surface does
-    // not jump wider/narrower as different lines scroll into view.
-    let sizing_lines =
-        discovery_lines_for_width_and_rows(context, query, 0, content_width, usize::MAX);
-    render_mode_overlay_with_sizing(frame, "Command discovery", &lines, &sizing_lines);
+/// Draws the keys of a screen, and keeps the first row shown in range.
+fn render_help(frame: &mut ratatui::Frame<'_>, context: BindingContext, offset: &mut usize) {
+    let width = help_width(frame);
+    // A heading and the rows around it, and the title and bottom rows of the screen.
+    let height = usize::from(frame.area().height.saturating_sub(5)).max(1);
+    let (lines, first) = help_page(context, *offset, width, height);
+    *offset = first;
+    // Sized from all of it, so that it stays put while different rows scroll into view.
+    let (all, _) = help_page(context, 0, width, usize::MAX);
+    render_mode_overlay_with_sizing(frame, HELP, &lines, &all);
 }
 
 fn clear_overlay_status_row(frame: &mut ratatui::Frame<'_>) {
@@ -583,7 +412,7 @@ fn clear_overlay_status_row(frame: &mut ratatui::Frame<'_>) {
         .set_style(status_row, jk_tui::surface::bar());
 }
 
-fn command_discovery_format_width(frame: &ratatui::Frame<'_>) -> usize {
+fn help_width(frame: &ratatui::Frame<'_>) -> usize {
     let area_width = usize::from(frame.area().width);
     if area_width < 120 {
         return area_width.saturating_sub(4);
@@ -594,24 +423,6 @@ fn command_discovery_format_width(frame: &ratatui::Frame<'_>) -> usize {
         .saturating_div(10)
         .min(132)
         .saturating_sub(4)
-}
-
-const fn command_discovery_visible_rows(content_width: usize, area_height: u16) -> usize {
-    let preferred = if content_width < 80 {
-        12
-    } else if area_height >= 40 {
-        34
-    } else if area_height >= 28 {
-        25
-    } else {
-        12
-    };
-    let available = area_height.saturating_sub(8) as usize;
-    if preferred < available {
-        preferred
-    } else {
-        available
-    }
 }
 
 fn render_mode_overlay(
@@ -673,22 +484,17 @@ fn render_mode_overlay_with_sizing(
     let docked = hints.is_some_and(|line| {
         jk_tui::surface::show_hints(frame, jk_tui::chrome::overlay_hints(line))
     });
-    if title == "Command discovery" && !docked {
+    if title == HELP && !docked {
         let keys = "j/k scroll   esc close";
         jk_tui::surface::show_hints(frame, jk_tui::chrome::overlay_hints(keys));
     }
-    let display_title = if title == "Command discovery" {
-        "Help"
-    } else {
-        title
-    };
     let header = Rect::new(
         overlay.x.saturating_add(2),
         overlay.y,
         overlay.width.saturating_sub(4),
         overlay.height.min(1),
     );
-    frame.render_widget(Paragraph::new(display_title).style(dialog_accent()), header);
+    frame.render_widget(Paragraph::new(title).style(dialog_accent()), header);
     let body = Rect::new(
         overlay.x.saturating_add(2),
         overlay.y.saturating_add(2),
@@ -739,7 +545,7 @@ mod tests {
                 );
                 assert_eq!(
                     lines.last().map(String::as_str),
-                    Some("↑/↓ choose  Enter preview  Esc cancel")
+                    Some("j/k move   enter preview   esc cancel")
                 );
                 assert!(lines.len() + 6 <= usize::from(height));
             }
@@ -812,7 +618,7 @@ mod tests {
             });
             let mut terminal = Terminal::new(TestBackend::new(80, 24)).expect("terminal");
             terminal
-                .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+                .draw(|frame| render_app(frame, &mut state))
                 .expect("preview");
             assert!(
                 buffer_line(terminal.backend().buffer(), 23)
@@ -822,7 +628,7 @@ mod tests {
 
             let mut narrow = Terminal::new(TestBackend::new(40, 8)).expect("narrow terminal");
             narrow
-                .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+                .draw(|frame| render_app(frame, &mut state))
                 .expect("narrow preview");
             let text = narrow
                 .backend()
@@ -836,7 +642,7 @@ mod tests {
 
             state.modes.pop();
             terminal
-                .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+                .draw(|frame| render_app(frame, &mut state))
                 .expect("restored view");
             assert!(buffer_line(terminal.backend().buffer(), 23).contains("? help"));
         }
@@ -852,6 +658,7 @@ mod tests {
             view: BookmarkView::new(BookmarkViewSnapshot::new(Vec::new())),
         });
         let bookmarks = JjBookmarks::default();
+        let workspaces = jk_cli::JjWorkspaces::default();
         let mut log = JjLog::default();
         crate::bookmark_routes::open_bookmark_preview(
             &mut state,
@@ -862,7 +669,7 @@ mod tests {
         );
 
         let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
-        crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, enter);
+        crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, &workspaces, enter);
         assert!(matches!(
             state.modes.active(),
             Some(InputMode::CommandPreview { .. })
@@ -871,18 +678,18 @@ mod tests {
 
         let mut terminal = Terminal::new(TestBackend::new(30, 6)).expect("small terminal");
         terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+            .draw(|frame| render_app(frame, &mut state))
             .expect("small preview");
         assert!(
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
             if !pending.can_confirm)
         );
-        crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, enter);
+        crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, &workspaces, enter);
         assert_eq!(state.history.records().count(), 0);
 
         let mut terminal = Terminal::new(TestBackend::new(90, 24)).expect("wide terminal");
         terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+            .draw(|frame| render_app(frame, &mut state))
             .expect("wide preview");
         assert!(
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
@@ -892,7 +699,13 @@ mod tests {
             kind: KeyEventKind::Repeat,
             ..enter
         };
-        crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, repeated_enter);
+        crate::handle_command_preview_mode(
+            &mut state,
+            &mut log,
+            &bookmarks,
+            &workspaces,
+            repeated_enter,
+        );
         assert!(matches!(
             state.modes.active(),
             Some(InputMode::CommandPreview { .. })
@@ -902,6 +715,7 @@ mod tests {
             &mut state,
             &mut log,
             &bookmarks,
+            &workspaces,
             KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
         );
         assert!(state.modes.active().is_none());
@@ -921,8 +735,10 @@ mod tests {
         for width in 0..=14 {
             for height in 0..=8 {
                 let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+                let mut state = AppState::new(crate::test_support::log_app_view("aaa"));
+                state.show_toast("Created new change");
                 terminal
-                    .draw(|frame| render_toast(frame, "Created new change"))
+                    .draw(|frame| render_toast(frame, &mut state))
                     .unwrap();
             }
         }

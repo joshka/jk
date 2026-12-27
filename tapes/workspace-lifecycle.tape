@@ -33,7 +33,7 @@ Caption "Workspace lifecycle actions live together"
 Sleep 3s
 Type "j"
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Sleep 5s
 Screenshot target/dogfood-artifacts/betamax/workspace-lifecycle-menu-20260919.png
 State target/dogfood-artifacts/betamax/workspace-lifecycle-menu-20260919.json
@@ -44,7 +44,7 @@ Wait+Screen "Files are not deleted"
 Sleep 7s
 Screenshot target/dogfood-artifacts/betamax/workspace-lifecycle-forget-20260919.png
 State target/dogfood-artifacts/betamax/workspace-lifecycle-forget-20260919.json
-Type "n"
+Escape
 Wait+Screen "scratch"
 Caption "Cancel returns to the same usable list"
 Sleep 3s
@@ -69,7 +69,7 @@ Type "r"
 Wait+Screen "New workspace name"
 Type "renamed-demo"
 Enter
-Wait+Screen "workspace rename"
+Wait+Screen "Exact command"
 Sleep 5s
 Enter
 Wait+Screen "renamed-demo"
@@ -80,7 +80,7 @@ Type "a"
 Type "f"
 Wait+Screen "Files are not deleted"
 Sleep 6s
-Type "y"
+Enter
 Wait+Screen "default"
 Sleep 5s
 Screenshot target/dogfood-artifacts/betamax/workspace-lifecycle-finished-20260919.png

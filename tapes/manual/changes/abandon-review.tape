@@ -30,16 +30,15 @@ Sleep 800ms
 Type "j"
 Sleep 3s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "a"
 Wait+Screen "Abandon this change?"
 Sleep 3s
 Screenshot target/manual/abandon-review-decision.png
 State target/manual/abandon-review-decision.json
-Caption "View diff shows the changes that will be removed."
-Left
-Enter
+Caption "d shows the changes that will be removed."
+Type "d"
 Wait+Screen "Changes to abandon"
 Sleep 3s
 Screenshot target/manual/abandon-review-diff.png
@@ -68,12 +67,12 @@ Type "j"
 Sleep 800ms
 Type "j"
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "a"
 Wait+Screen "Abandon this change?"
 Sleep 3s
-Type "y"
+Enter
 Wait+Screen "Abandoned revision"
 Sleep 3s
 Screenshot target/manual/abandon-review-abandoned.png
@@ -92,9 +91,12 @@ Show
 Sleep 2s
 Caption "Undo restores the removed change, its files, and the original descendants."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Wait+Screen "Tune forecast caching"
 Sleep 3s

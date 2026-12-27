@@ -26,7 +26,7 @@ Enter
 Wait+Screen "Rebase source"
 Space
 Type "j"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Show
 Sleep 500ms
@@ -34,8 +34,8 @@ Screenshot target/dogfood-artifacts/betamax/form-style-normal-rebase-selector.pn
 State target/dogfood-artifacts/betamax/form-style-normal-rebase-selector.json
 Enter
 Wait+Screen "Source role:"
-Type "o"
-Wait+Screen "Run options"
+Type "f"
+Wait+Screen "Flags"
 Wait+Screen "snapshot/update"
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/form-style-normal-run-options.png
@@ -45,8 +45,8 @@ Wait+Screen "Source role:"
 Escape
 Wait+Screen "1 marked"
 Type "a"
-Wait+Screen "Actions"
-Type "m"
+Wait+Screen "Act"
+Type "d"
 Wait+Screen "Describe revision"
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/form-style-normal-describe.png

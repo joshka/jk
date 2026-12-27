@@ -268,8 +268,8 @@ that partially change state also require refresh. Read-only output must remain n
 
 Workspace add/rename input is popped before execution. An existing destination or colliding name
 therefore returns an error without the draft, forcing users to retype the full path/name. The
-workspace confirmation also uses `y` to execute, whereas common command previews use `y` to copy. A
-key learned as Copy can therefore execute a workspace mutation.
+workspace confirmation also used `y` to execute, whereas common command previews use `y` to copy. That
+part is fixed: `y` only copies, on every screen.
 
 Evidence: [workspace mode handling](../crates/jk/src/main.rs), lines 517–525; [workspace failure
 handling](../crates/jk/src/workspace_routes.rs), lines 91–110; and [workspace lifecycle
@@ -281,7 +281,7 @@ must prove that a key used to copy in one preview cannot unexpectedly execute an
 
 Recovering the full workspace error also takes extra navigation. Command History initially selects
 the latest entry with an operation ID, which can be the earlier successful rename. After a failed
-rename, `C`, Home, Enter reaches the newest failed command and its full diagnostic. Keep the failed
+rename, `g c`, Home, Enter reaches the newest failed command and its full diagnostic. Keep the failed
 command selected when opening its details; see [history
 selection](../crates/jk-tui/src/command_history_view.rs), lines 359–370.
 
@@ -308,8 +308,7 @@ guard](../crates/jk/src/workspace_routes.rs), lines 26–27; and [workspace
 keymap](../crates/jk-tui/src/keymap.rs), and [bookmark mode
 rendering](../crates/jk/src/rendering.rs), lines 107–166.
 
-`a` no longer enters the hidden mode, so it does nothing on this screen. The bookmark action menu is
-still missing.
+Fixed: `a` now opens a menu of bookmark actions, and the keys that used to act directly moved into it.
 
 Acceptance requires opening Bookmarks, then `a`: the action menu must become visible. Every shown
 action must apply to bookmark/remote work, route to an implemented action, and have accurate safety

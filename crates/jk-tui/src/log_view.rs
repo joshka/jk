@@ -14,7 +14,7 @@ use ratatui::widgets::Paragraph;
 
 use crate::chrome::{StatusTone, ViewChrome, render_help_overlay};
 use crate::graph::{self, Grid};
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
+use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::log_state::LogState;
 use crate::rendered_log::{ExpandedDetails, RenderedLog, rendered_text};
 use crate::selected_row::{interaction_areas, paint_cursor, paint_extent, paint_mark};
@@ -39,20 +39,11 @@ pub enum ActionResult {
     /// Refresh the log from the data source.
     Refresh,
 
-    /// Switch to the home view backed by bare `jj`.
-    SwitchHome,
-
-    /// Switch to the explicit `jj log` view.
-    SwitchLog,
-
     /// Open the selected change's diff.
     OpenDiff,
 
     /// Drill into the selected graph elision.
     DrillElision,
-
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the log view.
@@ -79,6 +70,12 @@ pub enum LogAction {
 
     /// Move one visible page toward newer changes.
     PageNext,
+
+    /// Move half a page toward newer changes.
+    HalfPagePrevious,
+
+    /// Move half a page toward older changes.
+    HalfPageNext,
 
     /// Move to the first visible change.
     First,
@@ -110,11 +107,8 @@ pub enum LogAction {
     /// Scroll horizontally toward the end in views that support wide content.
     HorizontalNext,
 
-    /// Fold all collapsible sections in views that support sections.
-    FoldAll,
-
-    /// Unfold all collapsible sections in views that support sections.
-    UnfoldAll,
+    /// Fold all sections, or unfold them when all are folded, in views that support sections.
+    ToggleFoldAll,
 
     /// Toggle inline details for the selected change.
     ToggleExpanded,
@@ -131,20 +125,8 @@ pub enum LogAction {
     /// Refresh the log.
     Refresh,
 
-    /// Switch to the home view backed by bare `jj`.
-    Home,
-
-    /// Switch to the explicit `jj log` view.
-    Log,
-
     /// Open the selected change's diff.
     OpenDiff,
-
-    /// Toggle mode-specific help.
-    ToggleHelp,
-
-    /// Quit the TUI.
-    Quit,
 }
 
 /// A change's part in a command, shown as a label on its row.
@@ -179,7 +161,8 @@ impl Part {
 pub struct LogView {
     state: LogState,
     status_message: Option<StatusMessage>,
-    help_visible: bool,
+    /// The text being looked for, or empty.
+    query: String,
     tentative: HashSet<crate::graph::Cell>,
 }
 
@@ -196,7 +179,7 @@ impl LogView {
         Self {
             state: LogState::new(snapshot),
             status_message: None,
-            help_visible: false,
+            query: String::new(),
             tentative: HashSet::new(),
         }
     }
@@ -336,6 +319,20 @@ impl LogView {
             .map(jk_core::LogEntry::description)
     }
 
+    /// Whether the bottom row says that something went wrong.
+    #[must_use]
+    pub fn shows_failure(&self) -> bool {
+        self.status_message
+            .as_ref()
+            .is_some_and(|status| status.tone == StatusTone::Failure)
+    }
+
+    /// Whether the selected change shows its details in the log.
+    #[must_use]
+    pub fn is_expanded(&self) -> bool {
+        self.state.selected_is_expanded()
+    }
+
     /// Returns whether the log has ordered revision marks.
     #[must_use]
     pub fn has_marks(&self) -> bool {
@@ -364,6 +361,58 @@ impl LogView {
     #[must_use]
     pub fn selected_elision_revset(&self) -> Option<String> {
         self.state.selected_elision_revset()
+    }
+
+    /// Looks for text in the log, and moves to the first match from the selected change on.
+    pub fn find(&mut self, query: &str) {
+        query.trim().clone_into(&mut self.query);
+        let matches = self.state.matches(&self.query);
+        let from = self.state.selected_rendered_line().unwrap_or(0);
+        let found = matches.iter().find(|(_, line)| *line >= from);
+        if let Some((entry, _)) = found.or_else(|| matches.first()) {
+            self.state.select_entry(*entry);
+        }
+    }
+
+    /// Moves to the next or previous change that has the text, and around at the ends.
+    pub fn find_again(&mut self, forward: bool) {
+        let matches = self.state.matches(&self.query);
+        let from = self.state.selected_rendered_line().unwrap_or(0);
+        let found = if forward {
+            let next = matches.iter().find(|(_, line)| *line > from);
+            next.or_else(|| matches.first())
+        } else {
+            let previous = matches.iter().rev().find(|(_, line)| *line < from);
+            previous.or_else(|| matches.last())
+        };
+        if let Some((entry, _)) = found {
+            self.state.select_entry(*entry);
+        }
+    }
+
+    /// Ends the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        !std::mem::take(&mut self.query).is_empty()
+    }
+
+    /// The search as the bottom row shows it.
+    fn search_status(&self) -> Option<String> {
+        if self.query.is_empty() {
+            return None;
+        }
+        let matches = self.state.matches(&self.query);
+        let selected = self.state.selected_rendered_line();
+        let at = matches.iter().position(|(_, line)| Some(*line) == selected);
+        let place = match (at, matches.len()) {
+            (_, 0) => return Some(format!("/{}  no matches  Esc clear", self.query)),
+            (Some(at), count) => format!("{} of {count}", at + 1),
+            (None, 1) => "1 match".to_owned(),
+            (None, count) => format!("{count} matches"),
+        };
+        Some(format!(
+            "/{}  {place}  n next  N previous  Esc clear",
+            self.query
+        ))
     }
 
     /// Applies a single input action.
@@ -397,6 +446,14 @@ impl LogView {
                 self.state.select_page_next();
                 ActionResult::Continue
             }
+            LogAction::HalfPagePrevious => {
+                self.state.select_half_page(false);
+                ActionResult::Continue
+            }
+            LogAction::HalfPageNext => {
+                self.state.select_half_page(true);
+                ActionResult::Continue
+            }
             LogAction::First => {
                 self.state.select_first();
                 ActionResult::Continue
@@ -413,8 +470,7 @@ impl LogView {
             | LogAction::UnfoldHunk
             | LogAction::HorizontalPrevious
             | LogAction::HorizontalNext
-            | LogAction::FoldAll
-            | LogAction::UnfoldAll => ActionResult::Continue,
+            | LogAction::ToggleFoldAll => ActionResult::Continue,
             LogAction::ToggleExpanded => {
                 if self.selected_elision_revset().is_some() {
                     return ActionResult::DrillElision;
@@ -435,8 +491,6 @@ impl LogView {
                 ActionResult::Continue
             }
             LogAction::Refresh => ActionResult::Refresh,
-            LogAction::Home => ActionResult::SwitchHome,
-            LogAction::Log => ActionResult::SwitchLog,
             LogAction::OpenDiff => {
                 if self.selected_change_id().is_some() {
                     ActionResult::OpenDiff
@@ -444,15 +498,6 @@ impl LogView {
                     ActionResult::Continue
                 }
             }
-            LogAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                ActionResult::Continue
-            }
-            LogAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                ActionResult::Continue
-            }
-            LogAction::Quit => ActionResult::Quit,
         }
     }
 
@@ -587,18 +632,16 @@ impl LogView {
         let height = usize::from(content.height);
         self.state.keep_selected_in_view(height);
 
-        let status = status.map_or_else(
-            || {
-                composed_status(
-                    self.status_message
-                        .as_ref()
-                        .map(|message| message.text.as_str()),
-                    BindingContext::Log,
-                    areas.status_width(),
-                )
-            },
-            ToOwned::to_owned,
-        );
+        let search = self.search_status();
+        let status = status.map(ToOwned::to_owned).or(search).unwrap_or_else(|| {
+            composed_status(
+                self.status_message
+                    .as_ref()
+                    .map(|message| message.text.as_str()),
+                BindingContext::Log,
+                areas.status_width(),
+            )
+        });
         let status = marked_status(&self.state, &status, areas.status_width());
         let status_tone = self
             .status_message
@@ -629,9 +672,14 @@ impl LogView {
             surface::moving(),
         );
 
+        let current = self
+            .state
+            .selected_rendered_line()
+            .and_then(|line| line.checked_sub(self.state.scroll_offset()));
+        surface::mark_matches_in_any_case(frame, content, &self.query, current);
+
         paint_mark_overlays(frame, gutter, content_width, &self.state, &rendered_log);
         if let Some(line) = self.state.selected_rendered_line() {
-            let focused = focused && !self.help_visible;
             let end = self.state.selected_entry_end_line().unwrap_or(line);
             let end = rendered_log.line_after_insertions(end.saturating_add(1), content_width);
             for continuation in line.saturating_add(1)..end {
@@ -644,15 +692,6 @@ impl LogView {
                 );
             }
             paint_cursor(frame, gutter, line, self.state.scroll_offset(), focused);
-        }
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::Log),
-                &help_lines(BindingContext::Log),
-            );
         }
     }
 }
@@ -743,14 +782,45 @@ mod tests {
     use super::*;
 
     #[test]
-    fn refresh_and_quit_actions_request_outer_loop_effects() {
+    fn refresh_and_diff_actions_request_outer_loop_effects() {
         let mut view = LogView::new(snapshot(["aaa"]));
 
         assert_eq!(view.apply(LogAction::Refresh), ActionResult::Refresh);
-        assert_eq!(view.apply(LogAction::Home), ActionResult::SwitchHome);
-        assert_eq!(view.apply(LogAction::Log), ActionResult::SwitchLog);
         assert_eq!(view.apply(LogAction::OpenDiff), ActionResult::OpenDiff);
-        assert_eq!(view.apply(LogAction::Quit), ActionResult::Quit);
+    }
+
+    #[test]
+    fn find_moves_between_matching_changes_and_around() {
+        let mut view = LogView::new(LogSnapshot::new(
+            "@  aaa first\n│  Fix the lamp\n○  bbb second\n│  Add a door\n○  ccc third\n│  fix the door\n",
+            vec![
+                LogEntry::new("aaa", "111", "Fix the lamp").with_rendered_line(0),
+                LogEntry::new("bbb", "222", "Add a door").with_rendered_line(2),
+                LogEntry::new("ccc", "333", "fix the door").with_rendered_line(4),
+            ],
+        ));
+
+        view.find("FIX");
+        assert_eq!(view.selected_change_id(), Some("aaa"));
+        assert_eq!(
+            view.search_status().as_deref(),
+            Some("/FIX  1 of 2  n next  N previous  Esc clear")
+        );
+        view.find_again(true);
+        assert_eq!(view.selected_change_id(), Some("ccc"));
+        view.find_again(true);
+        assert_eq!(view.selected_change_id(), Some("aaa"));
+        view.find_again(false);
+        assert_eq!(view.selected_change_id(), Some("ccc"));
+
+        view.find("window");
+        assert_eq!(view.selected_change_id(), Some("ccc"));
+        assert!(
+            view.search_status()
+                .is_some_and(|text| text.contains("no matches"))
+        );
+        assert!(view.clear_search());
+        assert!(!view.clear_search());
     }
 
     #[test]
@@ -806,39 +876,6 @@ mod tests {
     }
 
     #[test]
-    fn loading_is_visible_and_refresh_keeps_the_open_help_overlay() {
-        let mut view = LogView::new(snapshot(["aaa"]));
-        let _ = view.apply(LogAction::ToggleHelp);
-        view.show_loading();
-        let backend = TestBackend::new(72, 56);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-        assert!(buffer_line(terminal.backend().buffer(), 55).contains("Refreshing…"));
-        assert!(buffer_to_string(terminal.backend().buffer()).contains("Log keys"));
-        for point in [(0, 55), (71, 55)] {
-            assert_eq!(terminal.backend().buffer()[point].fg, Color::Reset);
-            assert!(
-                terminal.backend().buffer()[point]
-                    .modifier
-                    .contains(ratatui::prelude::Modifier::BOLD)
-            );
-            assert_eq!(terminal.backend().buffer()[point].bg, Color::Reset);
-        }
-
-        view.refresh(snapshot(["bbb"]));
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("bbb summary"));
-        assert!(rendered.contains("Log keys"));
-    }
-
-    #[test]
     fn status_messages_share_space_with_default_hotbar_until_refresh() {
         let mut view = LogView::new(snapshot(["aaa"]));
         view.show_status("✓ Created new change");
@@ -882,43 +919,6 @@ mod tests {
             assert_eq!(buffer[point].fg, Color::Reset);
             assert_eq!(buffer[point].bg, Color::Reset);
         }
-    }
-
-    #[test]
-    fn help_action_shows_log_specific_keys() {
-        let mut view = LogView::new(snapshot(["aaa"]));
-        let _ = view.apply(LogAction::ToggleHelp);
-        let backend = TestBackend::new(72, 56);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("Log keys"));
-        assert!(rendered.contains("Contextual help for the current screen."));
-        assert!(rendered.contains("Open and inspect:"));
-        assert!(rendered.contains("open the change at its files"));
-        assert!(rendered.contains("Change actions:"));
-        assert!(rendered.contains("describe selected revision"));
-        assert!(rendered.contains("preview jj abandon"));
-        assert!(rendered.contains("expand change / drill into ~"));
-        assert!(rendered.contains("History and recovery:"));
-        assert!(rendered.contains("run jj undo"));
-        assert!(rendered.contains("Session:"));
-        assert!(rendered.contains("close help"));
-    }
-
-    #[test]
-    fn quit_closes_log_help_before_quitting() {
-        let mut view = LogView::new(snapshot(["aaa"]));
-        let _ = view.apply(LogAction::ToggleHelp);
-
-        assert_eq!(view.apply(LogAction::Quit), ActionResult::Continue);
-        assert_eq!(view.apply(LogAction::Quit), ActionResult::Quit);
     }
 
     #[test]

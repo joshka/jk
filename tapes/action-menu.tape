@@ -35,7 +35,7 @@ Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 800ms
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-open.png
 State target/dogfood-artifacts/betamax/action-menu-open.json
@@ -53,7 +53,7 @@ Sleep 300ms
 Type "j"
 Sleep 300ms
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Type "a"
 Wait+Screen "Abandon this change?"
 Sleep 1000ms
@@ -70,8 +70,8 @@ Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 500ms
 Type "a"
-Wait+Screen "Actions"
-Type "m"
+Wait+Screen "Act"
+Type "d"
 Wait+Screen "Describe revision"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-describe.png
@@ -85,15 +85,21 @@ State target/dogfood-artifacts/betamax/action-menu-describe-success.json
 
 Caption "Undo and Redo run immediately from the recovery section and confirm completion in a toast."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Type "u"
+Wait+Screen "jj undo"
+Sleep 1s
+Enter
 Wait+Screen "Undid operation"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-undo-success.png
 State target/dogfood-artifacts/betamax/action-menu-undo-success.json
 Type "a"
-Wait+Screen "Actions"
-Type "U"
+Wait+Screen "Act"
+Type "o"
+Wait+Screen "jj redo"
+Sleep 1s
+Enter
 Wait+Screen "Redid operation"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/action-menu-redo-success.png

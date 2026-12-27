@@ -11,9 +11,9 @@ use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Modifier, Span, Style, Text};
 use ratatui::widgets::Paragraph;
 
-use crate::chrome::{ViewChrome, render_help_overlay};
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
-use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::chrome::ViewChrome;
+use crate::keymap::{BindingContext, adaptive_hotbar};
+use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor};
 
 const DEFAULT_TITLE: &str = "jj workspace list";
 
@@ -143,12 +143,6 @@ pub enum WorkspacesActionResult {
     OpenDiff,
     /// Update stale metadata for the selected workspace.
     UpdateStale,
-    /// Return to the previous view.
-    ReturnBack,
-    /// Open the view-options surface.
-    ViewOptions,
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the workspace view.
@@ -163,6 +157,14 @@ pub enum WorkspacesAction {
     ScrollPreviousLine,
     /// Scroll one rendered line later.
     ScrollNextLine,
+    /// Move a page up.
+    PagePrevious,
+    /// Move a page down.
+    PageNext,
+    /// Move half a page up.
+    HalfPagePrevious,
+    /// Move half a page down.
+    HalfPageNext,
     /// Move to the first workspace.
     First,
     /// Move to the last workspace.
@@ -177,14 +179,6 @@ pub enum WorkspacesAction {
     OpenDiff,
     /// Update stale metadata for the selected workspace.
     UpdateStale,
-    /// Toggle mode-specific help.
-    ToggleHelp,
-    /// Return to the previous view.
-    ReturnBack,
-    /// Open the view-options surface.
-    ViewOptions,
-    /// Quit the TUI.
-    Quit,
 }
 
 /// Interactive workspace list view.
@@ -193,8 +187,8 @@ pub struct WorkspacesView {
     snapshot: WorkspaceViewSnapshot,
     selected: Option<usize>,
     scroll_offset: usize,
+    page: Page,
     status_message: Option<String>,
-    help_visible: bool,
 }
 
 impl WorkspacesView {
@@ -206,8 +200,8 @@ impl WorkspacesView {
             snapshot,
             selected,
             scroll_offset: 0,
+            page: Page::default(),
             status_message: None,
-            help_visible: false,
         }
     }
 
@@ -308,6 +302,10 @@ impl WorkspacesView {
                 );
                 WorkspacesActionResult::Continue
             }
+            WorkspacesAction::PagePrevious => self.move_page(PageMove::Previous),
+            WorkspacesAction::PageNext => self.move_page(PageMove::Next),
+            WorkspacesAction::HalfPagePrevious => self.move_page(PageMove::HalfPrevious),
+            WorkspacesAction::HalfPageNext => self.move_page(PageMove::HalfNext),
             WorkspacesAction::First => {
                 if !self.snapshot.rows.is_empty() {
                     self.selected = Some(0);
@@ -335,17 +333,6 @@ impl WorkspacesView {
             | WorkspacesAction::OpenStatus
             | WorkspacesAction::OpenDiff
             | WorkspacesAction::UpdateStale => WorkspacesActionResult::Continue,
-            WorkspacesAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                WorkspacesActionResult::Continue
-            }
-            WorkspacesAction::ReturnBack => WorkspacesActionResult::ReturnBack,
-            WorkspacesAction::ViewOptions => WorkspacesActionResult::ViewOptions,
-            WorkspacesAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                WorkspacesActionResult::Continue
-            }
-            WorkspacesAction::Quit => WorkspacesActionResult::Quit,
         }
     }
 
@@ -376,7 +363,13 @@ impl WorkspacesView {
         self.selected = Some(selected.saturating_add(1).min(last));
     }
 
+    fn move_page(&mut self, to: PageMove) -> WorkspacesActionResult {
+        self.selected = self.page.step(self.selected, self.snapshot.rows.len(), to);
+        WorkspacesActionResult::Continue
+    }
+
     fn keep_selected_in_view(&mut self, height: usize) {
+        self.page.set_rows(height);
         self.scroll_offset = clamp_scroll(self.scroll_offset, self.snapshot.rows.len());
         let Some(selected) = self.selected else {
             return;
@@ -407,22 +400,7 @@ impl WorkspacesView {
         frame.render_widget(paragraph, content);
 
         if let Some(selected) = self.selected {
-            paint_cursor(
-                frame,
-                gutter,
-                selected,
-                self.scroll_offset,
-                !self.help_visible,
-            );
-        }
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::Workspaces),
-                &help_lines(BindingContext::Workspaces),
-            );
+            paint_cursor(frame, gutter, selected, self.scroll_offset, true);
         }
     }
 
@@ -687,33 +665,6 @@ mod tests {
             view.apply(WorkspacesAction::UpdateStale),
             WorkspacesActionResult::UpdateStale
         );
-        assert_eq!(
-            view.apply(WorkspacesAction::ViewOptions),
-            WorkspacesActionResult::ViewOptions
-        );
-        assert_eq!(
-            view.apply(WorkspacesAction::ReturnBack),
-            WorkspacesActionResult::ReturnBack
-        );
-        assert_eq!(
-            view.apply(WorkspacesAction::Quit),
-            WorkspacesActionResult::Quit
-        );
-    }
-
-    #[test]
-    fn quit_closes_workspace_help_before_quitting() {
-        let mut view = WorkspacesView::new(snapshot([row("default", true)]));
-        let _ = view.apply(WorkspacesAction::ToggleHelp);
-
-        assert_eq!(
-            view.apply(WorkspacesAction::Quit),
-            WorkspacesActionResult::Continue
-        );
-        assert_eq!(
-            view.apply(WorkspacesAction::Quit),
-            WorkspacesActionResult::Quit
-        );
     }
 
     #[test]
@@ -739,27 +690,6 @@ mod tests {
         assert!(rendered.contains("change abc123"));
         assert!(rendered.contains("commit def456"));
         assert!(rendered.contains("r refresh"));
-    }
-
-    #[test]
-    fn help_overlay_uses_workspace_bindings() {
-        let mut view = WorkspacesView::new(snapshot([row("default", true)]));
-        let _ = view.apply(WorkspacesAction::ToggleHelp);
-        let backend = TestBackend::new(72, 32);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("Workspaces keys"));
-        assert!(rendered.contains("Open and inspect:"));
-        assert!(rendered.contains("open selected workspace status"));
-        assert!(rendered.contains("Session:"));
-        assert!(rendered.contains("update selected stale workspace"));
     }
 
     fn snapshot<const N: usize>(rows: [WorkspaceViewRow; N]) -> WorkspaceViewSnapshot {

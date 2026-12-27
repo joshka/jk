@@ -171,6 +171,19 @@ impl DiffState {
         self.select_file_for_scroll_offset();
     }
 
+    /// Scrolls half a viewport.
+    pub fn scroll_half_page(&mut self, forward: bool) {
+        let half = (self.viewport_height / 2).max(1);
+        self.scroll_offset = if forward {
+            self.scroll_offset.saturating_add(half)
+        } else {
+            self.scroll_offset.saturating_sub(half)
+        };
+        self.clamp_scroll_offset();
+        self.selected_hunk = None;
+        self.select_file_for_scroll_offset();
+    }
+
     /// Moves to the first visible diff line.
     pub fn select_first(&mut self) {
         self.scroll_offset = 0;
@@ -304,6 +317,19 @@ impl DiffState {
         self.collapsed_paths.clear();
         self.clamp_scroll_offset();
         self.keep_selected_visible();
+    }
+
+    /// Folds every file section, or unfolds them all when they are folded.
+    pub fn toggle_fold_all(&mut self) {
+        if self
+            .sections
+            .iter()
+            .all(|section| self.collapsed_paths.contains(&section.path))
+        {
+            self.unfold_all_files();
+        } else {
+            self.fold_all_files();
+        }
     }
 
     /// Updates viewport height without changing the user's current reading position.
@@ -453,6 +479,11 @@ impl DiffState {
             selected,
         });
         self.scroll_to_selected_match();
+    }
+
+    /// Ends the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        self.search.take().is_some()
     }
 
     /// Moves to the next search match, wrapping at the end of the diff.

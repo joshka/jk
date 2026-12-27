@@ -36,9 +36,7 @@ Show
 Sleep 5s
 Screenshot target/dogfood-artifacts/betamax/abandon-confirmation-short-v2-20260919.png
 State target/dogfood-artifacts/betamax/abandon-confirmation-short-v2-20260919.json
-Left
-Sleep 1s
-Enter
+Type "d"
 Wait+Screen "Changes to abandon"
 Sleep 4s
 Down
@@ -49,13 +47,7 @@ State target/dogfood-artifacts/betamax/abandon-confirmation-diff-v2-20260919.jso
 Escape
 Wait+Screen "Abandon this change?"
 Sleep 2s
-Tab
-Sleep 1s
-Right
-Sleep 2s
-Screenshot target/dogfood-artifacts/betamax/abandon-confirmation-focused-v2-20260919.png
-State target/dogfood-artifacts/betamax/abandon-confirmation-focused-v2-20260919.json
-Space
+Enter
 Wait+Screen "Abandoned revision"
 Sleep 3s
 Hide

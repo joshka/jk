@@ -57,13 +57,8 @@ if stage == "scope":
         snapshot(repo)["description"],
         "Scope audit changed startup workspace",
     )
-    before = output / "audit-scope-context-bookmarks.json"
-    after = output / "audit-scope-context-hidden-help.json"
-    check(
-        "action mode leaves bookmark viewport text unchanged",
-        json.loads(after.read_text())["viewport_text"],
-        json.loads(before.read_text())["viewport_text"],
-    )
+    menu = json.loads((output / "audit-scope-context-hidden-help.json").read_text())
+    check("bookmark action menu is visible", "dry run" in menu["viewport_text"], True)
 elif stage == "recovered":
     check("Undo restores startup working-copy identity and description", snapshot(repo), baseline["default"])
 else:

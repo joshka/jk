@@ -26,9 +26,9 @@ Show
 Sleep 3s
 Caption "The cursor names the change to describe. Escape discards an unsaved message."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
-Type "m"
+Type "d"
 Wait+Screen "Describe revision"
 Sleep 3s
 Ctrl+u
@@ -53,9 +53,9 @@ Show
 Sleep 2s
 Caption "Enter saves. Ctrl-j inserts a newline inside the description."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
-Type "m"
+Type "d"
 Wait+Screen "Describe revision"
 Sleep 2s
 Ctrl+u
@@ -71,7 +71,7 @@ Wait+Screen "Described revision"
 Sleep 3s
 Caption "New immediately creates and selects an empty child of the cursor change."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "n"
 Wait+Screen "Created new change"
@@ -94,22 +94,28 @@ Caption "Move to the earlier change, then Edit makes it the working copy."
 Type "j"
 Sleep 2s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "e"
 Wait+Screen "Edited revision"
 Sleep 3s
 Caption "Undo restores the empty child. Redo returns to the earlier change."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 3s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
-Type "U"
+Type "o"
+Wait+Screen "jj redo"
+Sleep 2s
+Enter
 Wait+Screen "Redid operation"
 Sleep 3s
 Screenshot target/manual/change-lifecycle-recovered.png

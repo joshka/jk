@@ -64,7 +64,7 @@ impl RenderedState {
 
         if let Some(error) = status_message {
             return format!(
-                "Unable to load inspection for {}.\n\n{error}\n\nPress r to retry or H/L to return to the log.\n",
+                "Unable to load inspection for {}.\n\n{error}\n\nPress r to retry.\n",
                 self.target
             );
         }
@@ -97,6 +97,17 @@ impl RenderedState {
         self.clamp_scroll_offset();
     }
 
+    /// Scrolls half a viewport.
+    pub fn scroll_half_page(&mut self, forward: bool) {
+        let half = (self.viewport_height / 2).max(1);
+        self.scroll_offset = if forward {
+            self.scroll_offset.saturating_add(half)
+        } else {
+            self.scroll_offset.saturating_sub(half)
+        };
+        self.clamp_scroll_offset();
+    }
+
     /// Moves to the first rendered line.
     pub const fn select_first(&mut self) {
         self.scroll_offset = 0;
@@ -124,6 +135,11 @@ impl RenderedState {
             selected,
         });
         self.scroll_to_selected_match();
+    }
+
+    /// Ends the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        self.search.take().is_some()
     }
 
     /// Selects the next search match.

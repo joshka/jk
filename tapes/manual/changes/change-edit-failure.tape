@@ -28,7 +28,7 @@ Caption "The root revision cannot become a working copy. A failed edit leaves th
 End
 Sleep 2s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "e"
 Wait+Screen "jj edit failed:"
@@ -36,7 +36,7 @@ Sleep 3s
 Screenshot target/manual/change-edit-failure-error.png
 State target/manual/change-edit-failure-error.json
 Caption "Command History retains the failed command and the complete jj diagnostic."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 2s
 Home

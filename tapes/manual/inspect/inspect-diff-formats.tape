@@ -31,8 +31,8 @@ Sleep 2500ms
 Screenshot target/manual/inspect-diff-formats-summary.png
 State target/manual/inspect-diff-formats-summary.json
 
-Caption "V changes the format of this same comparison."
-Type "V"
+Caption "v changes the format of this same comparison."
+Type "v"
 Wait+Screen "summary"
 Sleep 2s
 Type "j"
@@ -44,7 +44,7 @@ Sleep 2500ms
 Screenshot target/manual/inspect-diff-formats-stat.png
 State target/manual/inspect-diff-formats-stat.json
 
-Type "V"
+Type "v"
 Type "j"
 Enter
 
@@ -54,7 +54,7 @@ Sleep 2500ms
 Screenshot target/manual/inspect-diff-formats-types.png
 State target/manual/inspect-diff-formats-types.json
 
-Type "V"
+Type "v"
 Type "j"
 Enter
 
@@ -65,7 +65,7 @@ Screenshot target/manual/inspect-diff-formats-names.png
 State target/manual/inspect-diff-formats-names.json
 
 Caption "Escape from the format selector preserves the current name-only view."
-Type "V"
+Type "v"
 Wait+Screen "color words"
 Type "j"
 Sleep 2s

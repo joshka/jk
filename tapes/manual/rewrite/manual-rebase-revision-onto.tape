@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Move revision scope onto the destination; review the affected descendants."
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "ro"
 Type "/Rebase destination"
@@ -32,6 +32,8 @@ Sleep 1s
 Screenshot target/manual/manual-rebase-revision-onto-selector.png
 State target/manual/manual-rebase-revision-onto-selector.json
 Sleep 2s
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Caption "Read the exact source, destination, scope, and command before changing history."
@@ -54,9 +56,11 @@ Enter
 Wait+Screen "Rebase source"
 Show
 Sleep 2s
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Sleep 2s
@@ -67,7 +71,7 @@ Sleep 1s
 Screenshot target/manual/manual-rebase-revision-onto-success.png
 State target/manual/manual-rebase-revision-onto-success.json
 Sleep 2s
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-rebase-revision-onto-history.png
@@ -75,7 +79,7 @@ State target/manual/manual-rebase-revision-onto-history.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-rebase-revision-onto"
 Enter
@@ -87,6 +91,9 @@ Show
 Sleep 2s
 Caption "Undo restores the previous graph when this rebase was the last operation."
 Type "au"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 3s
 Hide

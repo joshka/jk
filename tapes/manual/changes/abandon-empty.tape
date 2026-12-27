@@ -24,13 +24,17 @@ Enter
 Wait+Screen "Empty checkpoint"
 Show
 Sleep 3s
-Caption "An empty change has no file changes. Abandon runs immediately."
+Caption "This change has no files, but it has a description, so Abandon asks first."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 3s
 Screenshot target/manual/abandon-empty-action.png
 State target/manual/abandon-empty-action.json
 Type "a"
+Wait+Screen "Abandon this change?"
+Caption "Enter confirms. Without a description there would be nothing to lose, and no question."
+Sleep 3s
+Enter
 Wait+Screen "Abandoned revision"
 Sleep 3s
 Caption "jj creates a replacement working copy. The parent and its files remain."
@@ -51,9 +55,12 @@ Show
 Sleep 2s
 Caption "Undo restores the original empty change and its description."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Wait+Screen "Empty checkpoint"
 Sleep 3s

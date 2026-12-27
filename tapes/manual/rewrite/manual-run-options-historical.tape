@@ -24,22 +24,24 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Run a rebase from a recorded operation while preserving later repository work."
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter
-Wait+Screen "Source role:"
-Type "o"
-Wait+Screen "Run options"
-Type "j"
+Sleep 1s
 Enter
+Wait+Screen "Source role:"
+Type "f"
+Wait+Screen "Flags"
+Type "j"
+Space
 Type "{{INITIAL_OPERATION}}"
 Enter
 Sleep 1s
 Screenshot target/manual/manual-run-options-historical-operation.png
 State target/manual/manual-run-options-historical-operation.json
 Sleep 2s
-Type "a"
+Enter
 Wait+Screen "--at-operation"
 Wait+Screen "Ignores the current working-copy snapshot."
 Caption "Historical mode skips working-copy snapshot and update; normal operation integration remains enabled."
@@ -53,7 +55,7 @@ Sleep 1s
 Screenshot target/manual/manual-run-options-historical-completed.png
 State target/manual/manual-run-options-historical-completed.json
 Sleep 2s
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Caption "The rebase comes first: it is the last command you ran."
 Enter
@@ -66,7 +68,7 @@ State target/manual/manual-run-options-historical-operation-result.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-run-options-historical"
 Enter

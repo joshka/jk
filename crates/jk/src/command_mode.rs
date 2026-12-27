@@ -151,7 +151,7 @@ pub fn validate_command_mode_args(argv: &[String]) -> std::result::Result<(), St
                 .to_owned(),
         ),
         ("git", "fetch") => {
-            Err("use the bookmark view's F action to confirm jj git fetch".to_owned())
+            Err("use the bookmark view's fetch action (g b, then a f) to confirm jj git fetch".to_owned())
         }
         ("git", "push") => Err(
             "git push is unavailable in command mode, including --dry-run; use the bookmark view's P action"
@@ -431,7 +431,7 @@ mod tests {
             let argv = argv.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
             let error = validate_command_mode_args(&argv).expect_err("remote operation must route");
             assert!(
-                error.contains("bookmark view's F action")
+                error.contains("bookmark view's fetch action")
                     || error.contains("bookmark view's P action")
             );
         }
