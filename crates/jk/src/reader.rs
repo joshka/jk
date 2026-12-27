@@ -185,6 +185,7 @@ impl Reader {
         .inner(Margin::new(3, 1));
         let text = jk_tui::rendered_text(&self.body);
         frame.render_widget(Paragraph::new(text).scroll((self.scroll, 0)), body);
+        jk_tui::graph::join(frame, body, &self.body, usize::from(self.scroll));
         surface::band_file_headings(frame, body);
     }
 }

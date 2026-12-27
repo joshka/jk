@@ -22,16 +22,18 @@ Enter
 Wait+Screen "Rebase source"
 Show
 Sleep 2s
-Caption "Two marks are ambiguous for rebase. Keep one source marked before choosing a destination."
+Caption "Rebase moves both marked changes together, but some commands refuse marks."
 Type " "
 Type "j"
 Type " "
 Type "R"
-Wait+Screen "Rebase source is ambiguous"
+Wait+Screen "Choose rebase destination"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-rebase.png
 State target/manual/manual-invalid-operands-rebase.json
 Sleep 2s
+Escape
+Wait+Screen "enter show"
 Caption "Restore operates on one cursor revision and refuses active marks."
 Type "ar"
 Wait+Screen "Restore"

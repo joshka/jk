@@ -3,15 +3,21 @@
 //! This module freezes revision identity before opening its selector. The selector only creates a
 //! confirmation preview; command execution remains owned by the shared mutation boundary.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use jk_cli::{JjRebase, RebaseDestinationRole, RebaseQuery, RebaseSourceRole};
-use jk_tui::log_view::{LogView, RevisionChoice};
-use jk_tui::styles::{dialog, dialog_accent, dialog_error, dialog_supporting};
+use jk_tui::log_view::{LogView, Part};
+use jk_tui::styles::{dialog, dialog_accent, dialog_error, dialog_supporting, dialog_warning};
+use jk_tui::surface::Hue;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph};
 
+use crate::choosing::{
+    Picker, change_of, choices_line, command_line, label, lead_span, named_line, nothing_matches,
+    render_panel,
+};
+use crate::forecast::{Forecast, Forecaster, Question, result_lines};
 use crate::mutation_preview::PendingCommandPreview;
 use crate::state::{AppState, AppView, InputMode, InputModeResult};
 
@@ -20,12 +26,12 @@ use crate::state::{AppState, AppView, InputMode, InputModeResult};
 pub struct PendingRebase {
     command_source: JjRebase,
     sources: Vec<String>,
+    source_changes: Vec<String>,
     source_role: RebaseSourceRole,
     destination_role: RebaseDestinationRole,
-    choices: Vec<RevisionChoice>,
-    query: String,
-    searching: bool,
-    selected: usize,
+    picker: Picker,
+    /// Destinations kept with `space`, besides the current one.
+    kept: Vec<String>,
     error: Option<String>,
 }
 
@@ -40,35 +46,25 @@ impl PendingRebase {
             },
         )?;
 
-        let selected_commit_id = log.selected_commit_id();
-        let choices = log
-            .revision_choices()
-            .into_iter()
-            .filter(|choice| !sources.contains(&choice.revision))
-            .collect::<Vec<_>>();
-        if choices.is_empty() {
+        let picker = Picker::new(log, &sources, log.selected_commit_id());
+        if picker.choices.is_empty() {
             return Err("No distinct visible destination is available.".to_owned());
         }
 
-        let selected = selected_commit_id
-            .and_then(|commit_id| {
-                choices
-                    .iter()
-                    .position(|choice| choice.revision == commit_id)
-            })
-            .unwrap_or(0);
-
+        let source_changes = sources
+            .iter()
+            .filter_map(|commit| change_of(log, commit))
+            .collect();
         Ok(Self {
             command_source,
+            source_changes,
             sources,
             // Revision-only is the smallest, least surprising default. Branch and source modes
             // deliberately require an explicit role choice because they can move descendants.
             source_role: RebaseSourceRole::Revision,
             destination_role: RebaseDestinationRole::Onto,
-            choices,
-            query: String::new(),
-            searching: false,
-            selected,
+            picker,
+            kept: Vec::new(),
             error: None,
         })
     }
@@ -77,7 +73,7 @@ impl PendingRebase {
     pub fn render(&self, frame: &mut Frame<'_>) {
         let area = frame.area();
         let width = area.width.saturating_sub(4).min(86);
-        let desired_height = (self.filtered_choices().len().min(14) as u16 + 8).clamp(10, 22);
+        let desired_height = (self.picker.filtered().len().min(14) as u16 + 8).clamp(10, 22);
         let height = area.height.saturating_sub(2).min(desired_height);
         if width < 36 || height < 10 {
             frame.render_widget(Clear, area);
@@ -106,12 +102,12 @@ impl PendingRebase {
                 Line::from(format!("Source: {}", short_ids(&self.sources))),
                 Line::from(format!("Scope: {} [r/b/s]", self.source_role.label())),
                 Line::from(format!("Place: {} [o/A/B]", self.destination_role.label())),
-                Line::from(format!("/ Search: {}", self.query)),
+                Line::from(format!("/ Search: {}", self.picker.query)),
             ]
         } else {
             self.control_lines()
         };
-        if self.searching
+        if self.picker.searching
             && let Some(search) = controls.last_mut()
         {
             search.style = dialog_accent();
@@ -169,6 +165,134 @@ impl PendingRebase {
         );
     }
 
+    /// Asks for the destination in the graph: moving the cursor moves it, and the command follows.
+    ///
+    /// Once jj has worked out the result, the graph is the one the command would leave.
+    pub fn render_in_graph(&self, frame: &mut Frame<'_>, log: &LogView, forecaster: &Forecaster) {
+        let destination = self.selected_destination();
+        let place = match self.destination_role {
+            RebaseDestinationRole::Onto => "onto this",
+            RebaseDestinationRole::InsertAfter => "after this",
+            RebaseDestinationRole::InsertBefore => "before this",
+        };
+        let target = destination
+            .as_deref()
+            .and_then(|commit| change_of(log, commit));
+        let candidate = target.as_deref().map(|change| (change, place));
+        let latest = forecaster.latest(self.question().as_ref());
+        let mut parts = self
+            .kept
+            .iter()
+            .filter(|commit| destination.as_ref() != Some(commit))
+            .filter_map(|commit| change_of(log, commit))
+            .map(|change| Part::new(change, place, Hue::Blue))
+            .collect::<Vec<_>>();
+        if let Some((Ok(forecast), current)) = latest {
+            // While the next forecast is on its way, the moved change is still in its last place.
+            parts.extend(
+                forecast
+                    .parts
+                    .iter()
+                    .filter(|part| current || part.hue == Hue::Magenta)
+                    .map(|part| {
+                        let mut part = part.clone();
+                        if !current {
+                            part.text = "moves".to_owned();
+                        }
+                        part
+                    }),
+            );
+            forecast.log.render_choosing(frame, &parts, candidate);
+        } else {
+            let sources = self.source_changes.iter();
+            parts.extend(sources.map(|change| Part::new(change, "moves", Hue::Magenta)));
+            log.render_choosing(frame, &parts, candidate);
+        }
+
+        let mut lines = self
+            .sources
+            .iter()
+            .map(|source| named_line(log, "Move", source))
+            .collect::<Vec<_>>();
+        let lead = self.destination_role.label();
+        let lead = lead.split(' ').next_back().unwrap_or("");
+        let destinations = self.destinations();
+        if destinations.is_empty() {
+            lines.push(nothing_matches());
+        }
+        for (index, commit) in destinations.iter().enumerate() {
+            lines.push(named_line(
+                log,
+                if index == 0 { lead } else { "and" },
+                commit,
+            ));
+        }
+        lines.push(Line::default());
+        lines.push(choices_line(
+            "What",
+            &[
+                ("r", "this change"),
+                ("b", "its branch"),
+                ("s", "with descendants"),
+            ],
+            match self.source_role {
+                RebaseSourceRole::Revision => 0,
+                RebaseSourceRole::Branch => 1,
+                RebaseSourceRole::Source => 2,
+            },
+        ));
+        lines.push(choices_line(
+            "Where",
+            &[("o", "onto"), ("A", "after"), ("B", "before")],
+            match self.destination_role {
+                RebaseDestinationRole::Onto => 0,
+                RebaseDestinationRole::InsertAfter => 1,
+                RebaseDestinationRole::InsertBefore => 2,
+            },
+        ));
+        lines.push(Line::default());
+        if !destinations.is_empty() {
+            let mut command = String::from("jj rebase");
+            for source in &self.sources {
+                command.push_str(&format!(
+                    " {} {}",
+                    self.source_role.flag(),
+                    label(log, source).0
+                ));
+            }
+            for destination in &destinations {
+                command.push_str(&format!(
+                    " {} {}",
+                    self.destination_role.flag(),
+                    label(log, destination).0
+                ));
+            }
+            lines.push(command_line(command));
+        }
+        if let Some((Ok(forecast), true)) = latest {
+            lines.push(forecast_line(forecast));
+        } else {
+            lines.extend(result_lines(latest));
+        }
+        lines.extend(self.picker.search_line());
+        if let Some(error) = &self.error {
+            lines.push(Line::from(Span::styled(error.clone(), dialog_error())));
+        }
+        render_panel(
+            frame,
+            "Rebase",
+            lines,
+            &[
+                ("j/k", "destination"),
+                ("space", "add another"),
+                ("/", "find"),
+                ("O", "options"),
+                ("enter", "rebase"),
+                ("esc", "cancel"),
+            ],
+        );
+    }
+
     fn control_lines(&self) -> Vec<Line<'static>> {
         vec![
             Line::from(format!("Source: {}", short_ids(&self.sources))),
@@ -184,14 +308,14 @@ impl PendingRebase {
             )),
             Line::from(format!(
                 "Search: {}{}",
-                if self.searching { "/" } else { "" },
-                self.query
+                if self.picker.searching { "/" } else { "" },
+                self.picker.query
             )),
         ]
     }
 
     fn candidate_lines(&self, visible_rows: usize) -> Vec<Line<'static>> {
-        let filtered = self.filtered_choices();
+        let filtered = self.picker.filtered();
         if filtered.is_empty() {
             return vec![Line::from("  No visible destinations match.")];
         }
@@ -199,7 +323,7 @@ impl PendingRebase {
             return Vec::new();
         }
 
-        let selected = self.selected.min(filtered.len().saturating_sub(1));
+        let selected = self.picker.selected.min(filtered.len().saturating_sub(1));
         let start = selected
             .saturating_sub(visible_rows / 2)
             .min(filtered.len().saturating_sub(visible_rows));
@@ -209,7 +333,7 @@ impl PendingRebase {
             .skip(start)
             .take(visible_rows)
             .map(|(index, choice)| {
-                let focused = index == selected && !self.searching;
+                let focused = index == selected && !self.picker.searching;
                 let marker = if index == selected { "› " } else { "  " };
                 let marker_style = if focused {
                     dialog_accent()
@@ -236,8 +360,26 @@ impl PendingRebase {
         lines
     }
 
+    /// The command as it stands, to ask jj what it would do.
+    pub fn question(&self) -> Option<Question> {
+        let mut destinations = self.destinations().into_iter();
+        let query = RebaseQuery::new(
+            self.source_role,
+            self.sources.clone(),
+            self.destination_role,
+            destinations.next()?,
+        )
+        .ok()?
+        .with_more_destinations(destinations.collect());
+        Some(Question {
+            spec: self.command_source.spec_for(&query),
+            sources: self.source_changes.clone(),
+        })
+    }
+
     fn preview(&mut self) -> Option<PendingCommandPreview> {
-        let Some(destination) = self.selected_destination() else {
+        let mut destinations = self.destinations().into_iter();
+        let Some(destination) = destinations.next() else {
             self.error = Some("Choose a destination before previewing.".to_owned());
             return None;
         };
@@ -247,7 +389,7 @@ impl PendingRebase {
             self.destination_role,
             destination.clone(),
         ) {
-            Ok(query) => query,
+            Ok(query) => query.with_more_destinations(destinations.collect()),
             Err(error) => {
                 self.error = Some(error.to_string());
                 return None;
@@ -257,7 +399,7 @@ impl PendingRebase {
             format!("Source: {}", self.sources.join(", ")),
             format!("Source role: {}", self.source_role.label()),
             source_role_explanation(self.source_role).to_owned(),
-            format!("Destination: {destination}"),
+            format!("Destination: {}", self.destinations().join(", ")),
             format!("Placement: {}", self.destination_role.label()),
             destination_role_explanation(self.destination_role).to_owned(),
         ];
@@ -268,52 +410,46 @@ impl PendingRebase {
     }
 
     fn selected_destination(&self) -> Option<String> {
-        self.filtered_choices()
-            .get(self.selected)
-            .map(|choice| choice.revision.clone())
+        self.picker.chosen()
     }
 
-    fn filtered_choices(&self) -> Vec<&RevisionChoice> {
-        let query = self.query.to_lowercase();
-        self.choices
-            .iter()
-            .filter(|choice| {
-                query.is_empty()
-                    || choice.revision.to_lowercase().contains(&query)
-                    || choice.summary.to_lowercase().contains(&query)
-            })
-            .collect()
+    /// Every destination in the order it was chosen, which is the order of a merge's parents.
+    fn destinations(&self) -> Vec<String> {
+        let current = self.selected_destination();
+        let current = current.filter(|current| !self.kept.contains(current));
+        self.kept.iter().cloned().chain(current).collect()
     }
 
-    fn move_selection(&mut self, forward: bool) {
-        let count = self.filtered_choices().len();
-        if count == 0 {
-            return;
+    fn keep_destination(&mut self) {
+        if let Some(current) = self.selected_destination() {
+            if let Some(index) = self.kept.iter().position(|commit| *commit == current) {
+                self.kept.remove(index);
+            } else {
+                self.kept.push(current);
+            }
         }
-        self.selected = if forward {
-            self.selected.saturating_add(1).min(count.saturating_sub(1))
-        } else {
-            self.selected.saturating_sub(1)
-        };
-        self.error = None;
     }
 }
 
 fn resolve_sources(
     marked_change_ids: &[String],
     selected_commit_id: Option<&str>,
-    commit_id_for_change_id: impl FnOnce(&str) -> Option<String>,
+    commit_id_for_change_id: impl Fn(&str) -> Option<String>,
 ) -> Result<Vec<String>, String> {
     match marked_change_ids {
         [] => selected_commit_id
             .map(|commit_id| vec![commit_id.to_owned()])
             .ok_or_else(|| "Select a source revision before rebasing.".to_owned()),
-        [change_id] => commit_id_for_change_id(change_id)
-            .map(|commit_id| vec![commit_id])
-            .ok_or_else(|| {
-                format!("Marked source {change_id} is missing or divergent; refresh and reselect.")
-            }),
-        _ => Err("Rebase source is ambiguous: keep one source marked, then press R.".to_owned()),
+        marked => marked
+            .iter()
+            .map(|change_id| {
+                commit_id_for_change_id(change_id).ok_or_else(|| {
+                    format!(
+                        "Marked source {change_id} is missing or divergent; refresh and reselect."
+                    )
+                })
+            })
+            .collect(),
     }
 }
 
@@ -335,52 +471,31 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         return InputModeResult::Unhandled;
     };
 
-    if key.code == KeyCode::Esc {
-        if pending.searching {
-            pending.searching = false;
-            pending.error = None;
-        } else {
+    if pending.picker.input(key) {
+        pending.error = None;
+        return InputModeResult::Handled;
+    }
+    match key.code {
+        KeyCode::Esc => {
             state.modes.pop();
         }
-        return InputModeResult::Handled;
-    }
-    if pending.searching && key.code != KeyCode::Enter {
-        match key.code {
-            KeyCode::Backspace => {
-                pending.query.pop();
-                pending.selected = 0;
-                pending.error = None;
-            }
-            KeyCode::Up => pending.move_selection(false),
-            KeyCode::Down => pending.move_selection(true),
-            KeyCode::Char(character)
-                if !key
-                    .modifiers
-                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-            {
-                pending.query.push(character);
-                pending.selected = 0;
-                pending.error = None;
-            }
-            _ => {}
-        }
-        return InputModeResult::Handled;
-    }
-
-    match key.code {
-        KeyCode::Char('/') => {
-            pending.searching = true;
-            pending.error = None;
-        }
-        KeyCode::Up | KeyCode::Char('k') => pending.move_selection(false),
-        KeyCode::Down | KeyCode::Char('j') => pending.move_selection(true),
+        KeyCode::Char(' ') => pending.keep_destination(),
         KeyCode::Char('r') => pending.source_role = RebaseSourceRole::Revision,
         KeyCode::Char('b') => pending.source_role = RebaseSourceRole::Branch,
         KeyCode::Char('s') => pending.source_role = RebaseSourceRole::Source,
         KeyCode::Char('o') => pending.destination_role = RebaseDestinationRole::Onto,
         KeyCode::Char('A') => pending.destination_role = RebaseDestinationRole::InsertAfter,
         KeyCode::Char('B') => pending.destination_role = RebaseDestinationRole::InsertBefore,
-        KeyCode::Enter if key.kind != KeyEventKind::Repeat => {
+        // `O` reviews the command instead, which is where its run options are. One of them may be
+        // what a refused command needs, such as rewriting an immutable change.
+        KeyCode::Enter | KeyCode::Char('O') if key.kind != KeyEventKind::Repeat => {
+            // jj already refused this one, and the panel says why.
+            let question = pending.question();
+            if key.code == KeyCode::Enter
+                && let Some((Err(_), true)) = state.forecaster.latest(question.as_ref())
+            {
+                return InputModeResult::Handled;
+            }
             let preview = pending.preview();
             if let Some(pending) = preview {
                 state.modes.pop();
@@ -390,6 +505,25 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         _ => {}
     }
     InputModeResult::Handled
+}
+
+fn forecast_line(forecast: &Forecast) -> Line<'static> {
+    let mut spans = vec![lead_span("Result")];
+    if forecast.reparented == 0 {
+        spans.push(Span::raw("No change: it is already there."));
+    } else {
+        let commits = if forecast.reparented == 1 {
+            "1 commit gets a new parent".to_owned()
+        } else {
+            format!("{} commits get new parents", forecast.reparented)
+        };
+        spans.push(Span::raw(commits));
+        spans.push(match &forecast.conflicts {
+            Some(conflicts) => Span::styled(format!(". {conflicts}."), dialog_warning()),
+            None => Span::styled(", no new conflicts", dialog_supporting()),
+        });
+    }
+    Line::from(spans)
 }
 
 fn source_role_explanation(role: RebaseSourceRole) -> &'static str {
@@ -483,13 +617,13 @@ mod tests {
     }
 
     #[test]
-    fn marked_sources_reject_ambiguous_or_stale_selection() {
+    fn marked_sources_all_move_unless_one_is_stale() {
         let marked = vec!["first".to_owned(), "second".to_owned()];
         assert_eq!(
-            resolve_sources(&marked, Some(SOURCE_COMMIT), |_| Some(
-                SOURCE_COMMIT.to_owned()
-            )),
-            Err("Rebase source is ambiguous: keep one source marked, then press R.".to_owned())
+            resolve_sources(&marked, Some(SOURCE_COMMIT), |change| Some(format!(
+                "{change}-id"
+            ))),
+            Ok(vec!["first-id".to_owned(), "second-id".to_owned()])
         );
 
         let marked = vec![SOURCE_CHANGE.to_owned()];
@@ -519,9 +653,9 @@ mod tests {
     fn search_and_roles_create_an_exact_full_id_preview() {
         let mut pending = PendingRebase::from_log(&log(), JjRebase::default())
             .unwrap_or_else(|error| panic!("selector opens: {error}"));
-        pending.searching = true;
-        pending.query = "other".to_owned();
-        pending.searching = false;
+        pending.picker.searching = true;
+        pending.picker.query = "other".to_owned();
+        pending.picker.searching = false;
         pending.source_role = RebaseSourceRole::Source;
         pending.destination_role = RebaseDestinationRole::InsertBefore;
 
@@ -771,7 +905,7 @@ mod tests {
         assert_eq!(lines[0].spans[0].content, "› ");
         assert_eq!(lines[0].spans[0].style, dialog_accent());
         assert_eq!(lines[0].spans[1].style, Style::default());
-        pending.searching = true;
+        pending.picker.searching = true;
         let lines = pending.candidate_lines(2);
         assert_eq!(lines[0].spans[0].style, dialog_supporting());
     }

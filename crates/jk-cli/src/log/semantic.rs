@@ -29,6 +29,8 @@ struct JjCommit {
     change_id: String,
     commit_id: String,
     description: String,
+    #[serde(default)]
+    parents: Vec<String>,
 }
 
 /// Parses semantic log records emitted by [`LOG_TEMPLATE`].
@@ -49,7 +51,8 @@ pub(super) fn parse_log_json_lines(stdout: &str) -> Result<Vec<LogEntry>, JjLogE
         let details = parse_details(index + 1, details_json)?;
         entries.push(
             LogEntry::new(commit.change_id, commit.commit_id, commit.description)
-                .with_details(details),
+                .with_details(details)
+                .with_parents(commit.parents),
         );
     }
 

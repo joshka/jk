@@ -1918,7 +1918,7 @@ Ctrl-j/Ctrl-k scroll without changing selection.
 d opens the expected diff.
 S opens stat mode.
 : opens command mode.
-R opens rebase preview, not an immediate mutation.
+R opens rebase with a forecast in the graph. Enter runs it.
 Enter on a command preview runs the command.
 Esc cancels previews and clears marks in the expected order.
 u/U show undo/redo confirmation or run safely according to policy.

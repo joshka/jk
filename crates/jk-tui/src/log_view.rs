@@ -5,16 +5,20 @@
 //! effects the view intentionally does not perform itself, such as refreshing from `jj` or quitting
 //! the terminal app.
 
+use std::collections::HashSet;
+
 use jk_core::LogSnapshot;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::widgets::Paragraph;
 
 use crate::chrome::{StatusTone, ViewChrome, render_help_overlay};
+use crate::graph::{self, Grid};
 use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
 use crate::log_state::LogState;
 use crate::rendered_log::{ExpandedDetails, RenderedLog, rendered_text};
 use crate::selected_row::{interaction_areas, paint_cursor, paint_extent, paint_mark};
+use crate::surface::{self, Hue};
 
 /// A visible revision eligible for explicit destination selection.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -143,6 +147,29 @@ pub enum LogAction {
     Quit,
 }
 
+/// A change's part in a command, shown as a label on its row.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Part {
+    /// The change ID.
+    pub change: String,
+    /// What happens to it.
+    pub text: String,
+    /// Red for what goes, blue for what the user is choosing, magenta for what moves.
+    pub hue: Hue,
+}
+
+impl Part {
+    /// Describes one change's part.
+    #[must_use]
+    pub fn new(change: impl Into<String>, text: impl Into<String>, hue: Hue) -> Self {
+        Self {
+            change: change.into(),
+            text: text.into(),
+            hue,
+        }
+    }
+}
+
 /// Interactive log view for rendered `jj` output.
 ///
 /// The view keeps the rendered log body borderless and opaque. It owns only the interaction state
@@ -153,6 +180,7 @@ pub struct LogView {
     state: LogState,
     status_message: Option<StatusMessage>,
     help_visible: bool,
+    tentative: HashSet<crate::graph::Cell>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -169,7 +197,27 @@ impl LogView {
             state: LogState::new(snapshot),
             status_message: None,
             help_visible: false,
+            tentative: HashSet::new(),
         }
+    }
+
+    /// Marks the parts of the graph that a command would add.
+    #[must_use]
+    pub fn with_tentative(mut self, cells: HashSet<crate::graph::Cell>) -> Self {
+        self.tentative = cells;
+        self
+    }
+
+    /// The commits in view, in order.
+    #[must_use]
+    pub fn entries(&self) -> &[jk_core::LogEntry] {
+        self.state.entries()
+    }
+
+    /// jj's output.
+    #[must_use]
+    pub fn rendered(&self) -> &str {
+        self.state.rendered()
     }
 
     /// Replaces log output after a successful refresh.
@@ -243,7 +291,12 @@ impl LogView {
             .iter()
             .map(|entry| RevisionChoice {
                 revision: entry.commit_id().to_owned(),
-                summary: entry.description().to_owned(),
+                summary: entry
+                    .description()
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned(),
             })
             .collect()
     }
@@ -433,6 +486,75 @@ impl LogView {
         ))
     }
 
+    /// Renders the log while one of its changes is being chosen for a command.
+    ///
+    /// Changes are named by change ID, which a rewrite keeps, so this works on a predicted log too.
+    /// The cursor stands on the candidate, and each change in the command carries its part. The
+    /// view's own selection isn't touched, so leaving the question returns to it.
+    pub fn render_choosing(
+        &self,
+        frame: &mut Frame<'_>,
+        parts: &[Part],
+        candidate: Option<(&str, &str)>,
+    ) {
+        let mut shown = self.clone();
+        let _ = shown.state.clear_marks();
+        let focus = candidate
+            .map(|(change, _)| change)
+            .or_else(|| parts.first().map(|part| part.change.as_str()));
+        if let Some(change) = focus {
+            let _ = shown.state.select_change_id(change);
+        }
+        let screen = frame.area();
+        shown.render_area(frame, screen, None, candidate.is_some());
+        let area = interaction_areas(ViewChrome::layout(screen).content).1;
+        let first = shown.state.scroll_offset();
+        let candidate = candidate.map(|(change, text)| Part::new(change, text, Hue::Blue));
+        let (mut above, mut below) = (Vec::new(), Vec::new());
+        for part in parts.iter().chain(&candidate) {
+            let Some(line) = shown.state.rendered_line_for_change_id(&part.change) else {
+                continue;
+            };
+            if line < first {
+                above.push(part);
+            } else if line >= first + usize::from(area.height) {
+                below.push(part);
+            } else {
+                let row = Rect {
+                    y: area.y + u16::try_from(line - first).unwrap_or(0),
+                    height: 1,
+                    ..area
+                };
+                surface::tag_row(frame, row, &part.text, part.hue);
+            }
+        }
+        // A part that is out of view still says where it is.
+        for (parts, arrow, y) in [
+            (above, '↑', area.top()),
+            (below, '↓', area.bottom().saturating_sub(1)),
+        ] {
+            let Some(part) = parts.first().filter(|_| area.height > 2) else {
+                continue;
+            };
+            let short = part.change.get(..8).unwrap_or(&part.change);
+            let more = match parts.len() {
+                1 => String::new(),
+                count => format!(", {} more", count - 1),
+            };
+            let note = format!("{arrow} {short} {}{more}", part.text);
+            surface::edge_note(
+                frame,
+                Rect {
+                    y,
+                    height: 1,
+                    ..area
+                },
+                &note,
+                part.hue,
+            );
+        }
+    }
+
     /// Renders the log view.
     pub fn render(&mut self, frame: &mut Frame<'_>) {
         let area = frame.area();
@@ -498,6 +620,14 @@ impl LogView {
         let scroll = u16::try_from(self.state.scroll_offset()).unwrap_or(u16::MAX);
         let paragraph = Paragraph::new(text).scroll((scroll, 0));
         frame.render_widget(paragraph, content);
+        graph::draw(
+            frame,
+            content,
+            &Grid::new(&rendered),
+            usize::from(scroll),
+            &self.tentative,
+            surface::moving(),
+        );
 
         paint_mark_overlays(frame, gutter, content_width, &self.state, &rendered_log);
         if let Some(line) = self.state.selected_rendered_line() {

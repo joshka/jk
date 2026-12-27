@@ -140,9 +140,10 @@ fallback. Only jk-owned surfaces use this palette; the canvas and jj output keep
 
 When the terminal reports its colors, tint jk-owned surfaces with them instead of a fixed palette.
 Make a tint by stepping from the background toward one of the theme's hues, never toward its text
-color, which only makes grey. Use blue for focus and headings, and red for danger. Steps are
-perceptual, text on a tint is adjusted until it is readable, and a theme without hues stays without
-them. Tint every line of the selected object, keeping jj's colors, and mark its edge.
+color, which only makes grey. Use blue for focus and headings, red for danger, and magenta for the
+change being moved. Steps are perceptual, text on a tint is adjusted until it is readable, and a
+theme without hues stays without them. Tint every line of the selected object, keeping jj's colors,
+and mark its edge.
 
 If the terminal doesn't report its colors, keep the markers and the light or dark dialog surface.
 `JK_TINTS=off` shows this look in any terminal.
@@ -188,6 +189,25 @@ sits on a deeper background, so its text gains contrast.
 - With fewer than 18 rows there is no answer until `Enter`, and the title row says so. When `p` hides
   the answer, the title row shows the key that brings it back. Menus still open at the bottom.
 - If the terminal doesn't report its colors, use markers instead of tints, and centered dialogs.
+- When a command needs a second object, choose it in the list. Label each row with its part, such as
+  `moves` and `onto this`, and show the command as it changes.
+
+### Graphs and forecasts
+
+- Join graph lines with the branch-drawing characters (U+F5D0 to U+F60D) where the terminal is known
+  to draw them: kitty and Ghostty. Elsewhere keep jj's own characters. `JK_GRAPH=branch` or `jj`
+  overrides.
+- While a rewrite's target is being chosen, show the graph jj would leave behind, with the change in
+  its final place. Get it from jj, by running the command with `--no-integrate-operation` and
+  reading the log at that operation. Don't work it out in jk.
+- Dotted lines are tentative: edges that would be new, and the change's old place, `was here`. Solid
+  lines exist now and would stay.
+- Say what would happen in words too, including new conflicts. If jj refuses the command, show its
+  reason and don't run it.
+- When the forecast, the full command, and undo are all in view or one key away, `Enter` runs the
+  command. A second review would only repeat them.
+
+### Other views
 
 Other views use the whole screen:
 

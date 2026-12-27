@@ -18,9 +18,10 @@ pub mod operation_log_view;
 pub mod rendered_view;
 pub mod workspaces_view;
 
-mod ansi_text;
+pub mod ansi_text;
 pub mod chrome;
 mod diff_state;
+pub mod graph;
 mod keymap;
 mod log_state;
 mod rendered_log;
