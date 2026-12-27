@@ -14,6 +14,7 @@ use crate::state::{AppState, InputMode};
 /// Retains the decision and scroll position while the user inspects the patch.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AbandonConfirmation {
+    notes: Vec<String>,
     revision: String,
     details: Result<AbandonDetails, String>,
     probe_failed: bool,
@@ -57,6 +58,7 @@ impl AbandonConfirmation {
             details,
             probe_failed,
             selected: Button::Cancel,
+            notes: Vec::new(),
             page: Page::Summary,
             summary_scroll: 0,
             diff_scroll: 0,
@@ -64,6 +66,15 @@ impl AbandonConfirmation {
             page_size: 1,
             can_review: false,
         }
+    }
+
+    /// Consequences that only jj's forecast knows, such as bookmarks that go with the change.
+    pub fn set_notes(&mut self, notes: Vec<String>) {
+        self.notes = notes;
+    }
+
+    pub fn revision(&self) -> &str {
+        &self.revision
     }
 
     fn input(&mut self, key: KeyEvent) -> Decision {
@@ -344,6 +355,9 @@ impl AbandonConfirmation {
             return vec![Line::from("")];
         }
         let mut lines = vec![Line::from("")];
+        for note in &self.notes {
+            lines.push(Line::styled(note.clone(), styles::dialog_warning()));
+        }
         let impact = match &self.details {
             Ok(details) if details.descendant_count == 0 => {
                 "No descendant changes will be rebased.".to_owned()
@@ -628,6 +642,17 @@ mod tests {
 
     fn press(dialog: &mut AbandonConfirmation, code: KeyCode) -> Decision {
         dialog.input(KeyEvent::new(code, KeyModifiers::NONE))
+    }
+
+    #[test]
+    fn notes_from_the_forecast_are_shown_with_the_consequences() {
+        let mut dialog = dialog(1);
+        dialog.set_notes(vec!["Deleted bookmarks: retry-backoff".to_owned()]);
+        let screen = text(&draw(&mut dialog, 100, 40));
+        assert!(
+            screen.contains("Deleted bookmarks: retry-backoff"),
+            "{screen}"
+        );
     }
 
     #[test]

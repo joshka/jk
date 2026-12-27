@@ -64,6 +64,12 @@ fn render_screen(
                     pending.render(frame);
                 }
             }
+            Some(InputMode::SquashDestination { pending }) => {
+                pending.render(frame, log, &state.forecaster);
+            }
+            Some(InputMode::Recovery { pending }) => {
+                pending.render(frame, log, &state.forecaster);
+            }
             Some(InputMode::ActionMenu { context, selected }) => {
                 log.render(frame);
                 let width = usize::from(frame.area().width.saturating_sub(6));
@@ -107,11 +113,26 @@ fn render_screen(
                 }
             }
             Some(InputMode::AbandonConfirmation { .. }) => {
-                log.render(frame);
+                let mut notes = Vec::new();
+                match state.forecaster.any() {
+                    Some(Ok(forecast)) => {
+                        notes.extend(
+                            forecast
+                                .said
+                                .iter()
+                                .filter(|line| line.starts_with("Deleted bookmarks"))
+                                .chain(&forecast.conflicts)
+                                .cloned(),
+                        );
+                        forecast.log.render_choosing(frame, &forecast.parts, None);
+                    }
+                    _ => log.render(frame),
+                }
                 clear_overlay_status_row(frame);
                 if let Some(InputMode::AbandonConfirmation { dialog, .. }) =
                     state.modes.active_mut()
                 {
+                    dialog.set_notes(notes);
                     dialog.render(frame);
                 }
             }

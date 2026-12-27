@@ -130,11 +130,28 @@ impl AppState {
         if !jk_tui::surface::has_tints() {
             return;
         }
-        let Some(InputMode::RebaseDestination { pending }) = self.modes.active() else {
-            self.forecaster.clear();
-            return;
+        let question = match self.modes.active() {
+            Some(InputMode::RebaseDestination { pending }) => pending.question(),
+            Some(InputMode::SquashDestination { pending }) => pending.question(),
+            Some(InputMode::Recovery { pending }) => Some(pending.question()),
+            Some(InputMode::AbandonConfirmation { pending, dialog }) => {
+                self.views.current_log_mut().and_then(|log| {
+                    Some(crate::forecast::Question {
+                        spec: pending.preview.spec.clone(),
+                        sources: vec![
+                            crate::choosing::change_of(log, dialog.revision())
+                                .or_else(|| log.selected_change_id().map(ToOwned::to_owned))?,
+                        ],
+                        kind: crate::forecast::Kind::Remove,
+                    })
+                })
+            }
+            _ => {
+                self.forecaster.clear();
+                return;
+            }
         };
-        if let (Some(log), Some(question)) = (self.views.current_log_mut(), pending.question()) {
+        if let (Some(log), Some(question)) = (self.views.current_log_mut(), question) {
             self.forecaster.ask(question, &*log, source);
         }
     }
@@ -310,6 +327,12 @@ impl ModeStack {
 pub enum InputMode {
     RebaseDestination {
         pending: crate::rebase::PendingRebase,
+    },
+    SquashDestination {
+        pending: Box<crate::squash::PendingSquash>,
+    },
+    Recovery {
+        pending: Box<crate::recovery::PendingRecovery>,
     },
     ActionMenu {
         context: BindingContext,

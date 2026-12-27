@@ -13,7 +13,7 @@ use jk_core::{
     WorkingCopyPolicy,
 };
 use jk_tui::ansi_text::strip_ansi;
-use jk_tui::graph::Grid;
+use jk_tui::graph::{self, Grid};
 use jk_tui::log_view::{LogView, Part};
 use jk_tui::styles::{dialog_error, dialog_supporting, dialog_warning};
 use jk_tui::surface::Hue;
@@ -21,11 +21,25 @@ use ratatui::prelude::{Line, Span};
 
 use crate::choosing::lead_span;
 
-/// A command to try, and the changes it would move.
+/// What kind of command a forecast is for, which decides how its changes are labeled.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    /// The sources get new parents.
+    Move,
+    /// The sources go away.
+    Remove,
+    /// The sources go into another change.
+    Fold,
+    /// Anything may come back, go, or change.
+    Restore,
+}
+
+/// A command to try, and the changes it is about.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Question {
     pub spec: JjCommandSpec,
     pub sources: Vec<String>,
+    pub kind: Kind,
 }
 
 /// The log after a command.
@@ -98,6 +112,17 @@ impl Forecaster {
             }
         }
         changed
+    }
+
+    /// Puts an answer in place, as if jj had given it.
+    #[cfg(test)]
+    pub fn answer(&mut self, question: Question, answer: Answer) {
+        self.shown = Some((question, answer));
+    }
+
+    /// The latest answer, for a question that can't change while it is open.
+    pub fn any(&self) -> Option<&Answer> {
+        self.shown.as_ref().map(|(_, answer)| answer)
     }
 
     /// The latest forecast, and whether it is for the command as it stands.
@@ -186,7 +211,7 @@ fn consequences(said: &str) -> Vec<String> {
     kept
 }
 
-/// Finds what differs. Changes that move leave a note where they were.
+/// Finds what differs. Changes that go keep a struck-out row, and moved ones leave a note.
 fn compare(
     question: &Question,
     before: &Before,
@@ -201,6 +226,14 @@ fn compare(
         .map(|(change, _)| (*change).to_owned())
         .collect::<HashSet<_>>();
     let is_source = |change: &str| question.sources.iter().any(|source| source == change);
+    let gone = before
+        .entries
+        .iter()
+        .filter(|entry| !new.contains_key(entry.change_id()))
+        // A log can drop changes from view that still exist. Only undo removes any others.
+        .filter(|entry| question.kind == Kind::Restore || is_source(entry.change_id()))
+        .map(|entry| entry.change_id().to_owned())
+        .collect::<Vec<_>>();
     let added = after
         .entries()
         .iter()
@@ -211,6 +244,18 @@ fn compare(
 
     let mut parts = Vec::new();
     let mut part = |change: &str, text: &str, hue| parts.push(Part::new(change, text, hue));
+    for change in &gone {
+        match question.kind {
+            Kind::Fold => part(change, "goes into it", Hue::Magenta),
+            _ => part(change, "goes", Hue::Red),
+        }
+    }
+    let commits = before
+        .entries
+        .iter()
+        .map(|entry| (entry.change_id(), entry.commit_id()))
+        .collect::<HashMap<_, _>>();
+    let kept_commits = commits.values().copied().collect::<HashSet<_>>();
     let before_grid = Grid::new(&before.lines.join("\n"));
     let was_conflicted = before
         .entries
@@ -221,8 +266,26 @@ fn compare(
     let after_grid = Grid::new(after.rendered());
     for entry in after.entries() {
         let change = entry.change_id();
-        if is_source(change) {
-            part(change, "moves here", Hue::Magenta);
+        match question.kind {
+            Kind::Move if is_source(change) => part(change, "moves here", Hue::Magenta),
+            Kind::Remove | Kind::Fold if added.contains(change) => {
+                part(change, "new", Hue::Magenta);
+            }
+            Kind::Restore if added.contains(change) => part(change, "comes back", Hue::Magenta),
+            Kind::Restore if reparented.contains(change) => {
+                part(change, "moves", Hue::Magenta);
+            }
+            // A change whose parents stay as they are was itself rewritten.
+            Kind::Restore
+                if commits.get(change) != Some(&entry.commit_id())
+                    && entry
+                        .parents()
+                        .iter()
+                        .all(|parent| kept_commits.contains(parent.as_str())) =>
+            {
+                part(change, "changes", Hue::Magenta);
+            }
+            _ => {}
         }
         if after_grid.conflicted(entry.rendered_line()) && !was_conflicted.contains(change) {
             part(change, "conflict", Hue::Red);
@@ -234,12 +297,17 @@ fn compare(
         lines: after.rendered().lines().map(ToOwned::to_owned).collect(),
         entries: after.entries().to_vec(),
     };
-    for source in question
-        .sources
-        .iter()
-        .filter(|source| reparented.contains(*source))
-    {
-        graph.leave_note(source, before);
+    for change in &gone {
+        graph.strike(change, before);
+    }
+    if question.kind == Kind::Move {
+        for source in question
+            .sources
+            .iter()
+            .filter(|source| reparented.contains(*source))
+        {
+            graph.leave_note(source, before);
+        }
     }
     let mut rendered = graph.lines.join("\n");
     rendered.push('\n');
@@ -314,7 +382,7 @@ fn parents_by_change(entries: &[LogEntry]) -> HashMap<&str, Vec<&str>> {
         .collect()
 }
 
-/// The graph after a command, with notes added where changes were.
+/// The graph after a command, with rows added for what it takes away.
 struct Drawing {
     lines: Vec<String>,
     entries: Vec<LogEntry>,
@@ -358,6 +426,40 @@ impl Drawing {
         }
     }
 
+    /// Keeps the rows of a change that goes, struck out, where they were.
+    fn strike(&mut self, change: &str, before: &Before) {
+        let Some(line) = self.old_place(change, before) else {
+            return;
+        };
+        let Some(entry) = before
+            .entries
+            .iter()
+            .find(|entry| entry.change_id() == change)
+        else {
+            return;
+        };
+        let end = before
+            .entries
+            .iter()
+            .map(LogEntry::rendered_line)
+            .filter(|line| *line > entry.rendered_line())
+            .min()
+            .unwrap_or(before.lines.len());
+        let rows = before.lines[entry.rendered_line().min(end)..end]
+            .iter()
+            .map(|line| graph::text(line))
+            .filter(|text| !text.is_empty())
+            .enumerate()
+            .map(|(index, text)| {
+                let node = if index == 0 { "◌" } else { " " };
+                format!("\x1b[31m{node}\x1b[39m  \x1b[9;2m{text}\x1b[0m")
+            })
+            .collect::<Vec<_>>();
+        self.insert(line, &rows);
+        self.entries.push(entry.clone().with_rendered_line(line));
+        self.entries.sort_by_key(LogEntry::rendered_line);
+    }
+
     /// Notes where a change was before it moved.
     fn leave_note(&mut self, change: &str, before: &Before) {
         let Some(line) = self.old_place(change, before) else {
@@ -395,10 +497,16 @@ mod tests {
         (entries, rendered)
     }
 
-    fn forecast_of(sources: &[&str], before: &[(&str, &str)], after: &[(&str, &str)]) -> Forecast {
+    fn forecast_of(
+        kind: Kind,
+        sources: &[&str],
+        before: &[(&str, &str)],
+        after: &[(&str, &str)],
+    ) -> Forecast {
         let question = Question {
             spec: JjCommandSpec::render_read_only(["log"]),
             sources: sources.iter().map(|source| (*source).to_owned()).collect(),
+            kind,
         };
         let (entries, rendered) = line(before);
         let before = Before {
@@ -427,7 +535,7 @@ mod tests {
     #[test]
     fn a_moved_change_leaves_a_note_where_it_was() {
         let after = &[("bbb", "4"), ("ccc", "5"), ("aaa", "1")];
-        let forecast = forecast_of(&["ccc"], BEFORE, after);
+        let forecast = forecast_of(Kind::Move, &["ccc"], BEFORE, after);
         assert_eq!(parts(&forecast), [("ccc", "moves here")]);
         assert_eq!(forecast.reparented, 2);
         let rows = forecast.log.rendered().lines().collect::<Vec<_>>();
@@ -438,9 +546,37 @@ mod tests {
     }
 
     #[test]
+    fn an_abandoned_change_keeps_its_row_struck_out() {
+        let after = &[("ccc", "4"), ("aaa", "1")];
+        let forecast = forecast_of(Kind::Remove, &["bbb"], BEFORE, after);
+        assert_eq!(parts(&forecast), [("bbb", "goes")]);
+        let rows = forecast.log.rendered().lines().collect::<Vec<_>>();
+        assert_eq!(rows.len(), 3);
+        assert!(rows[1].contains("\x1b[9;2mbbb"), "{rows:?}");
+        // The rows below it moved down by one.
+        let lines = forecast.log.entries().iter().map(LogEntry::rendered_line);
+        assert_eq!(lines.collect::<Vec<_>>(), [0, 1, 2]);
+        assert_eq!(forecast.reparented, 1);
+    }
+
+    #[test]
+    fn a_squashed_change_goes_into_another() {
+        let after = &[("ccc", "4"), ("aaa", "5")];
+        let forecast = forecast_of(Kind::Fold, &["bbb"], BEFORE, after);
+        assert_eq!(parts(&forecast), [("bbb", "goes into it")]);
+    }
+
+    #[test]
+    fn undo_shows_what_comes_back() {
+        let before = &[("ccc", "4"), ("aaa", "1")];
+        let forecast = forecast_of(Kind::Restore, &[], before, BEFORE);
+        assert_eq!(parts(&forecast), [("ccc", "moves"), ("bbb", "comes back")]);
+    }
+
+    #[test]
     fn a_change_outside_the_log_is_not_reported_as_abandoned() {
         let after = &[("ccc", "4")];
-        let forecast = forecast_of(&["ccc"], BEFORE, after);
+        let forecast = forecast_of(Kind::Move, &["ccc"], BEFORE, after);
         assert_eq!(parts(&forecast), [("ccc", "moves here")]);
     }
 

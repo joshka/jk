@@ -212,15 +212,27 @@ screens stay hidden until `a`, unless they failed.
 - Join graph lines with the branch-drawing characters (U+F5D0 to U+F60D) where the terminal is known
   to draw them: kitty and Ghostty. Elsewhere keep jj's own characters. `JK_GRAPH=branch` or `jj`
   overrides.
-- While a rewrite's target is being chosen, show the graph jj would leave behind, with the change in
-  its final place. Get it from jj, by running the command with `--no-integrate-operation` and
-  reading the log at that operation. Don't work it out in jk.
+- Before any rebase, squash, abandon, undo, or redo runs, show the graph jj would leave behind, with
+  each change in its final place. Get it from jj, by running the command with
+  `--no-integrate-operation` and reading the log at that operation. Don't work it out in jk.
 - Dotted lines are tentative: edges that would be new, and the change's old place, `was here`. Solid
   lines exist now and would stay.
+- Label what happens to each change, and nothing else:
+
+  | Command | Labels                                                        |
+  | ------- | ------------------------------------------------------------- |
+  | Rebase  | `moves here`, and `onto this`, `after this`, or `before this` |
+  | Squash  | `goes into it`, and `into this`                               |
+  | Abandon | `goes`                                                        |
+  | Undo    | `comes back`, `goes`, `moves`, or `changes`                   |
+  | Any     | `conflict`, for a change that would become conflicted         |
+
+- A change that would go away keeps its rows, struck out, where they were.
 - Say what would happen in words too, including new conflicts. If jj refuses the command, show its
   reason and don't run it.
 - When the forecast, the full command, and undo are all in view or one key away, `Enter` runs the
-  command. A second review would only repeat them.
+  command. A second review would only repeat them. `O` opens that review, for its run options.
+  Abandon still asks, because it is the only one that throws work away.
 
 ### Other views
 
