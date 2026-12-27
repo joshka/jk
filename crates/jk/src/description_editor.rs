@@ -2,12 +2,12 @@
 //! keys.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use jk_tui::styles::{dialog, dialog_accent, dialog_supporting};
+use jk_tui::styles::{dialog_accent, dialog_supporting};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, Clear, Paragraph};
+use ratatui::widgets::Paragraph;
 use ratatui_textarea::{CursorMove, TextArea};
 
 struct CursorStop {
@@ -262,8 +262,7 @@ impl DescriptionEditor {
             width,
             height,
         );
-        frame.render_widget(Clear, panel);
-        frame.render_widget(Block::default().style(dialog()), panel);
+        jk_tui::surface::open_panel(frame, panel);
         frame.render_widget(
             Paragraph::new("Describe revision").style(dialog_accent()),
             Rect::new(panel.x + 1, panel.y, width - 2, 1),
@@ -351,7 +350,7 @@ mod tests {
             .expect("draw");
 
         let panel = Rect::new(20, 16, 80, 8);
-        let surface = dialog();
+        let surface = jk_tui::styles::dialog();
         let buffer = terminal.backend().buffer();
         for y in 0..40 {
             for x in 0..120 {

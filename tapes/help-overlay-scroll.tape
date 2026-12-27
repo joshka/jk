@@ -32,7 +32,7 @@ Show
 Caption "Help opens as a contextual reference."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 800ms
 Type "?"
 Wait+Screen "Open and inspect:"

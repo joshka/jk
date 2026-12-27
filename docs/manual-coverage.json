@@ -245,7 +245,7 @@
     },
     {
       "path": "crates/jk-tui/src/diff_state.rs",
-      "sha256": "386715487948abcff018d58f8277d774cf5c844d67ca63eb3db8bc6054bd376d"
+      "sha256": "70ace503d8474196d9a555daa823a537fcea4d7a8c8c4e3e4209b1371060e1f2"
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
@@ -261,7 +261,7 @@
     },
     {
       "path": "crates/jk/src/run_options.rs",
-      "sha256": "2c4987ec4f467ab416dda0e5089a43b5a89f73d81701a3e56cfa03dd89a48db3"
+      "sha256": "8c81251414c0edef3cd5e94dd3148dc4a2eba6e4741c9901ea97ed81d11ecc95"
     }
   ],
   "scenarios": [
@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "da5730c128a5c3540a1ac5e2ca08cd2a0f35ad2b595d98ca3ca685e9fc8fcc5d",
+      "tape_sha256": "c853fe14e909a6f28ddfd3798f125e297459b1248776b33a424a695119b2d3ed",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -566,14 +566,14 @@
           }
         ]
       },
-      "tape_sha256": "edf5634b91801cbe0df08393c6b9ec810cffd2045b9c8275572025515faf8e91"
+      "tape_sha256": "68aa6af972890f093cd980b8993cd0117b73f38b71cbd74dba196a007264b14d"
     },
     {
       "id": "command-filesets",
       "title": "Split and restore selected files",
       "group": "changes",
       "tape": "tapes/manual/changes/command-filesets.tape",
-      "tape_sha256": "bf19aab60980672864bb50ec4e9f103d2ae59dcc18fe43d38e2220790a28f576",
+      "tape_sha256": "f66b8370fef5db4abdeb70c79ac0b4daa84daf8b2033260219226315c968d879",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
@@ -753,7 +753,7 @@
       "title": "Use the native confirmation for bookmarks and remotes",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-restrictions.tape",
-      "tape_sha256": "f00c3d8d16cdee1ed95eedd36942924fea0a28c8f34eb8b6c2011adaeeef5f3a",
+      "tape_sha256": "0f4702f10d80739aa15056064319c5c97498f1fd011dc50cd4e2b7a01fcb02e9",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -993,7 +993,7 @@
           }
         ]
       },
-      "tape_sha256": "4c47d702e1cd83b3f0c60a9030c2240a4978b3fb42863e0c57b6454b17b841d9"
+      "tape_sha256": "ad2502c840a956e17f64951a592b8f0a0050d0dba45f4597e85ebefb7323fbff"
     },
     {
       "id": "inspect-diff-formats",
@@ -1030,7 +1030,7 @@
           }
         ]
       },
-      "tape_sha256": "42f7512dfaf602829b6c7da1dbb9826c942a01ffacc50054724eb80040aa83a6"
+      "tape_sha256": "378a68d304781be91a0d7b490bc3b745cad7c92c7e74f229b4e0d4a312541de0"
     },
     {
       "id": "inspect-diff-navigate",
@@ -1067,7 +1067,7 @@
           }
         ]
       },
-      "tape_sha256": "b72f078176c2320b71827ead1df49192ce6ed4554053e5d8892de7025f4ecba8"
+      "tape_sha256": "6ff523685aa93af8c7733bb6d7e2ec009573aa882f40b08570d8d1b40ed92348"
     },
     {
       "id": "inspect-elision",
@@ -1149,7 +1149,7 @@
           }
         ]
       },
-      "tape_sha256": "4da0907836e23e4ac88cb37e666eb62236bd62967d5284b2f9ae04f62cda9f0c"
+      "tape_sha256": "56246156430cb40e4585ce7d32adbb6b06a70fc72dd8da0fddf42f2321f7ece2"
     },
     {
       "id": "inspect-log-options",
@@ -1235,7 +1235,7 @@
           }
         ]
       },
-      "tape_sha256": "fd54f6ff844b3a8d648596bc2c838b9f8f1945601f0973cc27e7c48402cbffe1"
+      "tape_sha256": "8366e878dd2588f98473953eda5c9a21a54b2b4096a81dc21853927bdc9f2e13"
     },
     {
       "id": "inspect-orient",
@@ -1272,7 +1272,7 @@
           }
         ]
       },
-      "tape_sha256": "fd165e06e0fbefe20b457fe336fac082aadfaebe863a2f88016b0e2fbe2a54cc"
+      "tape_sha256": "827bdef1781a11a1157f94fce442077f8a2283be7da695eca54b7bb183194120"
     },
     {
       "id": "inspect-root-forms",
@@ -1310,14 +1310,14 @@
           }
         ]
       },
-      "tape_sha256": "274565d139e3c20b632a98b56dec8cbbb50e5eaf92936e7bf17012b58a9808f9"
+      "tape_sha256": "93ba20bcc16eed7267a77eca0f4f5c25281425468e38ccaa27a7848fc8172308"
     },
     {
       "id": "command-bookmarks",
       "title": "Manage remote bookmark tracking",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
-      "tape_sha256": "2f2c001fcfd24270fd629d7f35d9d5e9f19cece402c6e74101d87b5280f61df7",
+      "tape_sha256": "fee8c3fdb1bcfc5bfb3b7afa9e556d9d5bf87cddfd6832f7423cee99ac7366b6",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes"
@@ -1384,7 +1384,7 @@
           }
         ]
       },
-      "tape_sha256": "0c228e9a7a669f4a7c88b36de4ea22aee9b588f118191f31f05eb491b3df1936"
+      "tape_sha256": "de994e4980eaccd37e1b5b1dae58d3568e86036df12c70eac662521e05bee420"
     },
     {
       "id": "refs-remotes",
@@ -1421,7 +1421,7 @@
           }
         ]
       },
-      "tape_sha256": "d6d9ed7d1ecb4460cef745ef438458c6b31b29075dd12ff7bbb2c82649012f02"
+      "tape_sha256": "ab94afadfbff8a6528ba6401759b6684d288caf78a6dd670dc6e2f0141e62b27"
     },
     {
       "id": "manual-rebase-branch-after",
@@ -2212,7 +2212,7 @@
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "51381b2f2f32fb96dbe23c9c691779f51359029d421539c40fdce7834a05ce6b",
+      "tape_sha256": "dc2594b68e1b2e5f133372023980d7e3b85363ffe3a16552358858d4767c0623",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -2279,7 +2279,7 @@
           }
         ]
       },
-      "tape_sha256": "f5be1e39be4f36def1efd21f86d51a889d13f83fa1118030a9a31b53ff72d003"
+      "tape_sha256": "c1b747d0fe519f1d0801dc20d5534125c68b8a629ddd35a5bf98521eca17483e"
     },
     {
       "id": "workspaces-lifecycle",
@@ -2316,7 +2316,7 @@
           }
         ]
       },
-      "tape_sha256": "ca9c8ae96a0920a8d8de162df490f7ca1f9e29ab13d4187b5514787a062b4406"
+      "tape_sha256": "ecd0206433a0e0eed7acb5f285fd9f8f39d4a80fe2d645175bd6207cd520de22"
     },
     {
       "id": "workspaces-stale",
@@ -2353,7 +2353,7 @@
           }
         ]
       },
-      "tape_sha256": "f635aa3f5c7c2b49141758e312e148193e309e629f6acd43cd76e1a303418de7"
+      "tape_sha256": "f588148cb09132571df808da949d501ff07bc2fc8ec6cefbd8465234d7081f61"
     }
   ],
   "commands": [
@@ -3872,7 +3872,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1305
+          "line": 1324
         }
       ],
       "scenario_ids": [

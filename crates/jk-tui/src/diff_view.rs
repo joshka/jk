@@ -10,6 +10,7 @@ use crate::diff_state::DiffState;
 use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
 use crate::rendered_log::rendered_text;
 use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::surface::band_file_headings;
 
 /// The effect requested after applying an input action to the diff view.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -366,6 +367,7 @@ impl DiffView {
             );
         }
 
+        band_file_headings(frame, content);
         if let Some(line) = self.state.selected_visible_line() {
             let cursor_area = Rect {
                 y: body_area.y,

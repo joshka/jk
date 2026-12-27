@@ -29,7 +29,7 @@ Caption "v shows earlier versions of this change, including description rewrites
 Type "v"
 
 Caption "Evolution follows one change through rewrites; it is different from the repository operation log."
-Wait+Screen "jk evolog"
+Wait+Screen "jk  evolog"
 Sleep 2500ms
 Screenshot target/manual/inspect-history-evolog.png
 State target/manual/inspect-history-evolog.json

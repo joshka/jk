@@ -27,6 +27,8 @@ mod rendered_log;
 mod rendered_state;
 mod selected_row;
 pub mod styles;
+pub mod surface;
+mod tint;
 
 pub use rendered_log::rendered_text;
 pub use selected_row::content_width;

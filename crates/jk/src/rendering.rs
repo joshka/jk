@@ -452,6 +452,9 @@ fn clear_overlay_status_row(frame: &mut ratatui::Frame<'_>) {
         height: 1,
     };
     frame.render_widget(Clear, status_row);
+    frame
+        .buffer_mut()
+        .set_style(status_row, jk_tui::surface::bar());
 }
 
 fn command_discovery_format_width(frame: &ratatui::Frame<'_>) -> usize {
@@ -501,7 +504,7 @@ fn render_mode_overlay_with_sizing(
 ) -> Option<Rect> {
     use ratatui::layout::Rect;
     use ratatui::prelude::Text;
-    use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
+    use ratatui::widgets::{Paragraph, Wrap};
 
     let area = frame.area();
     if area.is_empty() {
@@ -537,8 +540,7 @@ fn render_mode_overlay_with_sizing(
         width,
         height,
     };
-    frame.render_widget(Clear, overlay);
-    frame.render_widget(Block::default().style(dialog()), overlay);
+    jk_tui::surface::open_panel(frame, overlay);
     let display_title = if title == "Command discovery" {
         "Help"
     } else {
@@ -558,6 +560,7 @@ fn render_mode_overlay_with_sizing(
         overlay.height.saturating_sub(3),
     );
     frame.render_widget(paragraph, body);
+    jk_tui::surface::fill_candidate(frame, overlay);
     Some(overlay)
 }
 

@@ -240,6 +240,7 @@ impl RenderedView {
             0,
         ));
         frame.render_widget(paragraph, areas.content);
+        crate::surface::band_file_headings(frame, areas.content);
 
         if self.help_visible {
             render_help_overlay(
@@ -441,10 +442,10 @@ mod tests {
     fn only_external_command_output_keeps_jj_in_the_title() {
         let snapshot = InspectionSnapshot::new("jj log", "").with_title("jj log");
         for (mut view, expected) in [
-            (RenderedView::command_output(snapshot.clone()), "jk log "),
+            (RenderedView::command_output(snapshot.clone()), " jk  log "),
             (
                 RenderedView::external_command_output(snapshot),
-                "jk jj log ",
+                " jk  jj log ",
             ),
         ] {
             let mut terminal = Terminal::new(TestBackend::new(32, 8)).expect("terminal");

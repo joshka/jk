@@ -26,7 +26,7 @@ Enter
 Wait+Line
 Type "clear && exec \"$bin\" -R \"$JK_DEMO_REPO\" workspaces"
 Enter
-Wait+Screen "jk workspace list"
+Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
 Show
 Caption "Workspace lifecycle actions live together"

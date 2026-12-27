@@ -6,11 +6,12 @@
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::prelude::{Line, Span, Style, Text};
-use ratatui::widgets::{Block, Clear, Padding, Paragraph, Wrap};
+use ratatui::widgets::{Block, Padding, Paragraph, Wrap};
 
 use crate::styles::{
-    CANVAS, FOCUS, SUPPORTING, TITLE, WARNING, dialog, dialog_accent, dialog_error,
+    CANVAS, FOCUS, SUPPORTING, TITLE, WARNING, dialog_accent, dialog_error, dialog_supporting,
 };
+use crate::surface;
 
 /// Semantic emphasis for the borderless status region.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -48,19 +49,17 @@ pub fn render_help_overlay(frame: &mut Frame<'_>, area: Rect, title: &str, lines
     let width = u16::try_from(text.width().saturating_add(4))
         .unwrap_or(u16::MAX)
         .min(area.width);
-    let paragraph = Paragraph::new(text)
-        .style(dialog())
-        .wrap(Wrap { trim: false });
+    let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
     let height = paragraph
         .line_count(width.saturating_sub(4).max(1))
-        .saturating_add(2);
+        .saturating_add(1);
     let overlay = centered_rect(area, usize::from(width), height);
-    frame.render_widget(Clear, overlay);
-    frame.render_widget(Block::default().style(dialog()), overlay);
+    surface::open_panel(frame, overlay);
     frame.render_widget(
-        paragraph.block(Block::default().padding(Padding::new(2, 2, 1, 1))),
+        paragraph.block(Block::default().padding(Padding::new(2, 2, 0, 1))),
         overlay,
     );
+    surface::fill_candidate(frame, overlay);
 }
 
 fn overlay_text<'a>(title: &'a str, lines: &'a [String]) -> Text<'a> {
@@ -84,6 +83,12 @@ pub fn overlay_line(line: &str) -> Line<'_> {
     if line.starts_with("error:") {
         return Line::from(Span::styled(line, dialog_error()));
     }
+    if ["esc close", "esc cancel"]
+        .iter()
+        .any(|end| line.to_lowercase().ends_with(end))
+    {
+        return overlay_hints(line);
+    }
     if line.starts_with('>') || line.starts_with("! ") || line.starts_with(": ") {
         return Line::from(vec![
             Span::styled(&line[..1], dialog_accent()),
@@ -91,6 +96,21 @@ pub fn overlay_line(line: &str) -> Line<'_> {
         ]);
     }
     command_row_line(line).unwrap_or_else(|| Line::from(Span::styled(line, SUPPORTING)))
+}
+
+/// A dialog's hint row: each part ends with what its key does.
+fn overlay_hints(line: &str) -> Line<'_> {
+    let mut spans = Vec::new();
+    for part in line.split("   ").map(str::trim) {
+        if !spans.is_empty() {
+            spans.push(Span::raw("   "));
+        }
+        let (key, label) = part.rsplit_once(' ').unwrap_or((part, ""));
+        spans.push(Span::styled(key, dialog_accent()));
+        spans.push(Span::raw(" "));
+        spans.push(Span::styled(label, dialog_supporting()));
+    }
+    Line::from(spans)
 }
 
 fn command_row_line(line: &str) -> Option<Line<'_>> {
@@ -281,16 +301,61 @@ impl<'a> ViewChrome<'a> {
 
     /// Renders the title and status rows without touching the content area.
     pub fn render(&self, frame: &mut Frame<'_>, areas: ChromeAreas) {
-        let title = Paragraph::new(Line::from(vec![
-            Span::styled("jk ", SUPPORTING),
-            Span::styled(self.displayed_title(), TITLE),
-        ]))
-        .style(CANVAS);
+        let title = self.displayed_title();
+        let title = Line::from(vec![
+            Span::styled(
+                format!("{}jk ", surface::indent()),
+                surface::focused_control()
+                    .unwrap_or_else(surface::accent)
+                    .add_modifier(ratatui::prelude::Modifier::BOLD),
+            ),
+            Span::raw(" "),
+            Span::styled(title, TITLE),
+        ]);
+        let title_width = title.width();
+        let title = Paragraph::new(title).style(CANVAS.patch(surface::bar()));
         frame.render_widget(title, areas.title);
+        // The left side is what to type to get here. The repository's name goes on the right.
+        let scope = surface::scope().map_or_else(String::new, |scope| format!("{scope} "));
+        let aside = Line::from(Span::styled(scope, surface::supporting()));
+        let room = usize::from(areas.title.width).saturating_sub(title_width + 2);
+        if aside.width() <= room {
+            frame.render_widget(aside.right_aligned(), areas.title);
+        }
 
-        let status = Paragraph::new(Line::from(self.status)).style(self.status_tone.style());
+        let status = match self.status_tone {
+            StatusTone::Neutral => hint_line(self.status),
+            _ => Line::from(self.status),
+        };
+        let style = self.status_tone.style().patch(surface::bar());
+        let status = Paragraph::new(status).style(style);
         frame.render_widget(status, areas.status);
     }
+}
+
+/// Sets the keys of a hint row apart from what they do. Other text keeps its plain style.
+fn hint_line(status: &str) -> Line<'_> {
+    let mut spans = vec![Span::raw(surface::indent())];
+    for part in status.split_inclusive("  ") {
+        match part.split_once(' ') {
+            Some((key, label)) if is_key(key) && !label.trim().is_empty() => {
+                spans.push(Span::styled(key, surface::accent()));
+                spans.push(Span::raw(" "));
+                spans.push(Span::styled(label, surface::supporting()));
+            }
+            _ => spans.push(Span::raw(part)),
+        }
+    }
+    Line::from(spans)
+}
+
+fn is_key(word: &str) -> bool {
+    word.chars().count() == 1
+        || matches!(word, "enter" | "space" | "Esc" | "Tab" | "{" | "}")
+        || matches!(
+            word,
+            "j/k" | "J/K" | "PgUp/PgDn" | "[/]" | "{/}" | "g/G" | "H/L" | "n/N" | "Enter"
+        )
 }
 
 /// Screen regions reserved by [`ViewChrome`].
@@ -304,8 +369,10 @@ pub struct ChromeAreas {
 
 impl ChromeAreas {
     /// Returns the width available to the one-line status row.
-    pub const fn status_width(self) -> u16 {
-        self.status.width
+    #[must_use]
+    pub fn status_width(self) -> u16 {
+        let indent = u16::try_from(surface::indent().len()).unwrap_or(0);
+        self.status.width.saturating_sub(indent)
     }
 }
 
@@ -316,6 +383,7 @@ mod tests {
     use ratatui::prelude::Color;
 
     use super::*;
+    use crate::styles::dialog;
 
     #[test]
     fn title_replaces_only_the_jj_program_name() {
@@ -351,7 +419,7 @@ mod tests {
             })
             .expect("draw help");
         let buffer = terminal.backend().buffer();
-        let blank = &buffer[(8, 3)];
+        let blank = &buffer[(8, 5)];
         assert_eq!(blank.symbol(), " ");
         assert_eq!(Some(blank.fg), dialog().fg);
         assert_eq!(Some(blank.bg), dialog().bg);
@@ -421,10 +489,10 @@ mod tests {
             .expect("draw wide selector");
 
         let buffer = terminal.backend().buffer();
-        let overlay = centered_rect(Rect::new(0, 0, 80, 24), 64, 6);
-        assert_eq!(buffer[(overlay.x + 2, overlay.y + 3)].symbol(), ">");
-        assert_eq!(buffer[(overlay.right() - 4, overlay.y + 3)].symbol(), "界");
-        assert_eq!(buffer[(overlay.x + 4, overlay.y + 4)].symbol(), "n");
+        let overlay = centered_rect(Rect::new(0, 0, 80, 24), 64, 5);
+        assert_eq!(buffer[(overlay.x + 2, overlay.y + 2)].symbol(), ">");
+        assert_eq!(buffer[(overlay.right() - 4, overlay.y + 2)].symbol(), "界");
+        assert_eq!(buffer[(overlay.x + 4, overlay.y + 3)].symbol(), "n");
         for y in overlay.top()..overlay.bottom() {
             for x in overlay.left()..overlay.right() {
                 // Ratatui resets the placeholder after a wide glyph; the glyph's leading cell

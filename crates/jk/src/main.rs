@@ -75,6 +75,7 @@ mod run_options;
 mod runner;
 mod squash;
 mod state;
+mod terminal_palette;
 #[cfg(test)]
 mod test_support;
 mod workspace_lifecycle;
@@ -187,6 +188,9 @@ fn main() -> Result<()> {
     };
 
     initialize_dialog_theme(args.dialog_theme);
+    if let Some(name) = repository_name(args.repository.as_deref()) {
+        jk_tui::surface::set_scope(name);
+    }
     run_terminal(
         app,
         source,
@@ -353,29 +357,44 @@ fn handle_key(
     dispatch_app_key(state, sources, key, app_key)
 }
 
+/// The directory name of the repository in use, to show in the title row.
+fn repository_name(repository: Option<&Path>) -> Option<String> {
+    let start = match repository {
+        Some(path) => path.canonicalize().ok()?,
+        None => std::env::current_dir().ok()?,
+    };
+    let root = start.ancestors().find(|path| path.join(".jj").is_dir())?;
+    Some(root.file_name()?.to_string_lossy().into_owned())
+}
+
 /// Query before the event loop owns terminal input; unsupported terminals keep a readable fallback.
 fn initialize_dialog_theme(preference: cli::DialogThemeOption) {
     use jk_tui::styles::DialogTheme;
     use terminal_colorsaurus::{QueryOptions, ThemeMode};
 
+    // `JK_TINTS=off` gives the look of a terminal that doesn't report its colors.
+    let ask = std::env::var_os("JK_TINTS").is_none_or(|tints| tints != "off")
+        && io::stdin().is_terminal()
+        && io::stdout().is_terminal();
+    let mut options = QueryOptions::default();
+    // A reply that arrives after the timeout is read as typing. Terminals that can't answer still
+    // reply to the query's second half, so only a stalled one waits this long.
+    options.timeout = Duration::from_secs(1);
+    let colors = ask
+        .then(|| terminal_colorsaurus::color_palette(options).ok())
+        .flatten();
+    if let Some(colors) = &colors {
+        jk_tui::surface::initialize(
+            colors.background.scale_to_8bit(),
+            colors.foreground.scale_to_8bit(),
+            crate::terminal_palette::query(Duration::from_secs(1)),
+        );
+    }
+    let is_light = colors.is_some_and(|colors| colors.theme_mode() == ThemeMode::Light);
     let theme = match preference {
         cli::DialogThemeOption::Light => DialogTheme::Light,
-        cli::DialogThemeOption::Dark => DialogTheme::Dark,
-        cli::DialogThemeOption::Auto => {
-            let mut options = QueryOptions::default();
-            options.timeout = Duration::from_millis(200);
-            if io::stdin().is_terminal()
-                && io::stdout().is_terminal()
-                && matches!(
-                    terminal_colorsaurus::theme_mode(options),
-                    Ok(ThemeMode::Light)
-                )
-            {
-                DialogTheme::Light
-            } else {
-                DialogTheme::Dark
-            }
-        }
+        cli::DialogThemeOption::Auto if is_light => DialogTheme::Light,
+        cli::DialogThemeOption::Auto | cli::DialogThemeOption::Dark => DialogTheme::Dark,
     };
     jk_tui::styles::initialize_dialog_theme(theme);
 }

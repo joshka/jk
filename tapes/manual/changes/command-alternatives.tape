@@ -34,10 +34,10 @@ Screenshot target/manual/command-alternatives-commit.png
 State target/manual/command-alternatives-commit.json
 Caption "Return to the log and refresh to show the repository after a command-mode mutation."
 Backspace
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 2s
 Type "r"
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 3s
 Hide
 Caption ""
@@ -68,10 +68,10 @@ Screenshot target/manual/command-alternatives-duplicate.png
 State target/manual/command-alternatives-duplicate.json
 Caption "Return to the log and refresh to show the repository after a command-mode mutation."
 Backspace
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 2s
 Type "r"
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 3s
 Hide
 Caption ""
@@ -101,10 +101,10 @@ Screenshot target/manual/command-alternatives-revert.png
 State target/manual/command-alternatives-revert.json
 Caption "Return to the log and refresh to show the repository after a command-mode mutation."
 Backspace
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 2s
 Type "r"
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 3s
 Hide
 Caption ""
@@ -134,10 +134,10 @@ Screenshot target/manual/command-alternatives-absorb.png
 State target/manual/command-alternatives-absorb.json
 Caption "Return to the log and refresh to show the repository after a command-mode mutation."
 Backspace
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 2s
 Type "r"
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 3s
 Hide
 Caption ""

@@ -718,7 +718,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("jk workspace list"));
+        assert!(rendered.contains("jk  workspace list"));
         assert!(rendered.contains("* default"));
         assert!(rendered.contains("/repo/default"));
         assert!(rendered.contains("change abc123"));

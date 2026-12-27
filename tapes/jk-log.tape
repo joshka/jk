@@ -32,21 +32,21 @@ Show
 Caption "The home log starts with the working-copy change selected."
 Type "\"$bin\" -R \"$fixture\" -n 3"
 Enter
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 1400ms
 Screenshot target/dogfood-artifacts/betamax/jk-log-initial.png
 State target/dogfood-artifacts/betamax/jk-log-initial.json
 
 Caption "L switches to the explicit jj log root view."
 Type "L"
-Wait+Screen "jk log"
+Wait+Screen "jk  log"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/jk-log-switched-log.png
 State target/dogfood-artifacts/betamax/jk-log-switched-log.json
 
 Caption "H returns to the home view without losing the selected change."
 Type "H"
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/jk-log-switched-home.png
 State target/dogfood-artifacts/betamax/jk-log-switched-home.json
@@ -92,7 +92,7 @@ Sleep 300ms
 Caption "Direct root commands open the same jk surface."
 Type "\"$bin\" -R \"$fixture\" log -n 3"
 Enter
-Wait+Screen "jk log"
+Wait+Screen "jk  log"
 Sleep 1400ms
 Screenshot target/dogfood-artifacts/betamax/jk-log-command.png
 State target/dogfood-artifacts/betamax/jk-log-command.json

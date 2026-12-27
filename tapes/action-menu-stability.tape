@@ -24,7 +24,7 @@ Enter
 Wait+Line
 Type "\"$JK_DEMO_BIN\" -R \"$JK_DEMO_REPO\""
 Enter
-Wait+Screen "/(?m)^jk *$/"
+Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Show
 
 Caption "Describe keeps the terminal cursor beside the wrapped text."

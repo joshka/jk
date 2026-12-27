@@ -208,12 +208,12 @@ impl AbandonConfirmation {
         } else {
             " Abandon this change? "
         };
-        frame.render_widget(Clear, panel);
-        frame.render_widget(Block::default().style(styles::dialog()), panel);
+        jk_tui::surface::open_panel(frame, panel);
         frame.render_widget(
-            Paragraph::new(title.trim()).style(styles::dialog().patch(styles::dialog_accent())),
+            Paragraph::new(title.trim()).style(styles::dialog_accent()),
             Rect::new(panel.x + 3, panel.y, content_width, 1),
         );
+        jk_tui::surface::danger_heading(frame, panel);
         let inner = Rect::new(
             panel.x + 3,
             panel.y + 2,

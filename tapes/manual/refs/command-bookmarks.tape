@@ -24,7 +24,7 @@ Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
 Type "B"
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Wait+Screen "incoming"
 Show
 Caption "The fetched incoming bookmark is remote-only. Track it through command mode."
@@ -36,7 +36,7 @@ Wait+Screen "Status: success"
 Wait+Screen "Started tracking"
 Sleep 3s
 Backspace
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Caption "Refresh the bookmark view to see the new local tracking bookmark."
 Type "r"
 Wait+Screen "incoming"
@@ -54,7 +54,7 @@ Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
 Type "B"
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Show
 
 Caption "Stop tracking that remote. The local incoming bookmark remains."
@@ -64,7 +64,7 @@ Enter
 Wait+Screen "Status: success"
 Sleep 3s
 Backspace
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Type "r"
 Wait+Screen "incoming"
 Sleep 3s
@@ -81,7 +81,7 @@ Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
 Type "B"
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Show
 
 Caption "Rename the local bookmark without changing its target or the remote's name."
@@ -91,7 +91,7 @@ Enter
 Wait+Screen "Status: success"
 Sleep 3s
 Backspace
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Type "r"
 Wait+Screen "local-review"
 Sleep 3s
@@ -108,7 +108,7 @@ Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Prepare remote workflow"
 Type "B"
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Show
 
 Caption "Forget the local name without queuing a deletion to push. The remote bookmark survives."
@@ -119,7 +119,7 @@ Wait+Screen "Status: success"
 Wait+Screen "Forgot 1 local bookmarks"
 Sleep 3s
 Backspace
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Type "r"
 Wait+Screen "incoming"
 Sleep 3s

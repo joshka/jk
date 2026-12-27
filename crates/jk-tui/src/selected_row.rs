@@ -8,6 +8,7 @@ use ratatui::layout::Rect;
 use ratatui::prelude::Style;
 
 use crate::styles::FOCUS;
+use crate::surface;
 
 const GUTTER_WIDTH: u16 = 3;
 
@@ -89,6 +90,21 @@ fn paint_marker(
         return;
     };
     if visible_line >= gutter.height {
+        return;
+    }
+    let y = gutter.y + visible_line;
+    let row = Rect {
+        width: frame.area().right().saturating_sub(gutter.x),
+        ..gutter
+    };
+    // The cursor becomes a filled edge once a tint carries the row; marks keep their symbol.
+    if column == 0 && surface::select_rows(frame, row, y..y + 1, focused) {
+        let edge = if focused {
+            surface::accent()
+        } else {
+            surface::supporting()
+        };
+        frame.buffer_mut().set_string(gutter.x, y, "▌", edge);
         return;
     }
     let style = if focused { FOCUS } else { Style::default() };

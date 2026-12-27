@@ -22,7 +22,7 @@ Enter
 Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" workspaces"
 Enter
-Wait+Screen "jk workspace list"
+Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
 Show
 Caption "Keep scratch: inspect the forget warning, then cancel."
@@ -37,7 +37,7 @@ Sleep 3s
 Screenshot target/manual/workspaces-lifecycle-cancel.png
 State target/manual/workspaces-lifecycle-cancel.json
 Type "n"
-Wait+Screen "jk workspace list"
+Wait+Screen "jk  workspace list"
 Sleep 2s
 
 Caption "Create a separate working directory. Its final path component becomes its workspace name."
@@ -99,7 +99,7 @@ Sleep 3s
 Backspace
 Wait+Screen "Command History"
 Backspace
-Wait+Screen "jk workspace list"
+Wait+Screen "jk  workspace list"
 
 Caption "Recover by reopening Rename and choosing an unused name."
 Type "a"

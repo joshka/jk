@@ -43,7 +43,7 @@ Caption "Enter opens the selected change: identity, description, then its patch.
 Enter
 
 Caption "Check the change identity before reading its patch. H or L returns to the log."
-Wait+Screen "jk show"
+Wait+Screen "jk  show"
 Sleep 2500ms
 Screenshot target/manual/inspect-orient-show.png
 State target/manual/inspect-orient-show.json
@@ -71,7 +71,7 @@ State target/manual/inspect-orient-status.json
 Type "L"
 Wait+Screen "Experiment with forecast caching"
 Type "L"
-Wait+Screen "jk log"
+Wait+Screen "jk  log"
 Sleep 2s
 Type "H"
 Wait+Screen "Experiment with forecast caching"

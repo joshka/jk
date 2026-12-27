@@ -39,5 +39,8 @@ bin-dir = "{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 disabled-strategies = ["quick-install", "compile"]
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.0", features = ["event", "stdio"] }
+
 [lints]
 workspace = true

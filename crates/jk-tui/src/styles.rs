@@ -4,6 +4,8 @@ use std::sync::OnceLock;
 
 use ratatui::prelude::{Color, Modifier, Style};
 
+use crate::surface;
+
 /// Leaves repository content and the surrounding canvas in the terminal's own palette.
 pub const CANVAS: Style = Style::new().fg(Color::Reset).bg(Color::Reset);
 /// Compatibility name for terminal-default canvas chrome; floating dialogs use [`dialog`].
@@ -47,7 +49,7 @@ pub fn initialize_dialog_theme(theme: DialogTheme) {
 /// background unless they deliberately supply another paired surface, such as a danger button.
 #[must_use]
 pub fn dialog() -> Style {
-    dialog_style(dialog_theme())
+    surface::dialog_surface().unwrap_or_else(|| dialog_style(dialog_theme()))
 }
 
 /// Returns a warning foreground with readable contrast on the active dialog background.
@@ -69,6 +71,9 @@ pub fn dialog_error() -> Style {
 /// Highlights short dialog titles, keyboard keys, and focused markers without filling their row.
 #[must_use]
 pub fn dialog_accent() -> Style {
+    if surface::dialog_surface().is_some() {
+        return surface::accent();
+    }
     let foreground = match dialog_theme() {
         DialogTheme::Dark => Color::Rgb(101, 212, 207),
         DialogTheme::Light => Color::Rgb(0, 103, 103),
@@ -79,6 +84,9 @@ pub fn dialog_accent() -> Style {
 /// Gives supporting dialog text lower emphasis while retaining readable contrast.
 #[must_use]
 pub fn dialog_supporting() -> Style {
+    if surface::dialog_surface().is_some() {
+        return surface::supporting();
+    }
     let foreground = match dialog_theme() {
         DialogTheme::Dark => Color::Rgb(161, 174, 190),
         DialogTheme::Light => Color::Rgb(82, 97, 114),
@@ -89,6 +97,9 @@ pub fn dialog_supporting() -> Style {
 /// Supplies a paired neutral surface for an actual dialog action region.
 #[must_use]
 pub fn dialog_action() -> Style {
+    if let Some(style) = surface::control() {
+        return style;
+    }
     match dialog_theme() {
         DialogTheme::Dark => Style::new()
             .fg(Color::Rgb(224, 230, 238))
@@ -102,6 +113,9 @@ pub fn dialog_action() -> Style {
 /// Supplies a paired accent surface for a focused ordinary action or a confirmation control.
 #[must_use]
 pub fn dialog_confirm() -> Style {
+    if let Some(style) = surface::focused_control() {
+        return style;
+    }
     match dialog_theme() {
         DialogTheme::Dark => Style::new()
             .fg(Color::Rgb(15, 29, 35))

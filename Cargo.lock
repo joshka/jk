@@ -823,6 +823,7 @@ dependencies = [
  "jk-tui",
  "ratatui",
  "ratatui-textarea",
+ "rustix",
  "terminal-colorsaurus",
  "tracing",
  "tracing-subscriber",

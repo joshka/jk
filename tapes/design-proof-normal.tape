@@ -40,7 +40,7 @@ State target/dogfood-artifacts/betamax/design-proof-normal-help.json
 
 Escape
 Type "d"
-Wait+Screen "jk diff"
+Wait+Screen "jk  diff"
 Wait+Screen "diff details"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-normal-diff.png
