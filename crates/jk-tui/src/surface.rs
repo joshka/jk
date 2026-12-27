@@ -1,0 +1,342 @@
+//! Tints for jk-owned surfaces, made from the terminal's own colors.
+//!
+//! jj's output keeps the user's ANSI colors, so a fixed palette would clash with most of them. Each
+//! surface is instead a step from the terminal's background toward one of its hues: blue for focus
+//! and headings, red for danger. Stepping toward the text color would only make grey. The steps are
+//! perceptual, so they look alike in any theme, and a theme without hues gets none. When the
+//! terminal doesn't report its colors there is no palette, and views keep their marker-only look.
+
+use std::sync::OnceLock;
+
+use ratatui::Frame;
+use ratatui::buffer::Cell;
+use ratatui::layout::Rect;
+use ratatui::prelude::{Color, Modifier, Style};
+use ratatui::widgets::{Block, Clear};
+
+use crate::styles::dialog;
+use crate::tint::{self, Rgb};
+
+/// Perceived distances from the background.
+mod step {
+    pub const BAR: f32 = 0.055;
+    pub const DIALOG: f32 = 0.06;
+    pub const HEADING: f32 = 0.10;
+    pub const SELECTION: f32 = 0.145;
+    pub const TITLE: f32 = 0.16;
+    pub const CONTROL: f32 = 0.19;
+}
+
+/// The least contrast for text that has to be read, and for text that may stay faint.
+const READABLE: f32 = 4.5;
+const FAINT: f32 = 3.0;
+/// Enough for bold accents, which need to keep their hue.
+const BOLD: f32 = 3.5;
+
+/// The hues jk uses, as their ANSI numbers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Hue {
+    /// Danger.
+    Red = 1,
+    /// Focus, headings and keys.
+    Blue = 4,
+    /// The change being moved: jj's color for change IDs.
+    Magenta = 5,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Palette {
+    background: Rgb,
+    foreground: Rgb,
+    ansi: [Rgb; 16],
+}
+
+impl Palette {
+    /// The normal or bright form of a hue, whichever is easier to read.
+    ///
+    /// Some themes, such as Solarized, use the bright numbers for greys, so the bright form must
+    /// keep most of the color.
+    fn hue(&self, hue: Hue) -> Rgb {
+        let (normal, bright) = (self.ansi[hue as usize], self.ansi[hue as usize + 8]);
+        let colored = tint::chroma(bright) >= tint::chroma(normal) * 0.6;
+        let clearer =
+            tint::contrast(bright, self.background) > tint::contrast(normal, self.background);
+        if colored && clearer { bright } else { normal }
+    }
+
+    fn surface(&self, hue: Hue, step: f32) -> Rgb {
+        // Screens show little difference between near-blacks, so those start with a longer step.
+        let lift = (0.19 - tint::lightness(self.background)).max(0.0) * 0.7;
+        // The normal form is the deeper one, so the tint is richer.
+        tint::toward(self.background, self.ansi[hue as usize], step + lift)
+    }
+
+    /// Puts a tint behind a cell, and keeps its text readable without changing the text's hue.
+    fn tint_cell(&self, cell: &mut Cell, behind: Rgb) {
+        cell.bg = color(behind);
+        let (text, least) = match (cell.fg, ansi_index(cell.fg)) {
+            (Color::Reset, _) => (self.foreground, READABLE),
+            (_, Some(8)) => (self.ansi[8], FAINT),
+            (_, Some(index)) => (self.ansi[index], READABLE),
+            _ => return,
+        };
+        cell.fg = color(tint::readable(text, behind, least));
+    }
+}
+
+static PALETTE: OnceLock<Palette> = OnceLock::new();
+
+/// Hues for a terminal that reports its background and text but not its palette.
+const COMMON: [Rgb; 16] = [
+    (34, 39, 52),
+    (194, 82, 85),
+    (82, 170, 96),
+    (173, 145, 60),
+    (72, 127, 212),
+    (175, 91, 209),
+    (38, 157, 154),
+    (180, 188, 202),
+    (90, 99, 119),
+    (228, 131, 131),
+    (117, 207, 132),
+    (199, 180, 97),
+    (118, 168, 242),
+    (213, 139, 240),
+    (82, 196, 192),
+    (223, 229, 238),
+];
+
+/// Records the terminal's colors, once, before the first frame.
+pub fn initialize(background: Rgb, foreground: Rgb, ansi: Option<[Rgb; 16]>) {
+    let _ = PALETTE.set(Palette {
+        background,
+        foreground,
+        ansi: ansi.unwrap_or(COMMON),
+    });
+}
+
+static SCOPE: OnceLock<String> = OnceLock::new();
+
+/// Names the repository in the title row of every view.
+pub fn set_scope(name: String) {
+    let _ = SCOPE.set(name);
+}
+
+/// The repository's name, if it was set.
+#[must_use]
+pub fn scope() -> Option<&'static str> {
+    SCOPE.get().map(String::as_str)
+}
+
+/// Fills the row of a panel's candidate, which its text marks with `>` or `›`.
+pub fn fill_candidate(frame: &mut Frame<'_>, panel: Rect) {
+    let Some(tint) = tinted(Hue::Blue, step::CONTROL) else {
+        return;
+    };
+    let buffer = frame.buffer_mut();
+    let x = panel.x.saturating_add(2);
+    if x >= panel.right() {
+        return;
+    }
+    for y in panel.top()..panel.bottom() {
+        if matches!(buffer[(x, y)].symbol(), ">" | "›") && buffer[(x + 1, y)].symbol() == " " {
+            buffer.set_style(Rect::new(panel.x, y, panel.width, 1), Style::new().bg(tint));
+            buffer[(x, y)].set_symbol(" ");
+            buffer[(panel.x, y)].set_symbol("▌").set_style(accent());
+        }
+    }
+}
+
+/// What goes before a row's text so that it starts at the column every screen uses.
+#[must_use]
+pub fn indent() -> &'static str {
+    if has_tints() { "   " } else { " " }
+}
+
+const fn color((r, g, b): Rgb) -> Color {
+    Color::Rgb(r, g, b)
+}
+
+fn tinted(hue: Hue, step: f32) -> Option<Color> {
+    PALETTE
+        .get()
+        .map(|palette| color(palette.surface(hue, step)))
+}
+
+fn background(hue: Hue, step: f32) -> Style {
+    tinted(hue, step).map_or_else(Style::new, |color| Style::new().bg(color))
+}
+
+/// The one accent for focus, keys and titles: the user's own blue, made readable if it isn't.
+#[must_use]
+pub fn accent() -> Style {
+    let color = PALETTE.get().map_or(Color::Cyan, |palette| {
+        let behind = palette.surface(Hue::Blue, step::HEADING);
+        color(tint::readable(palette.hue(Hue::Blue), behind, BOLD))
+    });
+    Style::new().fg(color).add_modifier(Modifier::BOLD)
+}
+
+/// The title and hint rows.
+#[must_use]
+pub fn bar() -> Style {
+    on_surface(step::BAR).unwrap_or_default()
+}
+
+/// A heading inside content.
+#[must_use]
+pub fn band() -> Style {
+    on_surface(step::HEADING).unwrap_or_default()
+}
+
+/// Text that supports what is beside it: key labels and scope.
+#[must_use]
+pub fn supporting() -> Style {
+    PALETTE.get().map_or_else(Style::new, |palette| {
+        let text = tint::mix(palette.foreground, palette.background, 0.2);
+        let behind = palette.surface(Hue::Blue, step::HEADING);
+        Style::new().fg(color(tint::readable(text, behind, READABLE)))
+    })
+}
+
+/// The dialog surface, when the terminal's colors are known.
+#[must_use]
+pub fn dialog_surface() -> Option<Style> {
+    on_surface(step::DIALOG)
+}
+
+/// A button or key region on a dialog.
+#[must_use]
+pub fn control() -> Option<Style> {
+    on_surface(step::CONTROL)
+}
+
+fn on_surface(step: f32) -> Option<Style> {
+    let palette = PALETTE.get()?;
+    let behind = palette.surface(Hue::Blue, step);
+    let text = tint::readable(palette.foreground, behind, READABLE);
+    Some(Style::new().fg(color(text)).bg(color(behind)))
+}
+
+/// The focused button: the accent, with whichever text reads best on it.
+#[must_use]
+pub fn focused_control() -> Option<Style> {
+    badge(Hue::Blue)
+}
+
+/// A filled label in one of the user's hues.
+#[must_use]
+pub fn badge(hue: Hue) -> Option<Style> {
+    let palette = PALETTE.get()?;
+    let fill = palette.hue(hue);
+    let text = tint::readable(palette.background, fill, READABLE);
+    Some(Style::new().fg(color(text)).bg(color(fill)))
+}
+
+/// Marks an open panel's heading as dangerous.
+pub fn danger_heading(frame: &mut Frame<'_>, panel: Rect) {
+    let Some(palette) = PALETTE.get() else {
+        return;
+    };
+    let heading = color(palette.surface(Hue::Blue, step::TITLE));
+    let behind = palette.surface(Hue::Red, step::TITLE);
+    let text = color(tint::readable(palette.hue(Hue::Red), behind, READABLE));
+    let screen = frame.area();
+    let buffer = frame.buffer_mut();
+    for x in screen.left()..screen.right() {
+        let cell = &mut buffer[(x, panel.y)];
+        if cell.bg == heading {
+            cell.set_bg(color(behind)).set_fg(text);
+        }
+    }
+}
+
+/// Whether the terminal told us its colors, so there are tints to tell surfaces apart.
+#[must_use]
+pub fn has_tints() -> bool {
+    PALETTE.get().is_some()
+}
+
+/// Clears and fills a floating panel, with a title row.
+pub fn open_panel(frame: &mut Frame<'_>, panel: Rect) {
+    frame.render_widget(Clear, panel);
+    frame.render_widget(Block::default().style(dialog()), panel);
+    let title = Rect {
+        height: panel.height.min(1),
+        ..panel
+    };
+    frame
+        .buffer_mut()
+        .set_style(title, background(Hue::Blue, step::TITLE));
+}
+
+/// Tints rows `first..end` of an area, keeping the hue of every color jj set.
+///
+/// A color that would sink into the tint is made lighter, or darker on a light background. Bright
+/// black, which jj uses for the rest of an ID, stays fainter than the others. Returns whether there
+/// was a palette to tint with.
+pub fn select_rows(
+    frame: &mut Frame<'_>,
+    area: Rect,
+    rows: std::ops::Range<u16>,
+    focused: bool,
+) -> bool {
+    let distance = if focused { step::SELECTION } else { step::BAR };
+    let Some(palette) = PALETTE.get() else {
+        return false;
+    };
+    let behind = palette.surface(Hue::Blue, distance);
+    let buffer = frame.buffer_mut();
+    for y in rows.start.max(area.top())..rows.end.min(area.bottom()) {
+        for x in area.left()..area.right() {
+            let cell = &mut buffer[(x, y)];
+            if cell.bg == Color::Reset {
+                palette.tint_cell(cell, behind);
+            }
+        }
+    }
+    true
+}
+
+/// The number of one of the terminal's 16 colors.
+const fn ansi_index(color: Color) -> Option<usize> {
+    Some(match color {
+        Color::Black => 0,
+        Color::Red => 1,
+        Color::Green => 2,
+        Color::Yellow => 3,
+        Color::Blue => 4,
+        Color::Magenta => 5,
+        Color::Cyan => 6,
+        Color::Gray => 7,
+        Color::DarkGray => 8,
+        Color::LightRed => 9,
+        Color::LightGreen => 10,
+        Color::LightYellow => 11,
+        Color::LightBlue => 12,
+        Color::LightMagenta => 13,
+        Color::LightCyan => 14,
+        Color::White => 15,
+        Color::Indexed(index) if index < 16 => index as usize,
+        _ => return None,
+    })
+}
+
+/// Puts a band behind each visible file heading of a diff.
+pub fn band_file_headings(frame: &mut Frame<'_>, area: Rect) {
+    let Some(palette) = PALETTE.get() else {
+        return;
+    };
+    let behind = palette.surface(Hue::Blue, step::HEADING);
+    let buffer = frame.buffer_mut();
+    for y in area.top()..area.bottom() {
+        let line = (area.left()..area.right())
+            .map(|x| buffer[(x, y)].symbol())
+            .collect::<String>();
+        if crate::diff_state::is_file_heading(line.trim_end()) {
+            for x in area.left()..area.right() {
+                palette.tint_cell(&mut buffer[(x, y)], behind);
+            }
+        }
+    }
+}

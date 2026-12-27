@@ -865,6 +865,11 @@ fn hunk_sections(rendered: &str, file_sections: &[FileSection]) -> Vec<HunkSecti
     hunks
 }
 
+/// Whether a plain-text line starts a file's section of a diff.
+pub fn is_file_heading(line: &str) -> bool {
+    file_header_path(line).is_some()
+}
+
 /// Extracts a stable file path from a visible `jj diff` file header line.
 fn file_header_path(line: &str) -> Option<String> {
     let line = strip_ansi(line);

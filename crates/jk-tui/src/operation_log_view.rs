@@ -16,7 +16,7 @@ use ratatui::widgets::Paragraph;
 use crate::chrome::{ViewChrome, render_help_overlay};
 use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
 use crate::rendered_log::rendered_text;
-use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::selected_row::{interaction_areas, paint_cursor, paint_extent};
 
 const DEFAULT_TITLE: &str = "jj op log";
 
@@ -391,6 +391,17 @@ impl OperationLogView {
         frame.render_widget(paragraph, content);
 
         if let Some(selected_line) = self.selected_rendered_line() {
+            let end = self
+                .snapshot
+                .rows
+                .iter()
+                .map(|row| row.rendered_line)
+                .filter(|line| *line > selected_line)
+                .min()
+                .unwrap_or(self.snapshot.rendered_lines.len());
+            for line in selected_line + 1..end {
+                paint_extent(frame, gutter, line, self.scroll_offset, !self.help_visible);
+            }
             paint_cursor(
                 frame,
                 gutter,
@@ -622,7 +633,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("jk op log"));
+        assert!(rendered.contains("jk  op log"));
         assert!(rendered.contains("@ op2"));
         assert!(rendered.contains("describe change"));
         assert!(rendered.contains("enter show"));

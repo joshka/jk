@@ -27,7 +27,7 @@ Show
 Caption "Name a change for review. The bookmark name can contain a literal asterisk."
 Sleep 2s
 Type "B"
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Wait+Screen "review-keep"
 Sleep 2s
 Type "c"
@@ -43,16 +43,16 @@ Sleep 3s
 Screenshot target/manual/refs-bookmarks-create.png
 State target/manual/refs-bookmarks-create.json
 Enter
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Wait+Screen "review-*"
 Sleep 2s
 Home
 Type "j"
 Enter
-Wait+Screen "jk show"
+Wait+Screen "jk  show"
 Sleep 3s
 Backspace
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 
 Caption "Move that one bookmark forward to the working change. Review the exact-name operand."
 Type "m"
@@ -65,7 +65,7 @@ Sleep 3s
 Screenshot target/manual/refs-bookmarks-move.png
 State target/manual/refs-bookmarks-move.json
 Enter
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Sleep 2s
 
 Caption "Cancel deletion once. The bookmark and its target remain unchanged."
@@ -76,7 +76,7 @@ Sleep 3s
 Screenshot target/manual/refs-bookmarks-delete.png
 State target/manual/refs-bookmarks-delete.json
 Escape
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Sleep 2s
 Caption "Confirm deletion. review-keep survives because the asterisk is matched literally."
 Type "x"
@@ -95,7 +95,7 @@ Enter
 Wait+Screen "jj bookmark create"
 Sleep 2s
 Enter
-Wait+Screen "jk bookmark list"
+Wait+Screen "jk  bookmark list"
 Wait+Screen "review-*"
 Sleep 3s
 Screenshot target/manual/refs-bookmarks-recovered.png

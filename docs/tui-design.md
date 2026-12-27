@@ -138,6 +138,15 @@ terminal appearance, with `--dialog-theme light` or `--dialog-theme dark` as an 
 Automatic detection runs once before input handling, with a bounded timeout and a readable dark
 fallback. Only jk-owned surfaces use this palette; the canvas and jj output keep their own colors.
 
+When the terminal reports its colors, tint jk-owned surfaces with them instead of a fixed palette.
+Make a tint by stepping from the background toward one of the theme's hues, never toward its text
+color, which only makes grey. Use blue for focus and headings, and red for danger. Steps are
+perceptual, text on a tint is adjusted until it is readable, and a theme without hues stays without
+them. Tint every line of the selected object, keeping jj's colors, and mark its edge.
+
+If the terminal doesn't report its colors, keep the markers and the light or dark dialog surface.
+`JK_TINTS=off` shows this look in any terminal.
+
 Support marker-only and high-contrast interaction treatments. In monochrome or reduced-color output,
 focus, marks, warnings, and selected options must remain distinguishable by symbols and wording.
 Terminal capability detection must have a safe fallback and an explicit override; uncertainty must

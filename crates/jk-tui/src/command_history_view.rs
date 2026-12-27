@@ -1042,7 +1042,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("jk Command History"));
+        assert!(rendered.contains("jk  Command History"));
         assert!(rendered.contains("fail log status"));
         assert!(rendered.contains("jj status"));
         assert!(rendered.contains("exit 1: workspace is stale"));

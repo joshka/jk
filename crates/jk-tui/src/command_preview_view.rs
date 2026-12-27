@@ -6,9 +6,10 @@ use jk_core::{CommandPreview, CommandPreviewWarning};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Span, Text};
-use ratatui::widgets::{Block, Clear, Paragraph, Wrap};
+use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::styles::{TITLE, dialog, dialog_accent, dialog_supporting, dialog_warning};
+use crate::surface;
 
 const MAX_PANEL_WIDTH: u16 = 78;
 const MIN_CONFIRM_WIDTH: u16 = 40;
@@ -113,13 +114,12 @@ impl CommandPreviewView {
             .height
             .saturating_sub(self.chrome_height(content_width));
         let max_scroll = text_height(&body, content_width).saturating_sub(body_height);
-        frame.render_widget(Clear, panel);
-        frame.render_widget(Block::default().style(dialog()), panel);
+        surface::open_panel(frame, panel);
 
-        let header_area = Rect::new(panel.x + 1, panel.y + 1, content_width, 1);
+        let header_area = Rect::new(panel.x + 1, panel.y, content_width, 1);
         let body_area = Rect::new(
             panel.x + 1,
-            header_area.bottom(),
+            header_area.bottom() + 1,
             content_width,
             body_height,
         );

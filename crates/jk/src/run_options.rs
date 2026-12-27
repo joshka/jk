@@ -360,8 +360,7 @@ impl RunOptionsDialog {
             width,
             height,
         );
-        frame.render_widget(Clear, panel);
-        frame.render_widget(Paragraph::new("").style(dialog()), panel);
+        jk_tui::surface::open_panel(frame, panel);
         let inner = Rect::new(panel.x + 1, panel.y, panel.width - 2, panel.height);
         frame.render_widget(
             Paragraph::new(Line::from(vec![

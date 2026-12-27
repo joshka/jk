@@ -133,6 +133,9 @@ at startup. Use `jk --dialog-theme light` or `jk --dialog-theme dark` to overrid
 is the default. Unsupported or slow terminals use the dark surface. This setting changes
 jk dialogs only; it preserves jj's configured graph, diff colors, and terminal background.
 
+In terminals that report their colors, the title row, selection, menus, and dialogs are tinted with
+your theme's own blue and red. Set `JK_TINTS=off` to turn the tints off.
+
 ## Run Direct Commands
 
 Press `:` to run a direct `jj` command without leaving the TUI:

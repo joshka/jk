@@ -22,7 +22,7 @@ Enter
 Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "jk() { \"$bin\" -R \"$repo\" \"$@\"; }; clear; \"$bin\" -R \"$repo\" diff --from main --to candidate --git"
 Enter
-Wait+Screen "jk diff --from main --to candidate --git"
+Wait+Screen "jk  diff --from main --to candidate --git"
 Show
 
 Caption "Compare two trees: main is the starting content, candidate is the ending content."
@@ -41,27 +41,27 @@ Sleep 2s
 Type "V"
 Type "j"
 Enter
-Wait+Screen "jk diff --from main --to candidate --summary"
+Wait+Screen "jk  diff --from main --to candidate --summary"
 Sleep 2s
 Type "V"
 Type "j"
 Enter
-Wait+Screen "jk diff --from main --to candidate --stat"
+Wait+Screen "jk  diff --from main --to candidate --stat"
 Sleep 2s
 Type "V"
 Type "j"
 Enter
-Wait+Screen "jk diff --from main --to candidate --types"
+Wait+Screen "jk  diff --from main --to candidate --types"
 Sleep 2s
 Type "V"
 Type "j"
 Enter
-Wait+Screen "jk diff --from main --to candidate --name-only"
+Wait+Screen "jk  diff --from main --to candidate --name-only"
 Sleep 2s
 Type "V"
 Type "j"
 Enter
-Wait+Screen "jk diff --from main --to candidate --git"
+Wait+Screen "jk  diff --from main --to candidate --git"
 Sleep 2s
 
 Caption "Color-words changes presentation while preserving the from/to operands."
@@ -84,7 +84,7 @@ Type "jk diff @"
 Enter
 
 Caption "The configured patch format compares one revision with its parent, rather than two chosen trees."
-Wait+Screen "jk diff -r @"
+Wait+Screen "jk  diff -r @"
 Sleep 2500ms
 Screenshot target/manual/inspect-diff-compare-revision.png
 State target/manual/inspect-diff-compare-revision.json

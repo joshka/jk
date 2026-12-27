@@ -39,7 +39,7 @@ Type "jk show @ @-"
 Enter
 
 Caption "Show both the working-copy change and its parent in one inspection view."
-Wait+Screen "jk show @ @-"
+Wait+Screen "jk  show @ @-"
 Sleep 2500ms
 Screenshot target/manual/inspect-root-forms-multi-show.png
 State target/manual/inspect-root-forms-multi-show.json
@@ -54,7 +54,7 @@ Type "jk status README.md config.json"
 Enter
 
 Caption "Filesets limit the listed paths; status still identifies the working copy and parent."
-Wait+Screen "jk status README.md config.json"
+Wait+Screen "jk  status README.md config.json"
 Sleep 2500ms
 Screenshot target/manual/inspect-root-forms-fileset-status.png
 State target/manual/inspect-root-forms-fileset-status.json

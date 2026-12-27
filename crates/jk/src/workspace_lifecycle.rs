@@ -9,7 +9,7 @@ use jk_tui::styles;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Span};
-use ratatui::widgets::{Clear, Paragraph, Wrap};
+use ratatui::widgets::{Paragraph, Wrap};
 
 const MIN_CONFIRM_WIDTH: u16 = 40;
 const MIN_CONFIRM_HEIGHT: u16 = 8;
@@ -189,8 +189,7 @@ impl WorkspaceLifecycleDialog {
             width,
             height,
         );
-        frame.render_widget(Clear, panel);
-        frame.render_widget(Paragraph::new("").style(styles::dialog()), panel);
+        jk_tui::surface::open_panel(frame, panel);
         frame.render_widget(
             Paragraph::new(Line::from(Span::styled(
                 format!("  {}", self.kind.title()),
