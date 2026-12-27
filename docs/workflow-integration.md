@@ -29,7 +29,8 @@ remain available; integration uses new change IDs and does not insert before unr
 - Rebase defaults to revision-only onto. Broader branch, descendant, and insertion modes are explicit.
 - `a s` uses ordered source marks and a distinct cursor destination for whole-change squash.
 - `a r` previews all-path copying from the selected exact commit into the working copy.
-- `W`, then `a`, offers workspace add, rename, forget metadata, and update-stale.
+- `W`, then `a`, offers workspace add, rename, forget metadata, and update-stale. The add
+  confirmation names the commit the new workspace starts from, as resolved by the installed jj.
 - Each new mutation requires a separate confirmation; cancel leaves the graph unchanged.
 - Commands run through the recorded runner, capture resulting operation IDs, and refresh on success.
 - Failure stays visible without refreshing away useful context. This stage offered no immutable

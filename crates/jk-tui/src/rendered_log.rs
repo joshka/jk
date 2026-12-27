@@ -301,6 +301,7 @@ const fn continuation_for_graph_character(character: char) -> char {
 
 /// Converts rendered terminal text into Ratatui text, falling back to plain visible text if ANSI
 /// parsing fails.
+#[must_use]
 pub fn rendered_text(rendered: &str) -> Text<'static> {
     rendered
         .into_text()

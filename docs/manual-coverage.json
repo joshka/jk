@@ -237,7 +237,7 @@
     },
     {
       "path": "crates/jk-cli/src/workspaces.rs",
-      "sha256": "eb7bc373d2c5a6631624790dfd30a2ebb2dd3ba72ab4f5e4c6a4063acfaa3ad0"
+      "sha256": "d96ed06ed333a5c8550371f785f1921b30e5c37308d96259180846232839f80f"
     },
     {
       "path": "crates/jk-core/src/command.rs",
@@ -5318,7 +5318,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn list_spec",
-          "line": 298
+          "line": 379
         }
       ],
       "scenario_ids": [
@@ -5351,7 +5351,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn status_spec",
-          "line": 316
+          "line": 397
         }
       ],
       "scenario_ids": [
@@ -5388,7 +5388,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn log_spec",
-          "line": 325
+          "line": 406
         }
       ],
       "scenario_ids": [
@@ -5424,7 +5424,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn diff_spec",
-          "line": 334
+          "line": 415
         }
       ],
       "scenario_ids": [
@@ -5455,7 +5455,7 @@
         "workspace metadata",
         "workspace files"
       ],
-      "result": "Creates a directory and registration.",
+      "result": "Creates a directory and registration, based on the commit shown as Starts from.",
       "verification": "Inspect the refreshed log and Command History (C); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -5467,7 +5467,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn add_spec",
-          "line": 363
+          "line": 444
         }
       ],
       "scenario_ids": [
@@ -5504,7 +5504,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn rename_spec",
-          "line": 382
+          "line": 463
         }
       ],
       "scenario_ids": [
@@ -5541,7 +5541,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn forget_spec",
-          "line": 400
+          "line": 481
         }
       ],
       "scenario_ids": [
@@ -5579,7 +5579,7 @@
         {
           "path": "crates/jk-cli/src/workspaces.rs",
           "symbol": "pub fn update_stale_spec",
-          "line": 343
+          "line": 424
         }
       ],
       "scenario_ids": [

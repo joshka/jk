@@ -8,7 +8,7 @@ use jk_core::JjCommandSpec;
 use jk_tui::styles;
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::prelude::{Line, Span};
+use ratatui::prelude::{Color, Line, Span};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 const MIN_CONFIRM_WIDTH: u16 = 40;
@@ -49,6 +49,8 @@ pub struct WorkspaceLifecycleDialog {
     workspace_root: PathBuf,
     input: String,
     command: Option<JjCommandSpec>,
+    /// Commits a new workspace will start from, as rendered by jj.
+    base: Option<String>,
     error: Option<String>,
     scroll: u16,
     can_confirm: bool,
@@ -80,6 +82,7 @@ impl WorkspaceLifecycleDialog {
             workspace_root: root,
             input: String::new(),
             command,
+            base: None,
             error: None,
             scroll: 0,
             can_confirm: false,
@@ -161,6 +164,7 @@ impl WorkspaceLifecycleDialog {
                     self.error = Some("Destination must end in a valid workspace name.".to_owned());
                     return;
                 };
+                self.base = source.load_add_base();
                 Some(source.add_spec(&destination, name))
             }
             WorkspaceLifecycleKind::Rename => Some(
@@ -224,6 +228,7 @@ impl WorkspaceLifecycleDialog {
                         Span::styled("Name        ", styles::dialog_supporting()),
                         Span::raw(destination_name(&self.input).unwrap_or_default()),
                     ]));
+                    lines.extend(base_lines(self.base.as_deref()));
                     lines.push(Line::from(""));
                 }
                 WorkspaceLifecycleKind::Rename => {
@@ -347,6 +352,36 @@ fn destination_name(input: &str) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+/// Shows where a new workspace starts, with one line for each parent commit.
+///
+/// Keeps jj's colors except its dim gray, which is close to unreadable on the dialog's fill.
+fn base_lines(base: Option<&str>) -> Vec<Line<'static>> {
+    let commits = base.map_or_else(
+        || vec![Line::from("jj's default (commit unavailable)")],
+        |base| jk_tui::rendered_text(base).lines,
+    );
+    commits
+        .into_iter()
+        .enumerate()
+        .map(|(index, mut commit)| {
+            for span in &mut commit.spans {
+                if matches!(span.style.fg, Some(Color::DarkGray | Color::Indexed(8))) {
+                    span.style = span.style.patch(styles::dialog_supporting());
+                }
+            }
+            let label = if index == 0 {
+                "Starts from "
+            } else {
+                "            "
+            };
+            commit
+                .spans
+                .insert(0, Span::styled(label, styles::dialog_supporting()));
+            commit
+        })
+        .collect()
+}
+
 fn wrap_command_line(command: &str, width: u16) -> Vec<Line<'static>> {
     let width = usize::from(width.max(1));
     let mut lines = Vec::new();
@@ -374,7 +409,7 @@ mod tests {
     use ratatui::backend::TestBackend;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Position;
-    use ratatui::prelude::{Color, Style};
+    use ratatui::prelude::Style;
 
     use super::*;
 
@@ -505,6 +540,68 @@ mod tests {
             spec.command_preview()
                 .command_line
                 .contains("'/repo/new workspace'")
+        );
+    }
+
+    fn reviewed_add_dialog(base: Option<&str>) -> WorkspaceLifecycleDialog {
+        let source = JjWorkspaces::default().with_repository("/repo/default");
+        let mut dialog = WorkspaceLifecycleDialog::new(
+            WorkspaceLifecycleKind::Add,
+            "scratch".to_owned(),
+            PathBuf::from("/repo/scratch"),
+            &source,
+        );
+        dialog.input = "../new".to_owned();
+        dialog.command = Some(source.add_spec(Path::new("/repo/new"), "new"));
+        dialog.base = base.map(ToOwned::to_owned);
+        dialog
+    }
+
+    fn rendered_rows(dialog: &mut WorkspaceLifecycleDialog, width: u16) -> Vec<String> {
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).expect("terminal");
+        terminal
+            .draw(|frame| dialog.render(frame))
+            .expect("dialog renders");
+        let buffer = terminal.backend().buffer();
+        (0..24)
+            .map(|y| {
+                (0..width)
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect::<String>()
+                    .trim()
+                    .to_owned()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn add_confirmation_shows_every_commit_the_workspace_starts_from() {
+        let base = "\u{1b}[1m\u{1b}[38;5;5mab\u{1b}[0m\u{1b}[38;5;8mcd\u{1b}[39m main | Trunk\nefgh Side\n";
+        for width in [44, 80] {
+            let rows = rendered_rows(&mut reviewed_add_dialog(Some(base)), width);
+            let first = rows
+                .iter()
+                .position(|row| row == "Starts from abcd main | Trunk")
+                .unwrap_or_else(|| panic!("missing base at width {width}: {rows:#?}"));
+            assert_eq!(rows[first + 1], "efgh Side");
+            assert!(rows.iter().any(|row| row == "Exact command"));
+        }
+
+        let lines = base_lines(Some(base));
+        let dim = lines[0]
+            .spans
+            .iter()
+            .find(|span| span.content == "cd")
+            .expect("dim id suffix");
+        assert_eq!(dim.style.fg, styles::dialog_supporting().fg);
+    }
+
+    #[test]
+    fn add_confirmation_does_not_guess_an_unresolved_base() {
+        let rows = rendered_rows(&mut reviewed_add_dialog(None), 80);
+        assert!(
+            rows.iter()
+                .any(|row| row == "Starts from jj's default (commit unavailable)")
         );
     }
 

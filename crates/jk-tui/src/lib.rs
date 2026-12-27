@@ -28,6 +28,7 @@ mod rendered_state;
 mod selected_row;
 pub mod styles;
 
+pub use rendered_log::rendered_text;
 pub use selected_row::content_width;
 
 /// Contextual command-help metadata and popup formatting.
