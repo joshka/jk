@@ -36,6 +36,9 @@ Press `Enter` in the log. The description comes first, then the diff, with line 
 changed words marked. Lists of bookmarks, workspaces, operations, and past commands do the same with
 their own answer.
 
+Code is colored by language, in your terminal's own colors. If the terminal doesn't report its colors,
+or the language isn't known, added lines are green and removed ones red instead.
+
 - `j` and `k` scroll, `Space` and `b` move a page, and `g` and `G` go to the ends.
 - `J` and `K` go to the next and previous change without returning to the log.
 - `/` searches, and `n` and `N` go to the next and previous match. Case matters.

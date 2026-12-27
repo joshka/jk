@@ -1,43 +1,73 @@
-//! A change as an answer: the rest of its description, then what it did to each file.
+//! A change as an answer: what it is, the rest of its description, then what it did to each file.
+//!
+//! The change keeps the colors jj gives its IDs, author, date and bookmarks. Its code is colored by
+//! language, in the terminal's own colors.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::OnceLock;
 
 use ratatui::Frame;
 use ratatui::layout::Rect;
+use ratatui::prelude::{Line, Modifier, Span};
 use ratatui::widgets::Paragraph;
-use ratatui_diff::{Diff, DiffDocument, DiffState, ViewMode};
+use ratatui_diff::{
+    Diff, DiffDocument, DiffState, FileSyntax, SyntaxError, SyntaxHighlighter, SyntaxSource,
+    SyntaxStyles, ViewMode,
+};
 
 use crate::ansi_text::strip_ansi;
-use crate::surface;
+use crate::surface::{self, Hue};
 
 /// The narrowest pane that can show two files side by side.
 pub const SIDE_BY_SIDE: u16 = 100;
 
+/// The jj template that [`Change::parse`] reads, before the Git patch.
+pub const TEMPLATE: &str = concat!(
+    r#"format_short_change_id(self.change_id()) ++ "\0""#,
+    r#" ++ format_short_commit_header(self) ++ "\0""#,
+    r#" ++ description.lines().skip(1).join("\n") ++ "\0""#,
+);
+
 /// A change, with one scroll position for its description and its diff.
 #[derive(Debug)]
 pub struct Change {
+    id: Line<'static>,
+    /// jj's line about the change: its IDs, author, date and bookmarks.
+    header: Line<'static>,
     description: Vec<String>,
+    /// Whether the header is part of it, because no list row says the same.
+    full: bool,
     diff: DiffDocument,
+    code: Option<SyntaxStyles>,
     state: DiffState,
     query: String,
-    /// The current match, when it is in the description.
+    /// The current match, when it is above the files.
     described: Option<usize>,
     /// Whether the next frame scrolls to the current match.
     reveal: bool,
 }
 
 impl Change {
-    /// Reads a description, a NUL, and a Git patch.
+    /// Reads what `jj show --git -T` prints for [`TEMPLATE`], in color.
     ///
     /// Returns nothing for output that isn't a change, such as an error from jj, so the caller can
-    /// show it as it is.
+    /// show it as it is. Coloring the code takes a moment, so call this away from the drawing
+    /// thread.
     #[must_use]
     pub fn parse(output: &str) -> Option<Self> {
-        let output = strip_ansi(output);
-        let (description, patch) = output.split_once('\0')?;
+        let mut parts = output.splitn(4, '\0');
+        let (id, header) = (parts.next()?, parts.next()?);
+        let (description, patch) = (strip_ansi(parts.next()?), strip_ansi(parts.next()?));
+        let line = |rendered: &str| {
+            let text = crate::rendered_text(rendered.trim());
+            text.lines.into_iter().next().unwrap_or_default()
+        };
         let diff = if patch.trim().is_empty() {
             DiffDocument::new(Vec::new()).ok()?
         } else {
             // The file's title bar already names it, so its Git header would only repeat that.
-            let mut files = DiffDocument::parse(patch).ok()?.files().to_vec();
+            let mut files = DiffDocument::parse(&patch).ok()?.files().to_vec();
             for file in &mut files {
                 file.metadata
                     .retain(|line| !line.starts_with("diff --git ") && !line.starts_with("index "));
@@ -49,22 +79,46 @@ impl Change {
             .lines()
             .map(str::to_owned)
             .collect::<Vec<_>>();
-        if diff.files().is_empty() {
-            if !description.is_empty() {
-                description.push(String::new());
-            }
-            description.push("(empty)".to_owned());
-        } else if !description.is_empty() {
+        if !description.is_empty() {
             description.push(String::new());
         }
+        if diff.files().is_empty() {
+            description.push("(empty)".to_owned());
+        }
         Some(Self {
+            id: line(id),
+            header: line(header),
             description,
+            full: false,
+            // Without tints, the red and green of a line's text are what marks it.
+            code: surface::has_tints().then(|| color_code(&diff)).flatten(),
             diff,
             state: DiffState::new(),
             query: String::new(),
             described: None,
             reveal: false,
         })
+    }
+
+    /// The change ID, in jj's colors.
+    #[must_use]
+    pub const fn id(&self) -> &Line<'static> {
+        &self.id
+    }
+
+    /// Whether to show jj's line about the change. A list beside it already says the same.
+    pub const fn set_full(&mut self, full: bool) {
+        self.full = full;
+    }
+
+    /// The lines above the files.
+    fn intro(&self) -> Vec<Line<'static>> {
+        let mut lines = Vec::new();
+        if self.full && self.header.width() > 0 {
+            lines.extend([self.header.clone(), Line::default()]);
+        }
+        lines.extend(self.description.iter().map(|line| describe(line)));
+        lines
     }
 
     /// Finds a text in the description and the files, and returns how often it is there.
@@ -76,16 +130,19 @@ impl Change {
         self.described_matches().len() + self.state.search_matches().len()
     }
 
-    /// The description's lines that match.
+    /// The lines above the files that match.
     fn described_matches(&self) -> Vec<usize> {
-        let query = self.query.as_str();
-        let matches = |line: &String| !query.is_empty() && line.contains(query);
-        (0..self.description.len())
-            .filter(|index| matches(&self.description[*index]))
+        if self.query.is_empty() {
+            return Vec::new();
+        }
+        let lines = self.intro().into_iter().enumerate();
+        lines
+            .filter(|(_, line)| line.to_string().contains(&self.query))
+            .map(|(index, _)| index)
             .collect()
     }
 
-    /// Makes a match the current one. Returns its row if it is in the description; one in a file
+    /// Makes a match the current one. Returns its row if it is above the files; one in a file
     /// scrolls into view when it is drawn, because only then is its row known.
     pub fn select_match(&mut self, index: usize) -> Option<usize> {
         let described = self.described_matches();
@@ -123,15 +180,20 @@ impl Change {
             width: (area.width + lead + 2).min(frame.area().right() - (area.x - lead)),
             ..area
         };
-        let intro = self.description.len();
+        let lines = self.intro();
+        let intro = lines.len();
         let mode = if side_by_side && area.width >= SIDE_BY_SIDE {
             ViewMode::Split
         } else {
             ViewMode::Unified
         };
-        let widget = Diff::new(&self.diff)
-            .theme(surface::diff_theme())
-            .mode(mode);
+        let theme = surface::diff_theme();
+        let plain = || Diff::new(&self.diff).theme(theme).mode(mode);
+        let widget = self
+            .code
+            .as_ref()
+            .and_then(|code| plain().syntax_styles(code).ok())
+            .unwrap_or_else(plain);
         // The diff only knows its length once it is laid out for this width.
         if !self.diff.files().is_empty() {
             frame.render_stateful_widget(&widget, wide, &mut self.state);
@@ -154,11 +216,12 @@ impl Change {
             ratatui::widgets::Block::new().style(surface::preview()),
             wide,
         );
-        let shown = self.description.get(scroll..).unwrap_or_default();
+        let shown = lines.get(scroll..).unwrap_or_default();
         let height = u16::try_from(shown.len())
             .unwrap_or(u16::MAX)
             .min(area.height);
-        frame.render_widget(Paragraph::new(shown.join("\n")), Rect { height, ..area });
+        frame.render_widget(Paragraph::new(shown.to_vec()), Rect { height, ..area });
+        surface::keep_readable(frame, Rect { height, ..area });
         let current = self.described.and_then(|line| line.checked_sub(scroll));
         surface::mark_matches(frame, Rect { height, ..area }, &self.query, current);
         let below = Rect {
@@ -171,6 +234,7 @@ impl Change {
             let offset = isize::try_from(scroll.saturating_sub(intro)).unwrap_or(isize::MAX);
             self.state.scroll_lines(offset);
             frame.render_stateful_widget(&widget, below, &mut self.state);
+            surface::recolor_code(frame, below, &theme);
             bleed(frame, below);
         }
         scroll
@@ -178,7 +242,7 @@ impl Change {
 
     /// The row to scroll to for the next or previous hunk (`}`, `{`) or file (`]`, `[`).
     pub fn jump(&mut self, scroll: usize, key: char) -> usize {
-        let intro = self.description.len();
+        let intro = self.intro().len();
         if scroll < intro {
             // The first file starts right after the description.
             return match key {
@@ -198,6 +262,103 @@ impl Change {
         }
         intro + self.state.offset()
     }
+}
+
+/// Colors the parts of a description's line that aren't prose: trailers, links and code.
+fn describe(line: &str) -> Line<'static> {
+    if let Some((key, value)) = line.split_once(": ")
+        && key.contains('-')
+        && key.starts_with(|first: char| first.is_ascii_uppercase())
+        && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        let key = Span::styled(format!("{key}: "), surface::supporting());
+        return Line::from(vec![
+            key,
+            Span::styled(value.to_owned(), surface::colored(Hue::Cyan)),
+        ]);
+    }
+    let mut spans = Vec::new();
+    // Every second part is between backticks, unless the last one is never closed.
+    let parts = line.split('`').collect::<Vec<_>>();
+    for (index, part) in parts.iter().enumerate() {
+        if index % 2 == 1 && index + 1 < parts.len() {
+            let code = Span::styled(format!("`{part}`"), surface::colored(Hue::Yellow));
+            spans.push(code);
+            continue;
+        }
+        let part = if index % 2 == 1 {
+            format!("`{part}")
+        } else {
+            (*part).to_owned()
+        };
+        for word in part.split_inclusive(' ') {
+            let style = if word.starts_with("https://") || word.starts_with("http://") {
+                surface::colored(Hue::Blue).add_modifier(Modifier::UNDERLINED)
+            } else {
+                ratatui::style::Style::new()
+            };
+            let text = word.trim_end_matches(' ');
+            spans.push(Span::styled(text.to_owned(), style));
+            spans.push(Span::raw(word[text.len()..].to_owned()));
+        }
+    }
+    Line::from(spans)
+}
+
+/// Colors every file in a language that is known. The rest keep the colors of their lines.
+fn color_code(diff: &DiffDocument) -> Option<SyntaxStyles> {
+    static HIGHLIGHTER: OnceLock<Option<SyntaxHighlighter>> = OnceLock::new();
+    let highlighter = HIGHLIGHTER
+        .get_or_init(|| SyntaxHighlighter::bundled(surface::CODE_THEME).ok())
+        .as_ref()?;
+    let mut known = HashMap::new();
+    let mut files = Vec::new();
+    for (file, changed) in diff.files().iter().enumerate() {
+        let path = changed.new_path.as_deref().or(changed.old_path.as_deref());
+        let Some(path) = path.map(Path::new) else {
+            continue;
+        };
+        // Some languages go by a file's whole name, such as `Makefile`.
+        let names = [path.extension(), path.file_name()];
+        let language = names
+            .into_iter()
+            .flatten()
+            .filter_map(|name| name.to_str())
+            .find(|name| {
+                *known
+                    .entry(*name)
+                    .or_insert_with(|| has_language(highlighter, name))
+            });
+        if let Some(language) = language {
+            files.push(FileSyntax {
+                file,
+                language,
+                source: SyntaxSource::Retained,
+            });
+        }
+    }
+    // One file with a line that is too long would leave all of them plain.
+    loop {
+        match highlighter.prepare(diff, &files) {
+            Ok(styles) => return Some(styles),
+            Err(
+                SyntaxError::LimitExceeded { position, .. } | SyntaxError::Engine { position, .. },
+            ) if files.iter().any(|input| input.file == position.file) => {
+                files.retain(|input| input.file != position.file);
+            }
+            Err(_) => return None,
+        }
+    }
+}
+
+fn has_language(highlighter: &SyntaxHighlighter, language: &str) -> bool {
+    let sample = DiffDocument::from_text("", "a");
+    let input = FileSyntax {
+        file: 0,
+        language,
+        source: SyntaxSource::Retained,
+    };
+    highlighter.prepare(&sample, &[input]).is_ok()
 }
 
 /// Continues each row's background into the columns beside it, so bars run from edge to edge.
@@ -226,15 +387,53 @@ mod tests {
 
     #[test]
     fn a_change_has_a_description_and_files() {
-        let change = Change::parse(&format!("\nWhy.\n\0{PATCH}")).expect("change");
+        let change = Change::parse(&format!("id\0header\0\nWhy.\n\0{PATCH}")).expect("change");
         assert_eq!(change.description, ["Why.", ""]);
         assert_eq!(change.diff.files().len(), 1);
     }
 
     #[test]
     fn an_empty_change_says_so() {
-        let change = Change::parse("\0").expect("change");
+        let change = Change::parse("id\0header\0\0").expect("change");
         assert_eq!(change.description, ["(empty)"]);
+    }
+
+    #[test]
+    fn a_full_change_starts_with_its_header() {
+        let output = format!("id\0\u{1b}[35mheader\u{1b}[0m\0Why.\n\0{PATCH}");
+        let mut change = Change::parse(&output).expect("change");
+        assert_eq!(change.search("header"), 0);
+        change.set_full(true);
+        assert_eq!(change.search("header"), 1);
+        assert_eq!(change.intro()[0].to_string(), "header");
+        assert_eq!(change.jump(0, ']'), 4);
+    }
+
+    #[test]
+    fn code_has_colors_when_its_language_is_known() {
+        let known = DiffDocument::parse(PATCH).expect("diff");
+        let styles = color_code(&known).expect("styles");
+        assert!(format!("{styles:?}").contains("Rgb"));
+        let other = PATCH.replace("a.rs", "a.unheard");
+        let unknown = DiffDocument::parse(&other).expect("diff");
+        let styles = color_code(&unknown).expect("styles");
+        assert!(!format!("{styles:?}").contains("Rgb"));
+    }
+
+    #[test]
+    fn a_description_keeps_its_text_when_it_is_colored() {
+        for line in [
+            "Plain  text.",
+            "Uses `code` and `more",
+            "See https://example.test/a now",
+            "Co-authored-by: A <a@example.test>",
+            "Note: `x`",
+            "",
+        ] {
+            assert_eq!(describe(line).to_string(), line);
+        }
+        assert_eq!(describe("Co-authored-by: A").spans.len(), 2);
+        assert_eq!(describe("Uses `code` now").spans[2].content, "`code`");
     }
 
     #[test]
@@ -244,7 +443,8 @@ mod tests {
 
     #[test]
     fn a_search_counts_the_description_and_then_the_files() {
-        let mut change = Change::parse(&format!("Why three.\n\0{PATCH}")).expect("change");
+        let mut change =
+            Change::parse(&format!("id\0header\0Why three.\n\0{PATCH}")).expect("change");
         assert_eq!(change.search("three"), 2);
         assert_eq!(change.select_match(0), Some(0));
         assert_eq!(change.select_match(1), None);
@@ -263,7 +463,7 @@ mod tests {
             .collect::<Vec<_>>();
         let added = added.join("\n");
         let patch = format!("diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1,40 @@\n{added}\n");
-        let mut change = Change::parse(&format!("Why.\n\0{patch}")).expect("change");
+        let mut change = Change::parse(&format!("id\0header\0Why.\n\0{patch}")).expect("change");
         assert_eq!(change.search("line 35"), 1);
         change.select_match(0);
         let mut terminal = Terminal::new(TestBackend::new(60, 12)).expect("terminal");
