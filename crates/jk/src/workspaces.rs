@@ -1,6 +1,5 @@
 use jk_cli::{WorkspaceListSnapshot, WorkspaceSummary};
 use jk_tui::log_view::LogAction;
-use jk_tui::rendered_view::RenderedAction;
 use jk_tui::workspaces_view::{WorkspaceViewRow, WorkspaceViewSnapshot, WorkspacesAction};
 
 pub fn workspace_view_snapshot(snapshot: WorkspaceListSnapshot) -> WorkspaceViewSnapshot {
@@ -44,45 +43,21 @@ pub fn update_stale_success_message(
     }
 }
 
-pub const fn workspace_action_for_log_action(action: LogAction) -> WorkspacesAction {
-    match action {
+/// What an action means on the workspace list, if anything.
+pub const fn workspace_action_for_log_action(action: LogAction) -> Option<WorkspacesAction> {
+    Some(match action {
         LogAction::Previous => WorkspacesAction::Previous,
         LogAction::Next => WorkspacesAction::Next,
-        LogAction::ScrollPreviousLine => WorkspacesAction::ScrollPreviousLine,
-        LogAction::ScrollNextLine => WorkspacesAction::ScrollNextLine,
-        LogAction::PagePrevious => WorkspacesAction::Previous,
-        LogAction::PageNext => WorkspacesAction::Next,
+        LogAction::PagePrevious => WorkspacesAction::PagePrevious,
+        LogAction::PageNext => WorkspacesAction::PageNext,
+        LogAction::HalfPagePrevious => WorkspacesAction::HalfPagePrevious,
+        LogAction::HalfPageNext => WorkspacesAction::HalfPageNext,
         LogAction::First => WorkspacesAction::First,
         LogAction::Last => WorkspacesAction::Last,
         LogAction::Refresh => WorkspacesAction::Refresh,
         LogAction::OpenDiff => WorkspacesAction::OpenDiff,
-        LogAction::ToggleExpanded => WorkspacesAction::OpenLog,
-        LogAction::ToggleHelp => WorkspacesAction::ToggleHelp,
-        LogAction::Quit => WorkspacesAction::Quit,
-        LogAction::Home | LogAction::Log | LogAction::CollapseExpanded => {
-            WorkspacesAction::ReturnBack
-        }
-        _ => WorkspacesAction::ReturnBack,
-    }
-}
-
-pub const fn workspace_inspection_action_for_log_action(action: LogAction) -> RenderedAction {
-    match action {
-        LogAction::Previous => RenderedAction::ScrollPrevious,
-        LogAction::Next => RenderedAction::ScrollNext,
-        LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        LogAction::PagePrevious => RenderedAction::PagePrevious,
-        LogAction::PageNext => RenderedAction::PageNext,
-        LogAction::ToggleMark => RenderedAction::PageNext,
-        LogAction::ClearMarks => RenderedAction::Ignore,
-        LogAction::First => RenderedAction::First,
-        LogAction::Last => RenderedAction::Last,
-        LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        LogAction::Refresh => RenderedAction::Refresh,
-        LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    }
+        _ => return None,
+    })
 }
 
 fn compact_update_stale_command(command: &str) -> &str {
@@ -167,50 +142,17 @@ mod tests {
     }
 
     #[test]
-    fn workspace_action_mapping_preserves_workspace_policy() {
-        assert_eq!(
-            workspace_action_for_log_action(LogAction::Next),
-            WorkspacesAction::Next
-        );
+    fn a_workspace_list_ignores_what_it_has_no_use_for() {
         assert_eq!(
             workspace_action_for_log_action(LogAction::PageNext),
-            WorkspacesAction::Next
+            Some(WorkspacesAction::PageNext)
         );
         assert_eq!(
             workspace_action_for_log_action(LogAction::OpenDiff),
-            WorkspacesAction::OpenDiff
+            Some(WorkspacesAction::OpenDiff)
         );
-        assert_eq!(
-            workspace_action_for_log_action(LogAction::ToggleExpanded),
-            WorkspacesAction::OpenLog
-        );
-        assert_eq!(
-            workspace_action_for_log_action(LogAction::Home),
-            WorkspacesAction::ReturnBack
-        );
-    }
-
-    #[test]
-    fn workspace_inspection_action_mapping_preserves_rendered_policy() {
-        assert_eq!(
-            workspace_inspection_action_for_log_action(LogAction::Next),
-            RenderedAction::ScrollNext
-        );
-        assert_eq!(
-            workspace_inspection_action_for_log_action(LogAction::ToggleMark),
-            RenderedAction::PageNext
-        );
-        assert_eq!(
-            workspace_inspection_action_for_log_action(LogAction::ClearMarks),
-            RenderedAction::Ignore
-        );
-        assert_eq!(
-            workspace_inspection_action_for_log_action(LogAction::Refresh),
-            RenderedAction::Refresh
-        );
-        assert_eq!(
-            workspace_inspection_action_for_log_action(LogAction::OpenDiff),
-            RenderedAction::ReturnToLog
-        );
+        for action in [LogAction::ToggleMark, LogAction::NextHunk] {
+            assert_eq!(workspace_action_for_log_action(action), None);
+        }
     }
 }

@@ -34,7 +34,7 @@ Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 500ms
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/jk-diff-open.png
@@ -86,14 +86,14 @@ Screenshot target/dogfood-artifacts/betamax/jk-diff-horizontal.png
 State target/dogfood-artifacts/betamax/jk-diff-horizontal.json
 
 Caption "Return to the log when the inspection is done."
-Type "L"
+Type "gh"
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/jk-diff-return-log.png
 State target/dogfood-artifacts/betamax/jk-diff-return-log.json
 
 Caption ""
-Type "q"
+Ctrl+c
 Hide
 Type "exit"
 Enter

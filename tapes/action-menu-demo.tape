@@ -37,10 +37,10 @@ Show
 Sleep 3s
 
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Caption "Change actions"
 Sleep 6s
-Type "m"
+Type "d"
 Wait+Screen "Describe revision"
 Caption "Rename a change"
 Sleep 3s
@@ -53,9 +53,9 @@ Caption ""
 Sleep 3s
 
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 1s
-Type "m"
+Type "d"
 Wait+Screen "Describe revision"
 Caption "Pick up where you left off"
 Sleep 3s
@@ -70,7 +70,7 @@ Sleep 3s
 
 Caption "Create a child change"
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "n"
 Wait+Screen "Created new change"
@@ -80,7 +80,7 @@ State target/dogfood-artifacts/betamax/action-menu-concise-new-20260918.json
 
 Caption "Abandon an empty change"
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "a"
 Wait+Screen "Abandoned revision"
@@ -94,7 +94,7 @@ Caption "Abandon the cache experiment"
 Type "j"
 Sleep 3s
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "a"
 Wait+Screen "Abandon this change?"
@@ -102,7 +102,7 @@ Caption "This change contains work. Confirm before removing it."
 Sleep 8s
 Screenshot target/dogfood-artifacts/betamax/action-menu-concise-confirm-20260918.png
 State target/dogfood-artifacts/betamax/action-menu-concise-confirm-20260918.json
-Type "y"
+Enter
 Wait+Screen "Abandoned revision"
 Caption "Experiment removed. Earlier work intact."
 Sleep 4s

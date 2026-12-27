@@ -85,7 +85,7 @@ pub(crate) fn execute_workspace_lifecycle_with_runner<R: JjCommandRunner>(
                     &stdout,
                 )
             } else {
-                format!("{action_title} succeeded · C history · o operations")
+                format!("{action_title} succeeded · g c history · g o operations")
             })
         }
         Ok(output) => {
@@ -137,10 +137,6 @@ pub fn push_status_with_runner<R: JjCommandRunner>(
     status_source: &JjStatus,
     runner: R,
 ) {
-    if !matches!(state.views.active(), AppView::Log(_)) {
-        return;
-    }
-
     let query = StatusQuery::default();
     let mut runner = RecordingJjCommandRunner::new(
         runner,
@@ -155,9 +151,11 @@ pub fn push_status_with_runner<R: JjCommandRunner>(
             });
         }
         Err(error) => {
-            if let AppView::Log(log) = state.views.active_mut() {
-                log.show_error(error.to_string());
-            }
+            let title = status_source.spec_for(&query).title().to_owned();
+            state.views.push(AppView::Status {
+                view: RenderedView::from_error("the working copy", title, error.to_string()),
+                query,
+            });
         }
     }
 }

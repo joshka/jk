@@ -42,12 +42,12 @@ In this source checkout, you can:
 - navigate, search, fold, and compare diffs without losing the selected revision;
 - use `:` for captured jj commands and `!` for shell-free captured external commands;
 - describe inline and use the action menu for New, Edit, Undo, Redo, and Abandon;
-- use `a R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
+- use `a r` to choose rebase roles and a destination, `a s` for whole-change squash, and `a t` to
   restore all paths from the selected commit into the working copy;
 - review rebase, squash, and restore commands before confirmation, adjust their Run Options, and
   inspect recorded results and links to the resulting operation;
-- use `W` to inspect, add, rename, forget, and update stale workspaces;
-- use `B` for bookmarks, confirmed fetch from an explicit remote, and scoped push dry-runs.
+- use `g w` to inspect, add, rename, forget, and update stale workspaces;
+- use `g b` for bookmarks, confirmed fetch from an explicit remote, and scoped push dry-runs.
 
 The main canvas inherits terminal colors. A separate gutter identifies the cursor and marked
 changes without replacing jj's graph symbols or semantic text colors. Explicit log refresh runs
@@ -79,19 +79,16 @@ See [recording and reviewing scenarios](docs/manual-recordings.md) and the
 
 Start with `jk` or `jk log`, then use:
 
-- `Enter`, `d`, and `v` to inspect the selected change; `s` for repository status;
+- `Enter` to read the selected change, `d` to start at its files, and `Esc` to step back;
+- `g` to go to the log, status, bookmarks, workspaces, Operation Log, or Command History;
+- `a` to describe, squash, rebase, abandon, or restore a change, start a new one, undo, or redo;
+  each row says whether it runs at once or asks first;
+- `v` for jj's own diff, the evolog, or another log template;
+- `/` to find a change, and `Space` to mark several;
+- `f` inside a rebase, squash, or restore to edit its Run Options;
 - `:` to run a direct `jj` command or `!` to run an external executable without shell
   interpretation;
-- `a`, then `a` to abandon the selected change: empty changes run immediately; other changes open
-  a confirmation with Cancel selected;
-- `a`, then `r` to preview restoring all paths from the selected revision into `@`;
-- `a`, then `m` to edit and save a description inline; choose New, Edit, Undo, or Redo from `a`
-  to run them immediately;
-- `C` and `o` to inspect Command History and Operation Log;
-- `a R` to select a rebase destination and review the command;
-- `o` inside a supported mutation preview to edit its Run Options;
-- `B` for bookmarks and remote workflows;
-- `W` for workspace inspection and lifecycle actions.
+- `?` for every key on the screen you are on.
 
 ![jk diff view](https://www.joshka.net/jk-screenshots/assets/jk-diff-v3.gif)
 

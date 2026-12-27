@@ -5,9 +5,9 @@
 //! previews. Views consume caller-provided snapshots; the calling application executes commands and
 //! supplies refreshed data.
 //!
-//! [`command_discovery`] supplies contextual action/help metadata and formatting. [`styles`]
-//! defines the shared canvas, dialog, focus, hint, and action roles. These roles style jk-owned
-//! controls while preserving the colors supplied by jj in rendered content.
+//! [`command_discovery`] supplies the keys, menus, and help of each screen. [`styles`] defines the
+//! shared canvas, dialog, focus, hint, and action roles. These roles style jk-owned controls while
+//! preserving the colors supplied by jj in rendered content.
 
 pub mod bookmark_view;
 pub mod command_history_view;
@@ -36,13 +36,11 @@ mod tint;
 
 pub use selected_row::content_width;
 
-/// Contextual command-help metadata and popup formatting.
+/// What the keys do on each screen, for menus and help.
 pub mod command_discovery {
     pub use crate::chrome::overlay_line;
     pub use crate::keymap::{
-        ActionMenuAction, ActionMenuGroup, ActionMenuRow, ActionMenuSafety, BindingContext,
-        CommandFamily, DiscoveryRow, action_menu_rows, discovery_len, discovery_lines,
-        discovery_lines_for_width, discovery_lines_for_width_and_rows, discovery_rows,
-        discovery_scroll_limit,
+        BindingContext, HelpSection, Menu, MenuAction, MenuRow, adaptive_hotbar as hints,
+        help_page, help_sections, menu_rows, set_first_screen,
     };
 }

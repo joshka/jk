@@ -40,7 +40,7 @@ End
 Sleep 3s
 Screenshot target/dogfood-artifacts/betamax/abandon-confirmation-long-bottom-20260919.png
 State target/dogfood-artifacts/betamax/abandon-confirmation-long-bottom-20260919.json
-Type "n"
+Escape
 Wait+Screen "Tune forecast caching"
 Sleep 1s
 Hide

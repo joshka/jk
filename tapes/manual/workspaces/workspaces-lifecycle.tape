@@ -29,20 +29,20 @@ Caption "Keep scratch: inspect the forget warning, then cancel."
 Sleep 2s
 Type "j"
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Sleep 2s
 Type "f"
 Wait+Screen "Files are not deleted"
 Sleep 3s
 Screenshot target/manual/workspaces-lifecycle-cancel.png
 State target/manual/workspaces-lifecycle-cancel.json
-Type "n"
+Escape
 Wait+Screen "jk  workspace list"
 Sleep 2s
 
 Caption "Create a separate working directory. Its final path component becomes its workspace name."
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "a"
 Wait+Screen "Destination path"
 Type "../manual-added"
@@ -60,7 +60,7 @@ Sleep 3s
 
 Caption "Rename the selected workspace metadata. Its directory stays at manual-added."
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "r"
 Wait+Screen "New workspace name"
 Type "manual-renamed"
@@ -75,7 +75,7 @@ Sleep 2s
 
 Caption "A name collision fails without replacing either workspace."
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "r"
 Wait+Screen "New workspace name"
 Type "default"
@@ -89,7 +89,7 @@ Screenshot target/manual/workspaces-lifecycle-collision.png
 State target/manual/workspaces-lifecycle-collision.json
 
 Caption "Command History opens on the last successful operation. Home selects the newest failed command."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Home
 Sleep 2s
@@ -103,7 +103,7 @@ Wait+Screen "jk  workspace list"
 
 Caption "Recover by reopening Rename and choosing an unused name."
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "r"
 Wait+Screen "New workspace name"
 Type "manual-ready"
@@ -117,12 +117,12 @@ Sleep 3s
 
 Caption "Forget the new workspace metadata. Its directory and checked-out files remain on disk."
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "f"
 Wait+Screen "Files are not deleted"
 Wait+Screen "manual-ready"
 Sleep 3s
-Type "y"
+Enter
 Wait+Screen "Forget workspace metadata succeeded"
 Wait+Screen "scratch"
 Sleep 3s

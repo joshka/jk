@@ -29,12 +29,12 @@ Enter
 Wait+Screen "Prepare remote workflow"
 Show
 Caption "Inspect bookmarks, then choose a named remote and confirm fetch."
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-bookmarks.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-bookmarks.json
-Type "c"
+Type "ac"
 Wait+Screen "Bookmark mutation"
 Sleep 600ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-create.png
@@ -47,13 +47,13 @@ Sleep 1800ms
 Escape
 Wait+Screen "Bookmark mutation"
 Escape
-Type "x"
+Type "ad"
 Wait+Screen "jj bookmark delete"
 Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-delete.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-delete.json
 Escape
-Type "F"
+Type "af"
 Wait+Screen "Fetch from remote"
 Sleep 1400ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-chooser.png
@@ -69,7 +69,7 @@ Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-result.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-result.json
 Backspace
-Type "P"
+Type "ap"
 Wait+Screen "Push dry-run"
 Sleep 1200ms
 Enter
@@ -79,7 +79,7 @@ Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-push-preview
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-push-preview.json
 Escape
 Escape
-Type "q"
+Ctrl+c
 Caption ""
 Hide
 Type "exit"

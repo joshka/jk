@@ -37,12 +37,12 @@ Sleep 2s
 Space
 Wait+Screen "mark 1/1"
 Sleep 2s
-Type "c"
+Escape
 Type "k"
 Caption "Enter opens the selected change: identity, description, then its patch."
 Enter
 
-Caption "Check the change identity before reading its patch. H or L returns to the log."
+Caption "Check the change identity before reading its patch. Escape steps back to the log."
 Wait+Screen "jk  show"
 Sleep 2500ms
 Screenshot target/manual/inspect-orient-show.png
@@ -55,12 +55,12 @@ Wait+Screen "cache"
 Sleep 2s
 Type "n"
 Sleep 2s
-Type "L"
+Type "gl"
 Wait+Screen "Experiment with forecast caching"
 Caption "Status always describes the working copy, even when another log row is selected."
 Type "j"
 Sleep 2s
-Type "s"
+Type "gs"
 
 Caption "Status lists the changed paths and the working-copy and parent revisions."
 Wait+Screen "Working copy changes:"
@@ -68,12 +68,12 @@ Sleep 2500ms
 Screenshot target/manual/inspect-orient-status.png
 State target/manual/inspect-orient-status.json
 
-Type "L"
+Type "gl"
 Wait+Screen "Experiment with forecast caching"
-Type "L"
+Type "gl"
 Wait+Screen "jk  log"
 Sleep 2s
-Type "H"
+Type "gh"
 Wait+Screen "Experiment with forecast caching"
 Type "r"
 
@@ -85,7 +85,7 @@ State target/manual/inspect-orient-returned.json
 
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" inspection inspect-orient"
 Enter

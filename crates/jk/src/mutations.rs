@@ -1,7 +1,9 @@
 use jk_cli::{
-    AbandonQuery, JjAbandon, JjBookmarks, JjCommandRunner, JjLog, JjRecovery, JjRestore,
-    RecordingJjCommandRunner, RecoveryCommand, RestoreQuery,
+    AbandonQuery, JjAbandon, JjBookmarks, JjCommandRunner, JjLog, JjRestore, JjWorkspaces,
+    RecordingJjCommandRunner, RestoreQuery,
 };
+#[cfg(test)]
+use jk_cli::{JjRecovery, RecoveryCommand};
 use jk_core::{CommandSource, OperationLoadPolicy, SourceAction, SourceView, WorkingCopyPolicy};
 
 use crate::abandon_confirmation::AbandonConfirmation;
@@ -26,6 +28,10 @@ pub(crate) fn execute_pending_command_with_runner<R: JjCommandRunner>(
     runner: R,
 ) {
     state.cancel_log_refresh();
+    // The graph shows what came of a command. A new description is best read where it was changed.
+    if pending.source_action != SourceAction::DescribeRevision {
+        state.reader.close();
+    }
     let command_source = CommandSource::new(SourceView::Log, pending.source_action.clone())
         .with_key(pending.source_key);
     let reselect_change_id = pending.reselect_change_id.clone();
@@ -124,7 +130,8 @@ fn confirm_bookmark_command_preview_with_runner(
             ) {
                 state.modes.pop();
             }
-            crate::bookmark_routes::refresh_bookmarks_with_runner(state, bookmarks_source, runner)
+            crate::bookmark_routes::refresh_bookmarks_with_runner(state, bookmarks_source, runner);
+            state.show_toast(pending.success_message);
         }
         Ok(output) => {
             let message =
@@ -148,6 +155,37 @@ fn confirm_bookmark_command_preview_with_runner(
                 view.show_error(format!("failed to run {}: {error}", pending.failure_label));
             }
         }
+    }
+}
+
+/// Runs a confirmed undo or redo on the workspace list, and loads the list again.
+pub fn confirm_recovery_on_workspaces(
+    state: &mut AppState,
+    workspaces_source: &JjWorkspaces,
+    pending: PendingCommandPreview,
+) {
+    state.cancel_log_refresh();
+    let command_source = CommandSource::new(SourceView::Workspaces, pending.source_action.clone())
+        .with_key(pending.source_key);
+    let mut runner = crate::recording_runner(&mut state.history, command_source);
+    let problem = match runner.run_confirmed_mutation(&pending.preview.spec) {
+        Ok(output) if output.status.success() => None,
+        Ok(output) => Some(command_failure_message(
+            pending.failure_label,
+            &output.stderr,
+            &output.stdout,
+        )),
+        Err(error) => Some(format!("failed to run {}: {error}", pending.failure_label)),
+    };
+    let AppState { views, history, .. } = state;
+    let AppView::Workspaces { view } = views.active_mut() else {
+        return;
+    };
+    if let Some(problem) = problem {
+        view.show_error(problem);
+    } else {
+        crate::refresh::refresh_workspaces(view, history, workspaces_source);
+        state.show_toast(pending.success_message);
     }
 }
 
@@ -236,22 +274,7 @@ pub(crate) fn abandon_or_preview_with_runner<R: JjCommandRunner>(
     });
 }
 
-/// Runs an operation recovery command through the recorded mutation path.
-pub fn execute_recovery_action(
-    state: &mut AppState,
-    source: &mut JjLog,
-    recovery_source: &JjRecovery,
-    command: RecoveryCommand,
-) {
-    execute_recovery_action_with_runner(
-        state,
-        source,
-        recovery_source,
-        command,
-        crate::runner::system_runner(),
-    );
-}
-
+#[cfg(test)]
 pub(crate) fn execute_recovery_action_with_runner<R: JjCommandRunner>(
     state: &mut AppState,
     source: &mut JjLog,
@@ -319,6 +342,8 @@ fn selected_revision_id(state: &AppState) -> Option<String> {
 }
 
 fn show_log_error(state: &mut AppState, message: String) {
+    // The message is on the bottom row of the list.
+    state.reader.close();
     if let AppView::Log(log) = state.views.active_mut() {
         log.show_error(message);
     }

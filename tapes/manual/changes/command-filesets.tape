@@ -54,9 +54,12 @@ Show
 Sleep 2s
 Caption "Undo recombines both paths before trying a path-specific restore."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 3s
 Caption "Restore config.json from the parent. The cache implementation stays in the working copy."
@@ -80,7 +83,7 @@ Screenshot target/manual/command-filesets-retained.png
 State target/manual/command-filesets-retained.json
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" command-filesets-restored"
 Enter

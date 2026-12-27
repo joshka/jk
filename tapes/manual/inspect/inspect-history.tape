@@ -25,8 +25,8 @@ Enter
 Wait+Screen "Experiment with forecast caching"
 Show
 
-Caption "v shows earlier versions of this change, including description rewrites."
-Type "v"
+Caption "v e shows earlier versions of this change, including description rewrites."
+Type "ve"
 
 Caption "Evolution follows one change through rewrites; it is different from the repository operation log."
 Wait+Screen "jk  evolog"
@@ -34,7 +34,7 @@ Sleep 2500ms
 Screenshot target/manual/inspect-history-evolog.png
 State target/manual/inspect-history-evolog.json
 
-Type "L"
+Type "gl"
 Wait+Screen "Experiment with forecast caching"
 Caption "Command mode can run the same read-only evolog command with explicit operands."
 Type ":"
@@ -65,8 +65,8 @@ Sleep 2500ms
 Screenshot target/manual/inspect-history-interdiff.png
 State target/manual/inspect-history-interdiff.json
 
-Caption "C keeps both the failure and the successful retry available during this session."
-Type "C"
+Caption "g c keeps both the failure and the successful retry available during this session."
+Type "gc"
 
 Caption "Inspect command history to verify the command, exit status, output, and operation metadata."
 Wait+Screen "command history"
@@ -76,7 +76,7 @@ State target/manual/inspect-history-history.json
 
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" inspection inspect-history"
 Enter

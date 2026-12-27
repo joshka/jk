@@ -26,9 +26,11 @@ Enter
 Wait+Screen "Rebase source"
 Space
 Type "j"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/destination"
+Enter
+Sleep 500ms
 Enter
 Wait+Screen "Source role:"
 Show
@@ -36,13 +38,13 @@ Caption "Run options apply to this exact command and its fixed repository."
 Sleep 650ms
 Screenshot target/dogfood-artifacts/betamax/run-options-narrow-initial-preview.png
 State target/dogfood-artifacts/betamax/run-options-narrow-initial-preview.json
-Type "o"
-Wait+Screen "Run options"
+Type "f"
+Wait+Screen "Flags"
 Wait+Screen "snapshot/update"
 Sleep 650ms
 Screenshot target/dogfood-artifacts/betamax/run-options-narrow-drawer.png
 State target/dogfood-artifacts/betamax/run-options-narrow-drawer.json
-Enter
+Space
 Wait+Screen "ignore"
 Caption "Escape discards the draft working-copy policy."
 Escape
@@ -50,11 +52,11 @@ Wait+Screen "Source role:"
 Sleep 650ms
 Screenshot target/dogfood-artifacts/betamax/run-options-narrow-cancelled-preview.png
 State target/dogfood-artifacts/betamax/run-options-narrow-cancelled-preview.json
-Type "o"
+Type "f"
 Wait+Screen "snapshot/update"
-Enter
+Space
 Wait+Screen "ignore"
-Type "a"
+Enter
 Wait+Screen "Source role:"
 Wait+Screen "--ignore-working-copy"
 Caption "Apply changes the exact command; Enter is still required to execute it."

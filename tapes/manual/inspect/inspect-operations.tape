@@ -25,8 +25,8 @@ Enter
 Wait+Screen "Experiment with forecast caching"
 Show
 
-Caption "o opens repository operations: snapshots of source-control actions, not source revisions."
-Type "o"
+Caption "g o opens repository operations: snapshots of source-control actions, not source revisions."
+Type "go"
 
 Caption "Choose an operation to understand what changed in repository metadata and history."
 Wait+Screen "jk  op log"
@@ -59,7 +59,7 @@ Sleep 2500ms
 Screenshot target/manual/inspect-operations-diff.png
 State target/manual/inspect-operations-diff.json
 
-Type "L"
+Escape
 Wait+Screen "jk  op log"
 Type "r"
 Wait+Screen "jk  op log"

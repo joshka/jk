@@ -20,7 +20,7 @@ use crate::ansi_text::strip_ansi;
 use crate::surface::{self, Hue};
 
 /// The narrowest pane that can show two files side by side.
-pub const SIDE_BY_SIDE: u16 = 100;
+const SIDE_BY_SIDE: u16 = 100;
 
 /// The jj template that [`Change::parse`] reads, before the Git patch.
 pub const TEMPLATE: &str = concat!(

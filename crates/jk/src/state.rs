@@ -6,7 +6,7 @@ use jk_cli::{
 };
 use jk_core::CommandHistory;
 use jk_tui::bookmark_view::BookmarkView;
-use jk_tui::command_discovery::{ActionMenuAction, BindingContext};
+use jk_tui::command_discovery::{BindingContext, Menu, MenuAction};
 use jk_tui::command_history_view::CommandHistoryView;
 use jk_tui::diff_view::DiffView;
 use jk_tui::log_view::LogView;
@@ -85,6 +85,30 @@ pub enum AppView {
         view: RenderedView,
         query: WorkspaceInspectionQuery,
     },
+}
+
+impl AppView {
+    /// The view of rendered text, for the screens that are one.
+    pub(crate) fn rendered_mut(&mut self) -> Option<&mut RenderedView> {
+        match self {
+            Self::Show { view, .. }
+            | Self::Evolog { view, .. }
+            | Self::Status { view, .. }
+            | Self::CommandHistoryDetails { view }
+            | Self::CommandOutput { view, .. }
+            | Self::OperationShow { view, .. }
+            | Self::OperationDiff { view, .. }
+            | Self::WorkspaceStatus { view, .. }
+            | Self::WorkspaceLog { view, .. }
+            | Self::WorkspaceDiff { view, .. } => Some(view),
+            Self::Bookmarks { .. }
+            | Self::Log(_)
+            | Self::Diff { .. }
+            | Self::Workspaces { .. }
+            | Self::CommandHistory { .. }
+            | Self::OperationLog { .. } => None,
+        }
+    }
 }
 
 /// Application state owned by the terminal loop.
@@ -168,6 +192,7 @@ impl AppState {
         }
     }
 
+    /// Whether the active view is a log that was opened from a `~` in another.
     pub(crate) fn can_pop_log_drill(&self) -> bool {
         self.views.active_is_log_with_log_parent() && !self.log_source_stack.is_empty()
     }
@@ -317,6 +342,24 @@ impl ModeStack {
         self.modes.push(mode);
     }
 
+    /// Whether keys are text for the active mode.
+    pub(crate) fn is_typing(&self) -> bool {
+        match self.active() {
+            Some(
+                InputMode::JjCommand { .. }
+                | InputMode::ExternalCommand { .. }
+                | InputMode::Search { .. }
+                | InputMode::BookmarkMutation { .. }
+                | InputMode::DescribeMessage { .. },
+            ) => true,
+            Some(InputMode::RebaseDestination { pending }) => pending.is_typing(),
+            Some(InputMode::SquashDestination { pending }) => pending.is_typing(),
+            Some(InputMode::WorkspaceLifecycle { dialog }) => dialog.is_typing(),
+            Some(InputMode::RunOptions { dialog }) => dialog.is_typing(),
+            _ => false,
+        }
+    }
+
     pub(crate) fn pop(&mut self) -> Option<InputMode> {
         self.modes.pop()
     }
@@ -334,27 +377,27 @@ pub enum InputMode {
     Recovery {
         pending: Box<crate::recovery::PendingRecovery>,
     },
-    ActionMenu {
+    /// A menu whose rows do something.
+    Menu {
+        menu: Menu,
         context: BindingContext,
         selected: usize,
     },
-    ViewOptions {
-        context: BindingContext,
+    /// The formats of jj's own diff.
+    DiffFormats {
         selected: usize,
     },
     DiffFileList {
         selected: usize,
     },
-    DiffSearch {
+    /// Text to find on the active screen.
+    Search {
         query: String,
     },
-    InspectionSearch {
-        query: String,
-    },
-    CommandDiscovery {
+    Help {
         context: BindingContext,
-        query: String,
-        scroll_offset: usize,
+        /// The first row shown. Drawing keeps it in range.
+        offset: usize,
     },
     DescribeMessage {
         rev: String,
@@ -425,7 +468,7 @@ pub(crate) enum BookmarkMutationField {
 pub enum InputModeResult {
     Handled,
     Unhandled,
-    Action(ActionMenuAction),
+    Action(MenuAction),
 }
 
 #[cfg(test)]

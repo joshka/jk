@@ -7,7 +7,7 @@ use ratatui::widgets::Paragraph;
 
 use crate::chrome::{ViewChrome, render_help_overlay};
 use crate::diff_state::DiffState;
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
+use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::rendered_log::rendered_text;
 use crate::selected_row::{interaction_areas, paint_cursor};
 use crate::surface::band_file_headings;
@@ -21,12 +21,6 @@ pub enum DiffActionResult {
 
     /// Refresh the diff from the data source.
     Refresh,
-
-    /// Return to the log view.
-    ReturnToLog,
-
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the selected-change diff view.
@@ -47,6 +41,12 @@ pub enum DiffAction {
 
     /// Scroll one visible page later in the diff.
     PageNext,
+
+    /// Scroll half a page up.
+    HalfPagePrevious,
+
+    /// Scroll half a page down.
+    HalfPageNext,
 
     /// Move to the first visible diff line.
     First,
@@ -78,11 +78,8 @@ pub enum DiffAction {
     /// Unfold the selected file section.
     UnfoldFile,
 
-    /// Fold every file section.
-    FoldAll,
-
-    /// Unfold every file section.
-    UnfoldAll,
+    /// Fold every file section, or unfold them all when they are folded.
+    ToggleFoldAll,
 
     /// Scroll wide diff lines toward the start.
     ScrollLeft,
@@ -93,9 +90,6 @@ pub enum DiffAction {
     /// Search visible diff lines for text.
     Search(String),
 
-    /// Toggle mode-specific help.
-    ToggleHelp,
-
     /// Jump to the next search match.
     SearchNext,
 
@@ -104,12 +98,6 @@ pub enum DiffAction {
 
     /// Refresh the diff.
     Refresh,
-
-    /// Return to the log view.
-    ReturnToLog,
-
-    /// Quit the TUI.
-    Quit,
 }
 
 /// Interactive diff view for rendered `jj diff` output.
@@ -117,7 +105,6 @@ pub enum DiffAction {
 pub struct DiffView {
     state: DiffState,
     status_message: Option<String>,
-    help_visible: bool,
 }
 
 impl DiffView {
@@ -127,7 +114,6 @@ impl DiffView {
         Self {
             state: DiffState::new(snapshot),
             status_message: None,
-            help_visible: false,
         }
     }
 
@@ -184,6 +170,11 @@ impl DiffView {
         self.status_message = Some(error.into());
     }
 
+    /// Ends the search. Returns whether there was one.
+    pub fn clear_search(&mut self) -> bool {
+        self.state.clear_search()
+    }
+
     /// Applies a single input action.
     #[must_use]
     pub fn apply(&mut self, action: DiffAction) -> DiffActionResult {
@@ -203,6 +194,14 @@ impl DiffView {
             }
             DiffAction::PageNext => {
                 self.state.select_page_next();
+                DiffActionResult::Continue
+            }
+            DiffAction::HalfPagePrevious => {
+                self.state.scroll_half_page(false);
+                DiffActionResult::Continue
+            }
+            DiffAction::HalfPageNext => {
+                self.state.scroll_half_page(true);
                 DiffActionResult::Continue
             }
             DiffAction::First => {
@@ -245,12 +244,8 @@ impl DiffView {
                 self.state.unfold_selected_file();
                 DiffActionResult::Continue
             }
-            DiffAction::FoldAll => {
-                self.state.fold_all_files();
-                DiffActionResult::Continue
-            }
-            DiffAction::UnfoldAll => {
-                self.state.unfold_all_files();
+            DiffAction::ToggleFoldAll => {
+                self.state.toggle_fold_all();
                 DiffActionResult::Continue
             }
             DiffAction::ScrollLeft => {
@@ -265,10 +260,6 @@ impl DiffView {
                 self.state.search(&query);
                 DiffActionResult::Continue
             }
-            DiffAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                DiffActionResult::Continue
-            }
             DiffAction::SearchNext => {
                 self.state.search_next();
                 DiffActionResult::Continue
@@ -278,12 +269,6 @@ impl DiffView {
                 DiffActionResult::Continue
             }
             DiffAction::Refresh => DiffActionResult::Refresh,
-            DiffAction::ReturnToLog => DiffActionResult::ReturnToLog,
-            DiffAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                DiffActionResult::Continue
-            }
-            DiffAction::Quit => DiffActionResult::Quit,
         }
     }
 
@@ -336,8 +321,8 @@ impl DiffView {
             .current_file_status(usize::from(areas.status_width()));
         let fallback_status = adaptive_hotbar(BindingContext::Diff, areas.status_width());
         let status = status_override
-            .or(self.status_message.as_deref())
             .or(search_status.as_deref())
+            .or(self.status_message.as_deref())
             .or(horizontal_status.as_deref())
             .or(file_status.as_deref())
             .unwrap_or(&fallback_status);
@@ -379,16 +364,7 @@ impl DiffView {
                 cursor_area,
                 line,
                 self.state.scroll_offset(),
-                focused && !self.help_visible,
-            );
-        }
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::Diff),
-                &help_lines(BindingContext::Diff),
+                focused,
             );
         }
     }
@@ -400,7 +376,7 @@ impl DiffView {
 
         if let Some(error) = &self.status_message {
             return format!(
-                "Unable to load diff for {}.\n\n{error}\n\nPress r to retry or H/L to return to the log.\n",
+                "Unable to load diff for {}.\n\n{error}\n\nPress r to retry.\n",
                 self.state.change_id()
             );
         }
@@ -434,15 +410,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn refresh_and_return_actions_request_outer_loop_effects() {
+    fn refresh_action_requests_an_outer_loop_effect() {
         let mut view = DiffView::new(snapshot("aaa", "Modified regular file src/a.rs:\n a\n"));
 
         assert_eq!(view.apply(DiffAction::Refresh), DiffActionResult::Refresh);
-        assert_eq!(
-            view.apply(DiffAction::ReturnToLog),
-            DiffActionResult::ReturnToLog
-        );
-        assert_eq!(view.apply(DiffAction::Quit), DiffActionResult::Quit);
     }
 
     #[test]
@@ -532,16 +503,16 @@ mod tests {
     }
 
     #[test]
-    fn fold_all_and_unfold_all_actions_update_rendered_sections() {
+    fn folding_all_folds_every_section_and_then_unfolds_them() {
         let mut view = DiffView::new(snapshot(
             "aaa",
             "Modified regular file src/a.rs:\n a\nModified regular file src/b.rs:\n b\n",
         ));
 
-        let _ = view.apply(DiffAction::FoldAll);
+        let _ = view.apply(DiffAction::ToggleFoldAll);
         assert!(view.state.visible_rendered().contains(" | folded"));
 
-        let _ = view.apply(DiffAction::UnfoldAll);
+        let _ = view.apply(DiffAction::ToggleFoldAll);
         assert!(!view.state.visible_rendered().contains(" | folded"));
     }
 
@@ -581,28 +552,6 @@ mod tests {
     }
 
     #[test]
-    fn help_action_shows_diff_specific_keys() {
-        let mut view = DiffView::new(snapshot("aaa", "Modified regular file src/a.rs:\n alpha\n"));
-        let _ = view.apply(DiffAction::ToggleHelp);
-        let backend = TestBackend::new(72, 32);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("Diff keys"));
-        assert!(rendered.contains("Open and inspect:"));
-        assert!(rendered.contains("open file list"));
-        assert!(rendered.contains("previous/next file"));
-        assert!(rendered.contains("Move and find:"));
-        assert!(rendered.contains("search, next, previous"));
-    }
-
-    #[test]
     fn exposes_file_list_navigation_state() {
         let mut view = DiffView::new(snapshot(
             "aaa",
@@ -616,15 +565,6 @@ mod tests {
         view.select_file_index(1);
 
         assert_eq!(view.selected_file_index(), Some(1));
-    }
-
-    #[test]
-    fn quit_closes_diff_help_before_quitting() {
-        let mut view = DiffView::new(snapshot("aaa", "Modified regular file src/a.rs:\n alpha\n"));
-        let _ = view.apply(DiffAction::ToggleHelp);
-
-        assert_eq!(view.apply(DiffAction::Quit), DiffActionResult::Continue);
-        assert_eq!(view.apply(DiffAction::Quit), DiffActionResult::Quit);
     }
 
     #[test]
@@ -656,7 +596,7 @@ mod tests {
             "Modified regular file src/a.rs:\n a\nModified regular file src/b.rs:\n b\n",
         ));
 
-        let _ = view.apply(DiffAction::FoldAll);
+        let _ = view.apply(DiffAction::ToggleFoldAll);
         let _ = view.apply(DiffAction::UnfoldFile);
 
         let rendered = view.state.visible_rendered();

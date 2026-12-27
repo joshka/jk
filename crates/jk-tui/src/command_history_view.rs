@@ -16,9 +16,9 @@ use ratatui::prelude::{Color, Line, Modifier, Span, Style, Text};
 use ratatui::widgets::Paragraph;
 
 use crate::ansi_text::strip_ansi;
-use crate::chrome::{ViewChrome, render_help_overlay};
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
-use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::chrome::ViewChrome;
+use crate::keymap::{BindingContext, adaptive_hotbar};
+use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor};
 use crate::surface;
 
 const DEFAULT_TITLE: &str = "command history";
@@ -311,10 +311,6 @@ pub enum CommandHistoryActionResult {
         /// Exact redacted process command line selected for copying.
         command_line: String,
     },
-    /// Return to the previous view.
-    ReturnBack,
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the command-history view.
@@ -341,12 +337,10 @@ pub enum CommandHistoryAction {
     OpenDetails,
     /// Copy the selected command line.
     CopyCommand,
-    /// Toggle mode-specific help.
-    ToggleHelp,
-    /// Return to the previous view.
-    ReturnBack,
-    /// Quit the TUI.
-    Quit,
+    /// Move half a page up.
+    HalfPagePrevious,
+    /// Move half a page down.
+    HalfPageNext,
 }
 
 /// Interactive read-only command-history list.
@@ -355,7 +349,7 @@ pub struct CommandHistoryView {
     snapshot: CommandHistorySnapshot,
     selected: Option<usize>,
     scroll_offset: usize,
-    help_visible: bool,
+    page: Page,
     status_message: Option<String>,
     /// Rows left out of the list: jk's own reads.
     quiet: Vec<CommandHistoryRow>,
@@ -372,7 +366,7 @@ impl CommandHistoryView {
             snapshot,
             selected,
             scroll_offset: 0,
-            help_visible: false,
+            page: Page::default(),
             quiet,
             show_quiet: false,
             status_message: None,
@@ -462,14 +456,10 @@ impl CommandHistoryView {
                 self.select_next();
                 CommandHistoryActionResult::Continue
             }
-            CommandHistoryAction::PagePrevious => {
-                self.page_previous();
-                CommandHistoryActionResult::Continue
-            }
-            CommandHistoryAction::PageNext => {
-                self.page_next();
-                CommandHistoryActionResult::Continue
-            }
+            CommandHistoryAction::PagePrevious => self.move_page(PageMove::Previous),
+            CommandHistoryAction::PageNext => self.move_page(PageMove::Next),
+            CommandHistoryAction::HalfPagePrevious => self.move_page(PageMove::HalfPrevious),
+            CommandHistoryAction::HalfPageNext => self.move_page(PageMove::HalfNext),
             CommandHistoryAction::First => {
                 if !self.snapshot.rows.is_empty() {
                     self.selected = Some(0);
@@ -514,16 +504,6 @@ impl CommandHistoryView {
                     }
                 })
                 .unwrap_or(CommandHistoryActionResult::Continue),
-            CommandHistoryAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                CommandHistoryActionResult::Continue
-            }
-            CommandHistoryAction::ReturnBack => CommandHistoryActionResult::ReturnBack,
-            CommandHistoryAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                CommandHistoryActionResult::Continue
-            }
-            CommandHistoryAction::Quit => CommandHistoryActionResult::Quit,
         }
     }
 
@@ -554,22 +534,13 @@ impl CommandHistoryView {
         self.selected = Some(selected.saturating_add(1).min(last));
     }
 
-    const fn page_previous(&mut self) {
-        let Some(selected) = self.selected else {
-            return;
-        };
-        self.selected = Some(selected.saturating_sub(10));
-    }
-
-    fn page_next(&mut self) {
-        let Some(selected) = self.selected else {
-            return;
-        };
-        let last = self.snapshot.rows.len().saturating_sub(1);
-        self.selected = Some(selected.saturating_add(10).min(last));
+    fn move_page(&mut self, to: PageMove) -> CommandHistoryActionResult {
+        self.selected = self.page.step(self.selected, self.snapshot.rows.len(), to);
+        CommandHistoryActionResult::Continue
     }
 
     fn keep_selected_in_view(&mut self, height: usize) {
+        self.page.set_rows(height);
         self.scroll_offset = clamp_scroll(self.scroll_offset, self.snapshot.rows.len());
         let Some(selected) = self.selected else {
             return;
@@ -602,22 +573,7 @@ impl CommandHistoryView {
         frame.render_widget(paragraph, content);
 
         if let Some(selected) = self.selected {
-            paint_cursor(
-                frame,
-                gutter,
-                selected,
-                self.scroll_offset,
-                !self.help_visible,
-            );
-        }
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::CommandHistory),
-                &help_lines(BindingContext::CommandHistory),
-            );
+            paint_cursor(frame, gutter, selected, self.scroll_offset, true);
         }
     }
 
@@ -630,7 +586,7 @@ impl CommandHistoryView {
                 )),
                 Line::from(""),
                 Line::from(format!(
-                    "Commands you run appear here. a shows the {} jk ran to draw its screens.",
+                    "Commands you run appear here. v a shows the {} jk ran to draw its screens.",
                     self.quiet.len()
                 )),
             ]);
@@ -986,14 +942,6 @@ mod tests {
             view.apply(CommandHistoryAction::Refresh),
             CommandHistoryActionResult::Refresh
         );
-        assert_eq!(
-            view.apply(CommandHistoryAction::ReturnBack),
-            CommandHistoryActionResult::ReturnBack
-        );
-        assert_eq!(
-            view.apply(CommandHistoryAction::Quit),
-            CommandHistoryActionResult::Quit
-        );
     }
 
     #[test]
@@ -1115,7 +1063,7 @@ mod tests {
         assert!(rendered.contains("jk  command history"), "{rendered}");
         assert!(rendered.contains("$ jj status"), "{rendered}");
         assert!(rendered.contains("exit 1"), "{rendered}");
-        assert!(rendered.contains("Esc back"));
+        assert!(rendered.contains("q quit"));
     }
 
     #[test]

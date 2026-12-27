@@ -30,7 +30,7 @@ Wait+Screen "Configure request timeouts"
 Show
 
 Caption "Filesets resolve one visible file target without changing diff navigation state."
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Sleep 800ms
 Type "f"
@@ -44,7 +44,7 @@ Enter
 Sleep 1200ms
 
 Caption "Revision marks preserve the order used for parent roles."
-Type "L"
+Type "gh"
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 600ms
 Type " "
@@ -56,13 +56,13 @@ Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/shared-selectors-revisions-review-20260920.png
 State target/dogfood-artifacts/betamax/shared-selectors-revisions-review-20260920.json
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Type "n"
 Wait+Screen "Created new change"
 Sleep 1800ms
 
 Caption "Operation actions resolve the selected full operation ID before opening details."
-Type "o"
+Type "go"
 Wait+Screen "jk  op log"
 Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/shared-selectors-operations-review-20260920.png
@@ -75,4 +75,4 @@ State target/dogfood-artifacts/betamax/shared-selectors-operation-show-review-20
 
 Hide
 Caption ""
-Type "q"
+Ctrl+c

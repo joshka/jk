@@ -26,32 +26,35 @@ Wait+Screen "MANUAL_AUDIT_BASELINE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Workspace lifecycle demo"
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Wait+Screen "audit-context"
 Show
-Caption "UX audit: bookmarks have no action menu yet, so its key does nothing here."
+Caption "Bookmarks have their own action menu, on the same key as in the log."
 Sleep 3s
 Screenshot target/manual/audit-scope-context-bookmarks.png
 State target/manual/audit-scope-context-bookmarks.json
 Type "a"
-Wait+Screen "jk  bookmark list"
+Wait+Screen "dry run"
 Sleep 3s
 Screenshot target/manual/audit-scope-context-hidden-help.png
 State target/manual/audit-scope-context-hidden-help.json
-Caption "Direct bookmark keys keep working. The ordinary help key displays them."
+Caption "Escape closes it. The help key lists every key that works here."
+Escape
+Wait+Screen "jk  bookmark list"
+Sleep 1s
 Type "?"
-Wait+Screen "Bookmarks keys"
+Wait+Screen "This screen:"
 Sleep 3s
 Escape
 Wait+Screen "jk  bookmark list"
-Type "H"
+Type "gh"
 Wait+Screen "Workspace lifecycle demo"
-Type "W"
+Type "gw"
 Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
 Type "j"
-Type "s"
+Type "vs"
 Wait+Screen "KEEP-ME.txt"
 Caption "We are inspecting scratch. The arbitrary command prompt does not name its execution workspace."
 Sleep 3s
@@ -69,7 +72,7 @@ Backspace
 Wait+Screen "KEEP-ME.txt"
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "python3 \"$source_repo/scripts/manual-audit-assert.py\" scope \"$manual_real_jj\" \"$repo\" \"$scratch_workspace\" \"$manual_artifacts\""
 Enter
@@ -81,8 +84,11 @@ Show
 Caption "Recover in the repository that actually changed: Undo restores its previous description."
 Sleep 3s
 Type "a"
-Wait+Screen "Undo"
+Wait+Screen "Act"
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Wait+Screen "Workspace lifecycle demo"
 Sleep 3s

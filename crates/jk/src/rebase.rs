@@ -36,6 +36,11 @@ pub struct PendingRebase {
 }
 
 impl PendingRebase {
+    /// Whether keys are text for a search.
+    pub const fn is_typing(&self) -> bool {
+        self.picker.searching
+    }
+
     fn from_log(log: &LogView, command_source: JjRebase) -> Result<Self, String> {
         let sources = resolve_sources(
             log.marked_change_ids(),
@@ -136,16 +141,16 @@ impl PendingRebase {
         let bindings = if width < 60 {
             [
                 ("/", " find  "),
-                ("↑↓", " move  "),
-                ("Enter", " next  "),
-                ("Esc", ""),
+                ("j/k", " move  "),
+                ("enter", " preview  "),
+                ("esc", ""),
             ]
         } else {
             [
-                ("/", " search   "),
-                ("↑/↓", " choose   "),
-                ("Enter", " preview   "),
-                ("Esc", " cancel"),
+                ("/", " find  "),
+                ("j/k", " move  "),
+                ("enter", " preview  "),
+                ("esc", " cancel"),
             ]
         };
         let footer = Line::from(
@@ -286,7 +291,7 @@ impl PendingRebase {
                 ("j/k", "destination"),
                 ("space", "add another"),
                 ("/", "find"),
-                ("O", "options"),
+                ("f", "flags"),
                 ("enter", "rebase"),
                 ("esc", "cancel"),
             ],
@@ -477,7 +482,9 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         return InputModeResult::Handled;
     }
     match key.code {
-        KeyCode::Esc => {
+        // The search was opened last, so it closes first.
+        KeyCode::Esc if pending.picker.clear_search() => {}
+        KeyCode::Esc | KeyCode::Char('q') => {
             state.modes.pop();
         }
         KeyCode::Char(' ') => pending.keep_destination(),
@@ -487,9 +494,9 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         KeyCode::Char('o') => pending.destination_role = RebaseDestinationRole::Onto,
         KeyCode::Char('A') => pending.destination_role = RebaseDestinationRole::InsertAfter,
         KeyCode::Char('B') => pending.destination_role = RebaseDestinationRole::InsertBefore,
-        // `O` reviews the command instead, which is where its run options are. One of them may be
-        // what a refused command needs, such as rewriting an immutable change.
-        KeyCode::Enter | KeyCode::Char('O') if key.kind != KeyEventKind::Repeat => {
+        // `f` reviews the command instead, which is where its flags are. One of them may be what a
+        // refused command needs, such as rewriting an immutable change.
+        KeyCode::Enter | KeyCode::Char('f') if key.kind != KeyEventKind::Repeat => {
             // jj already refused this one, and the panel says why.
             let question = pending.question();
             if key.code == KeyCode::Enter
@@ -759,6 +766,7 @@ mod tests {
                 &mut state,
                 &mut source,
                 &jk_cli::JjBookmarks::default(),
+                &jk_cli::JjWorkspaces::default(),
                 repeated_key(KeyCode::Enter),
             ),
             InputModeResult::Handled
@@ -772,6 +780,7 @@ mod tests {
                 &mut state,
                 &mut source,
                 &jk_cli::JjBookmarks::default(),
+                &jk_cli::JjWorkspaces::default(),
                 key(KeyCode::Esc)
             ),
             InputModeResult::Handled
@@ -815,7 +824,7 @@ mod tests {
         let records = state.command_history().records().collect::<Vec<_>>();
         assert_eq!(records.len(), 3);
         assert_eq!(records[0].source.action, SourceAction::RebaseRevision);
-        assert_eq!(records[0].source.key.as_deref(), Some("a R"));
+        assert_eq!(records[0].source.key.as_deref(), Some("a r"));
         assert_eq!(records[0].operation_id.as_deref(), Some("222222222222"));
         assert_eq!(records[1].source.action, SourceAction::Refresh);
         assert_eq!(records[2].source.action, SourceAction::Refresh);
@@ -824,11 +833,7 @@ mod tests {
         let mut terminal = Terminal::new(TestBackend::new(104, 39)).expect("terminal");
         terminal
             .draw(|frame| {
-                crate::rendering::render_app(
-                    frame,
-                    &mut state,
-                    &jk_cli::LogTemplateSelection::Configured,
-                );
+                crate::rendering::render_app(frame, &mut state);
             })
             .expect("draw successful rebase");
         let toast = crate::test_support::buffer_line(terminal.backend().buffer(), 37);
@@ -933,7 +938,7 @@ mod tests {
         assert!(rendered.contains("Scope:"));
         assert!(rendered.contains("Place:"));
         assert!(rendered.contains("target summary"));
-        assert!(rendered.contains("Enter next"));
+        assert!(rendered.contains("enter preview"));
         assert!(!rendered.contains('┌'));
         assert!(!rendered.contains('╭'));
 

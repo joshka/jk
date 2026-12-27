@@ -32,40 +32,40 @@ Screenshot target/manual/inspect-diff-compare-range.png
 State target/manual/inspect-diff-compare-range.json
 
 Caption "The same tree comparison can summarize paths, line counts, or file kinds."
-Type "V"
+Type "v"
 Wait+Screen "summary"
 Type "kkkkk"
 Enter
 Wait+Screen "Modified regular file"
 Sleep 2s
-Type "V"
+Type "v"
 Type "j"
 Enter
 Wait+Screen "jk  diff --from main --to candidate --summary"
 Sleep 2s
-Type "V"
+Type "v"
 Type "j"
 Enter
 Wait+Screen "jk  diff --from main --to candidate --stat"
 Sleep 2s
-Type "V"
+Type "v"
 Type "j"
 Enter
 Wait+Screen "jk  diff --from main --to candidate --types"
 Sleep 2s
-Type "V"
+Type "v"
 Type "j"
 Enter
 Wait+Screen "jk  diff --from main --to candidate --name-only"
 Sleep 2s
-Type "V"
+Type "v"
 Type "j"
 Enter
 Wait+Screen "jk  diff --from main --to candidate --git"
 Sleep 2s
 
 Caption "Color-words changes presentation while preserving the from/to operands."
-Type "V"
+Type "v"
 Wait+Screen "color words"
 Type "j"
 Enter

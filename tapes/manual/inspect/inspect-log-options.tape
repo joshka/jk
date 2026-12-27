@@ -25,11 +25,11 @@ Enter
 Wait+Screen "Experiment with forecast caching"
 Show
 
-Caption "V opens display options without changing the history."
-Type "V"
-Wait+Screen "Template"
+Caption "v opens other ways to view this. None of them changes the history."
+Type "v"
+Wait+Screen "log template"
 Sleep 2s
-Enter
+Type "t"
 
 Caption "Choose a jj template to balance graph density against description detail."
 Wait+Screen "Log template"
@@ -44,22 +44,19 @@ Escape
 Wait+Screen "Experiment with forecast caching"
 Sleep 2s
 Caption "Comfortable separates revisions with space while retaining the description."
-Type "V"
-Enter
+Type "vt"
 Wait+Screen "Log template"
 Type "j"
 Enter
 Wait+Screen "builtin_log_comfortable"
 Sleep 2s
 Caption "Compact brings adjacent revisions closer together."
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 Wait+Screen "builtin_log_compact"
 Sleep 2s
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 
@@ -70,14 +67,12 @@ Screenshot target/manual/inspect-log-options-full-description.png
 State target/manual/inspect-log-options-full-description.json
 
 Caption "Detailed exposes the metadata for each revision."
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 Wait+Screen "builtin_log_detailed"
 Sleep 2s
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 
@@ -88,15 +83,13 @@ Screenshot target/manual/inspect-log-options-oneline.png
 State target/manual/inspect-log-options-oneline.json
 
 Caption "Redacted replaces identifying details while preserving the graph structure."
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 Wait+Screen "builtin_log_redacted"
 Sleep 2s
 Caption "Select configured again to restore the repository's normal jj rendering."
-Type "V"
-Enter
+Type "vt"
 Type "j"
 Enter
 

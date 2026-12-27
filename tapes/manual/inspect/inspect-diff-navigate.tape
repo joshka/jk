@@ -55,7 +55,7 @@ Type "n"
 Sleep 2s
 Type "N"
 Caption "Return to the first file, then use ] twice to select the cache implementation."
-Type "g]]"
+Type "gg]]"
 Wait+Screen "file 3/3"
 Sleep 2s
 Type "h"

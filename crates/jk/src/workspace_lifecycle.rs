@@ -52,6 +52,7 @@ pub struct WorkspaceLifecycleDialog {
     /// Commits a new workspace will start from, as rendered by jj.
     base: Option<String>,
     error: Option<String>,
+    copy_status: Option<String>,
     scroll: u16,
     can_confirm: bool,
 }
@@ -84,18 +85,22 @@ impl WorkspaceLifecycleDialog {
             command,
             base: None,
             error: None,
+            copy_status: None,
             scroll: 0,
             can_confirm: false,
         }
+    }
+
+    /// Whether keys are text for a name or a path.
+    pub const fn is_typing(&self) -> bool {
+        self.command.is_none()
     }
 
     pub fn input(&mut self, key: KeyEvent, source: &JjWorkspaces) -> DialogDecision {
         if key.kind != KeyEventKind::Press {
             return DialogDecision::Stay;
         }
-        if key.code == KeyCode::Esc
-            || matches!(key.code, KeyCode::Char('n' | 'N')) && self.command.is_some()
-        {
+        if key.code == KeyCode::Esc || (key.code == KeyCode::Char('q') && self.command.is_some()) {
             return DialogDecision::Cancel;
         }
         if self.command.is_none() {
@@ -103,6 +108,7 @@ impl WorkspaceLifecycleDialog {
                 KeyCode::Backspace => {
                     self.input.pop();
                 }
+                KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => self.input.clear(),
                 KeyCode::Char(character)
                     if !key
                         .modifiers
@@ -115,8 +121,13 @@ impl WorkspaceLifecycleDialog {
             }
             return DialogDecision::Stay;
         }
-        if self.command.is_some() {
+        if let Some(command) = &self.command {
+            self.copy_status = None;
             match key.code {
+                KeyCode::Char('y') => {
+                    let line = command.command_preview().command_line;
+                    self.copy_status = Some(crate::clipboard::copy_command_line(&line));
+                }
                 KeyCode::Up => self.scroll = self.scroll.saturating_sub(1),
                 KeyCode::Down => self.scroll = self.scroll.saturating_add(1),
                 KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(8),
@@ -126,7 +137,7 @@ impl WorkspaceLifecycleDialog {
                 _ => {}
             }
         }
-        if matches!(key.code, KeyCode::Enter | KeyCode::Char('y' | 'Y')) {
+        if key.code == KeyCode::Enter {
             if !self.can_confirm {
                 return DialogDecision::Stay;
             }
@@ -290,37 +301,31 @@ impl WorkspaceLifecycleDialog {
         );
     }
     fn footer(&self, compact: bool) -> Line<'static> {
-        let key = styles::dialog_accent();
-        if self.command.is_none() {
-            return Line::from(vec![
-                Span::raw("  "),
-                Span::styled("Enter", key),
-                Span::raw("  Review command    "),
-                Span::styled("Esc", key),
-                Span::raw("  Cancel  "),
-            ]);
+        if let Some(status) = &self.copy_status {
+            return Line::from(status.clone());
         }
-        if compact {
-            Line::from(vec![
-                Span::raw("  "),
-                Span::styled("↑↓", key),
-                Span::raw(" review  "),
-                Span::styled("enter/y", key),
-                Span::raw("  "),
-                Span::styled("esc/n", key),
-                Span::raw("  "),
-            ])
-        } else {
-            Line::from(vec![
-                Span::raw("  "),
-                Span::styled("↑/↓", key),
-                Span::raw(" Review    "),
-                Span::styled("Enter / y", key),
-                Span::raw(" Confirm    "),
-                Span::styled("Esc / n", key),
-                Span::raw(" Cancel  "),
-            ])
-        }
+        let keys: &[(&str, &str)] = match (self.command.is_some(), compact) {
+            (false, _) => &[
+                ("enter", "review command"),
+                ("Ctrl-u", "clear"),
+                ("esc", "cancel"),
+            ],
+            (true, true) => &[("enter", "run"), ("y", "copy"), ("esc", "cancel")],
+            (true, false) => &[
+                ("enter", "run"),
+                ("y", "copy"),
+                ("↑/↓", "scroll"),
+                ("esc", "cancel"),
+            ],
+        };
+        let spans = keys.iter().enumerate().flat_map(|(index, (key, label))| {
+            [
+                Span::raw(if index == 0 { "" } else { "   " }),
+                Span::styled(*key, styles::dialog_accent()),
+                Span::raw(format!(" {label}")),
+            ]
+        });
+        Line::from(spans.collect::<Vec<_>>())
     }
 }
 
@@ -489,7 +494,7 @@ mod tests {
                 .draw(|frame| dialog.render(frame))
                 .expect("workspace confirmation");
             let buffer = terminal.backend().buffer();
-            let needle = if width < 56 { "esc/n" } else { "Esc / n" };
+            let needle = "esc cancel";
             let (x, y) = (0..24)
                 .find_map(|y| {
                     let line = (0..width)
@@ -618,15 +623,14 @@ mod tests {
         );
 
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('n')), &source),
+            dialog.input(key(KeyCode::Char('q')), &source),
             DialogDecision::Cancel
         ));
         render_dialog(&mut dialog, 80, 24);
         assert!(dialog.can_confirm);
-        let DialogDecision::Run(spec, kind, preferred) =
-            dialog.input(key(KeyCode::Char('y')), &source)
+        let DialogDecision::Run(spec, kind, preferred) = dialog.input(key(KeyCode::Enter), &source)
         else {
-            panic!("y should explicitly confirm forget");
+            panic!("enter should confirm forget");
         };
         assert_eq!(kind, WorkspaceLifecycleKind::Forget);
         assert_eq!(preferred, None);
@@ -656,14 +660,14 @@ mod tests {
             DialogDecision::Stay
         ));
 
-        let mut release = key(KeyCode::Char('y'));
+        let mut release = key(KeyCode::Enter);
         release.kind = KeyEventKind::Release;
         assert!(matches!(
             dialog.input(release, &source),
             DialogDecision::Stay
         ));
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('y')), &source),
+            dialog.input(key(KeyCode::Enter), &source),
             DialogDecision::Run(..)
         ));
     }

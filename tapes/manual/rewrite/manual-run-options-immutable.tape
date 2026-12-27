@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Move revision scope onto the destination; review the affected descendants."
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "ro"
 Type "/Rebase destination"
@@ -32,6 +32,8 @@ Sleep 1s
 Screenshot target/manual/manual-run-options-immutable-selector.png
 State target/manual/manual-run-options-immutable-selector.json
 Sleep 2s
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Caption "Read the exact source, destination, scope, and command before changing history."
@@ -54,15 +56,17 @@ Enter
 Wait+Screen "Rebase source"
 Show
 Sleep 2s
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Sleep 2s
 Enter
 Wait+Screen "jj rebase failed"
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Enter
 Wait+Screen "immutable"
@@ -75,16 +79,18 @@ Backspace
 Wait+Screen "command history"
 Backspace
 Wait+Screen "Rebase source"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter
-Wait+Screen "Source role:"
-Type "o"
-Wait+Screen "Run options"
-Type "jj"
+Sleep 1s
 Enter
-Type "a"
+Wait+Screen "Source role:"
+Type "f"
+Wait+Screen "Flags"
+Type "jj"
+Space
+Enter
 Wait+Screen "--ignore-immutable"
 Caption "Allowing immutable edits is a deliberate command-local override visible before confirmation."
 Sleep 1s

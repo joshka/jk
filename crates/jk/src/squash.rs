@@ -54,6 +54,11 @@ pub struct PendingSquash {
 }
 
 impl PendingSquash {
+    /// Whether keys are text for a search.
+    pub const fn is_typing(&self) -> bool {
+        self.picker.searching
+    }
+
     /// The marked changes are the sources, or else the selected one. The destination starts at the
     /// first source's parent, which is where a plain `jj squash` puts it.
     fn from_log(log: &LogView, command_source: JjSquash) -> Result<Self, String> {
@@ -211,7 +216,7 @@ impl PendingSquash {
             &[
                 ("j/k", "destination"),
                 ("/", "find"),
-                ("O", "options"),
+                ("f", "flags"),
                 ("enter", "squash"),
                 ("esc", "cancel"),
             ],
@@ -228,13 +233,15 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) {
         return;
     }
     match key.code {
-        KeyCode::Esc => {
+        // The search was opened last, so it closes first.
+        KeyCode::Esc if pending.picker.clear_search() => {}
+        KeyCode::Esc | KeyCode::Char('q') => {
             state.modes.pop();
         }
         KeyCode::Char('u') => pending.combine = false,
         KeyCode::Char('b') => pending.combine = true,
-        // `O` reviews the command instead, which is where its run options are.
-        KeyCode::Enter | KeyCode::Char('O') if key.kind == KeyEventKind::Press => {
+        // `f` reviews the command instead, which is where its flags are.
+        KeyCode::Enter | KeyCode::Char('f') if key.kind == KeyEventKind::Press => {
             let question = pending.question();
             // jj already refused this one, and the panel says why.
             if key.code == KeyCode::Enter
@@ -607,6 +614,7 @@ mod tests {
             &mut state,
             &mut source,
             &jk_cli::JjBookmarks::default(),
+            &jk_cli::JjWorkspaces::default(),
             KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
         );
 

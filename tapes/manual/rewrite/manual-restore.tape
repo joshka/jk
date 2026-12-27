@@ -25,7 +25,7 @@ Show
 Sleep 2s
 Caption "Select the old content. Restore replaces every path in the working copy."
 Type "j"
-Type "ar"
+Type "at"
 Wait+Screen "Affected content: all paths"
 Sleep 1s
 Screenshot target/manual/manual-restore-preview.png
@@ -47,7 +47,7 @@ Wait+Screen "Restore working content"
 Show
 Sleep 2s
 Type "j"
-Type "ar"
+Type "at"
 Wait+Screen "Affected content: all paths"
 Sleep 2s
 Enter
@@ -70,6 +70,9 @@ Show
 Sleep 2s
 Caption "Undo restores the prior repository content; verify the files before continuing."
 Type "au"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 1s
 Screenshot target/manual/manual-restore-recovered.png

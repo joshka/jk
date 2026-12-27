@@ -26,11 +26,11 @@ Wait+Screen "Prepare remote workflow"
 Show
 Caption "Name a change for review. The bookmark name can contain a literal asterisk."
 Sleep 2s
-Type "B"
+Type "gb"
 Wait+Screen "jk  bookmark list"
 Wait+Screen "review-keep"
 Sleep 2s
-Type "c"
+Type "ac"
 Wait+Screen "Bookmark mutation"
 Type "review-*"
 Tab
@@ -55,7 +55,7 @@ Backspace
 Wait+Screen "jk  bookmark list"
 
 Caption "Move that one bookmark forward to the working change. Review the exact-name operand."
-Type "m"
+Type "am"
 Wait+Screen "Bookmark mutation"
 Sleep 2s
 Enter
@@ -69,7 +69,7 @@ Wait+Screen "jk  bookmark list"
 Sleep 2s
 
 Caption "Cancel deletion once. The bookmark and its target remain unchanged."
-Type "x"
+Type "ad"
 Wait+Screen "jj bookmark delete"
 Wait+Screen "exact:"
 Sleep 3s
@@ -79,7 +79,7 @@ Escape
 Wait+Screen "jk  bookmark list"
 Sleep 2s
 Caption "Confirm deletion. review-keep survives because the asterisk is matched literally."
-Type "x"
+Type "ad"
 Wait+Screen "jj bookmark delete"
 Sleep 2s
 Enter
@@ -88,7 +88,7 @@ Wait+Screen "review-keep"
 Sleep 3s
 
 Caption "Recover the name by creating it again at the same working change."
-Type "c"
+Type "ac"
 Wait+Screen "Bookmark mutation"
 Type "review-*"
 Enter
@@ -102,7 +102,7 @@ Screenshot target/manual/refs-bookmarks-recovered.png
 State target/manual/refs-bookmarks-recovered.json
 Caption ""
 Hide
-Type "q"
+Ctrl+c
 Sleep 300ms
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" refs-bookmarks"
 Enter

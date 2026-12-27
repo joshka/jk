@@ -36,8 +36,8 @@ Wait+Screen "Restore working content"
 Type "j"
 Sleep 300ms
 Type "a"
-Wait+Screen "Actions"
-Type "r"
+Wait+Screen "Act"
+Type "t"
 Wait+Screen "Affected content: all paths"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/restore-preview-00-confirm.png
@@ -52,8 +52,8 @@ State target/dogfood-artifacts/betamax/restore-preview-01-cancelled.json
 
 Caption "Confirming runs the displayed argv, refreshes the log, and exposes recovery."
 Type "a"
-Wait+Screen "Actions"
-Type "r"
+Wait+Screen "Act"
+Type "t"
 Wait+Screen "Affected content: all paths"
 Enter
 Wait+Screen "Restored all paths into working copy"
@@ -62,12 +62,12 @@ Screenshot target/dogfood-artifacts/betamax/restore-preview-02-success.png
 State target/dogfood-artifacts/betamax/restore-preview-02-success.json
 
 Caption "Command History retains the exact restore and resulting operation."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/restore-preview-03-history.png
 State target/dogfood-artifacts/betamax/restore-preview-03-history.json
-Type "q"
+Ctrl+c
 Hide
 Type "exit"
 Enter

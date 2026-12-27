@@ -29,7 +29,7 @@ Show
 Sleep 3s
 Caption "When the emptiness check fails, jk asks for a decision instead of abandoning immediately."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "a"
 Wait+Screen "Couldn't check whether this change is empty."

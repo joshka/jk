@@ -224,11 +224,22 @@ One widget, `jk_tui::change::Change`, shows a change wherever its contents are t
   then what marks them.
 
 There is one screen for reading a change. `Enter` opens it at the description and `d` at the files.
-From there `d` shows the diff exactly as `jj diff` prints it, in the user's own format. When jj is set
-up to draw diffs with another program, `d` goes there first.
+`v d` shows the diff exactly as `jj diff` prints it, in the user's own format or program.
 
 Command history reads like a shell's: what the user ran, newest first. The reads jk makes to draw its
-screens stay hidden until `a`, unless they failed.
+screens stay hidden until `v a`, unless they failed.
+
+### Keys
+
+- Keys pressed directly only move, read, or mark. Everything that changes the repository is behind `a`,
+  other places are behind `g`, and other ways to see the same thing are behind `v`.
+- Use lowercase. Capitals are for a pair (`G`, `N`, `J`/`K`) or for a flag that jj itself spells that
+  way (`A` and `B` in a rebase).
+- A letter means one thing: `y` only copies, `d` shows a diff except inside `a`, and `q` closes.
+- `Enter` goes further and `Esc` takes one step back, and `Esc` never quits.
+- `g` places replace each other instead of piling up.
+- Help and hints come from the same table as the keys, and a test compares them. A key that isn't in
+  help does nothing.
 
 ### Graphs and forecasts
 
@@ -254,7 +265,7 @@ screens stay hidden until `a`, unless they failed.
 - Say what would happen in words too, including new conflicts. If jj refuses the command, show its
   reason and don't run it.
 - When the forecast, the full command, and undo are all in view or one key away, `Enter` runs the
-  command. A second review would only repeat them. `O` opens that review, for its run options.
+  command. A second review would only repeat them. `f` opens that review, for its run options.
   Abandon still asks, because it is the only one that throws work away.
 
 ### Other views

@@ -113,6 +113,44 @@ fn paint_marker(
         .set_string(gutter.x + column, gutter.y + visible_line, symbol, style);
 }
 
+/// How far a list moves in one step.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PageMove {
+    Previous,
+    Next,
+    HalfPrevious,
+    HalfNext,
+}
+
+/// The rows of a list that fit on the screen, as last drawn.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Page(usize);
+
+impl Default for Page {
+    fn default() -> Self {
+        Self(10)
+    }
+}
+
+impl Page {
+    pub(crate) fn set_rows(&mut self, rows: usize) {
+        self.0 = rows.max(1);
+    }
+
+    /// The row that a move from the selected one ends on.
+    pub(crate) fn step(self, selected: Option<usize>, rows: usize, to: PageMove) -> Option<usize> {
+        let selected = selected?;
+        let half = (self.0 / 2).max(1);
+        let moved = match to {
+            PageMove::Previous => selected.saturating_sub(self.0),
+            PageMove::Next => selected.saturating_add(self.0),
+            PageMove::HalfPrevious => selected.saturating_sub(half),
+            PageMove::HalfNext => selected.saturating_add(half),
+        };
+        rows.checked_sub(1).map(|last| moved.min(last))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use ratatui::prelude::{Color, Modifier};
@@ -184,5 +222,17 @@ mod tests {
                 .modifier
                 .contains(Modifier::BOLD)
         );
+    }
+
+    #[test]
+    fn pages_follow_the_height_of_the_list_and_stop_at_its_ends() {
+        let mut page = Page::default();
+        page.set_rows(8);
+        assert_eq!(page.step(Some(1), 30, PageMove::Next), Some(9));
+        assert_eq!(page.step(Some(1), 30, PageMove::HalfNext), Some(5));
+        assert_eq!(page.step(Some(1), 30, PageMove::HalfPrevious), Some(0));
+        assert_eq!(page.step(Some(20), 30, PageMove::Previous), Some(12));
+        assert_eq!(page.step(Some(28), 30, PageMove::Next), Some(29));
+        assert_eq!(page.step(None, 0, PageMove::Next), None);
     }
 }

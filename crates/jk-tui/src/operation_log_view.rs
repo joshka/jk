@@ -13,10 +13,10 @@ use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Modifier, Span, Style, Text};
 use ratatui::widgets::Paragraph;
 
-use crate::chrome::{ViewChrome, render_help_overlay};
-use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
+use crate::chrome::ViewChrome;
+use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::rendered_log::rendered_text;
-use crate::selected_row::{interaction_areas, paint_cursor, paint_extent};
+use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor, paint_extent};
 
 const DEFAULT_TITLE: &str = "jj op log";
 
@@ -155,10 +155,6 @@ pub enum OperationLogActionResult {
         /// Stable operation id selected for `jj op diff`.
         operation_id: String,
     },
-    /// Return to the previous view.
-    ReturnBack,
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the operation log view.
@@ -183,12 +179,10 @@ pub enum OperationLogAction {
     OpenShow,
     /// Open operation diff for the selected operation.
     OpenDiff,
-    /// Toggle mode-specific help.
-    ToggleHelp,
-    /// Return to the previous view.
-    ReturnBack,
-    /// Quit the TUI.
-    Quit,
+    /// Move half a page up.
+    HalfPagePrevious,
+    /// Move half a page down.
+    HalfPageNext,
 }
 
 /// Interactive operation log list view.
@@ -197,8 +191,8 @@ pub struct OperationLogView {
     snapshot: OperationLogSnapshot,
     selected: Option<usize>,
     scroll_offset: usize,
+    page: Page,
     status_message: Option<String>,
-    help_visible: bool,
 }
 
 impl OperationLogView {
@@ -210,8 +204,8 @@ impl OperationLogView {
             snapshot,
             selected,
             scroll_offset: 0,
+            page: Page::default(),
             status_message: None,
-            help_visible: false,
         }
     }
 
@@ -271,14 +265,10 @@ impl OperationLogView {
                 self.select_next();
                 OperationLogActionResult::Continue
             }
-            OperationLogAction::PagePrevious => {
-                self.page_previous();
-                OperationLogActionResult::Continue
-            }
-            OperationLogAction::PageNext => {
-                self.page_next();
-                OperationLogActionResult::Continue
-            }
+            OperationLogAction::PagePrevious => self.move_page(PageMove::Previous),
+            OperationLogAction::PageNext => self.move_page(PageMove::Next),
+            OperationLogAction::HalfPagePrevious => self.move_page(PageMove::HalfPrevious),
+            OperationLogAction::HalfPageNext => self.move_page(PageMove::HalfNext),
             OperationLogAction::First => {
                 if !self.snapshot.rows.is_empty() {
                     self.selected = Some(0);
@@ -302,16 +292,6 @@ impl OperationLogView {
                 .map_or(OperationLogActionResult::Continue, |operation_id| {
                     OperationLogActionResult::OperationDiff { operation_id }
                 }),
-            OperationLogAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                OperationLogActionResult::Continue
-            }
-            OperationLogAction::ReturnBack => OperationLogActionResult::ReturnBack,
-            OperationLogAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                OperationLogActionResult::Continue
-            }
-            OperationLogAction::Quit => OperationLogActionResult::Quit,
         }
     }
 
@@ -342,21 +322,6 @@ impl OperationLogView {
         self.selected = Some(selected.saturating_add(1).min(last));
     }
 
-    const fn page_previous(&mut self) {
-        let Some(selected) = self.selected else {
-            return;
-        };
-        self.selected = Some(selected.saturating_sub(10));
-    }
-
-    fn page_next(&mut self) {
-        let Some(selected) = self.selected else {
-            return;
-        };
-        let last = self.snapshot.rows.len().saturating_sub(1);
-        self.selected = Some(selected.saturating_add(10).min(last));
-    }
-
     fn resolved_operation_id(&self) -> Option<String> {
         let candidates =
             SelectionCandidates::cursor(self.selected_operation_id().map(ToOwned::to_owned));
@@ -369,7 +334,16 @@ impl OperationLogView {
         }
     }
 
+    fn move_page(&mut self, to: PageMove) -> OperationLogActionResult {
+        self.selected = self.page.step(self.selected, self.snapshot.rows.len(), to);
+        OperationLogActionResult::Continue
+    }
+
     fn keep_selected_in_view(&mut self, height: usize) {
+        // Operations take several lines each.
+        let lines = self.snapshot.rendered_lines.len().max(1);
+        self.page
+            .set_rows(height * self.snapshot.rows.len() / lines);
         self.scroll_offset = clamp_scroll(self.scroll_offset, self.snapshot.rendered_lines.len());
         let Some(selected_line) = self.selected_rendered_line() else {
             return;
@@ -415,24 +389,9 @@ impl OperationLogView {
                 .min()
                 .unwrap_or(self.snapshot.rendered_lines.len());
             for line in selected_line + 1..end {
-                paint_extent(frame, gutter, line, self.scroll_offset, !self.help_visible);
+                paint_extent(frame, gutter, line, self.scroll_offset, true);
             }
-            paint_cursor(
-                frame,
-                gutter,
-                selected_line,
-                self.scroll_offset,
-                !self.help_visible,
-            );
-        }
-
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                help_title(BindingContext::OperationLog),
-                &help_lines(BindingContext::OperationLog),
-            );
+            paint_cursor(frame, gutter, selected_line, self.scroll_offset, true);
         }
     }
 
@@ -651,9 +610,9 @@ mod tests {
         assert!(rendered.contains("jk  op log"));
         assert!(rendered.contains("@ op2"));
         assert!(rendered.contains("describe change"));
-        assert!(rendered.contains("enter show"));
+        assert!(rendered.contains("enter read"));
         assert!(rendered.contains("d diff"));
-        assert!(rendered.contains("Esc back"));
+        assert!(rendered.contains("q quit"));
     }
 
     #[test]
@@ -683,28 +642,6 @@ mod tests {
         let cell = &terminal.backend().buffer()[(3, 2)];
         assert_eq!(cell.symbol(), "○");
         assert_ne!(cell.fg, Color::Reset);
-    }
-
-    #[test]
-    fn help_overlay_uses_operation_log_keymap() {
-        let mut view =
-            OperationLogView::new(snapshot([row("op1-full", "op1", "initial checkout", true)]));
-        let _ = view.apply(OperationLogAction::ToggleHelp);
-        let backend = TestBackend::new(88, 12);
-        let mut terminal = match Terminal::new(backend) {
-            Ok(terminal) => terminal,
-            Err(error) => match error {},
-        };
-
-        let draw_result = terminal.draw(|frame| view.render(frame));
-        assert!(draw_result.is_ok());
-
-        let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("Operation Log keys"));
-        assert!(rendered.contains("enter"));
-        assert!(rendered.contains("open selected operation show"));
-        assert!(rendered.contains('d'));
-        assert!(rendered.contains("open selected operation diff"));
     }
 
     #[test]

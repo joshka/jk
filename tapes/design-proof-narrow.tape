@@ -24,20 +24,20 @@ Enter
 Wait
 Type@0ms "clear; \"$bin\" -R \"$fixture\" -n 12"
 Enter
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Show
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-graph.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-graph.json
 
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-help.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-help.json
 
 Escape
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 State target/dogfood-artifacts/betamax/design-proof-narrow-diff-ready.json
 Wait+Screen "diff details"
@@ -45,15 +45,15 @@ Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-diff.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-diff.json
 
-Type "H"
-Wait+Screen "Show selected change details"
+Type "gh"
+Wait+Screen "enter read"
 Space
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-marked-graph.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-marked-graph.json
 Type "j"
 Type "a"
-Wait+Screen "Squash"
+Wait+Screen "Act"
 Type "s"
 Wait+Screen "Source 1:"
 Sleep 700ms
@@ -61,7 +61,7 @@ Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-preview.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-preview.json
 
 Escape
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Hide
 Type "q"
 Wait

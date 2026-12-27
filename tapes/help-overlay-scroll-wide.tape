@@ -35,7 +35,7 @@ Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 800ms
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/help-overlay-scroll-wide-00-open.png
 State target/dogfood-artifacts/betamax/help-overlay-scroll-wide-00-open.json

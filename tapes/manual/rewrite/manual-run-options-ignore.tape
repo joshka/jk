@@ -23,19 +23,21 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Rebase at the latest operation while leaving the working-copy files on disk unchanged."
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter
-Wait+Screen "Source role:"
-Type "o"
-Wait+Screen "Run options"
+Sleep 1s
 Enter
+Wait+Screen "Source role:"
+Type "f"
+Wait+Screen "Flags"
+Space
 Sleep 1s
 Screenshot target/manual/manual-run-options-ignore-operation.png
 State target/manual/manual-run-options-ignore-operation.json
 Sleep 2s
-Type "a"
+Enter
 Wait+Screen "--ignore-working-copy"
 Caption "Ignore skips both snapshot and update for this command. Review the explicit flag before running."
 Sleep 1s
@@ -48,7 +50,7 @@ Sleep 1s
 Screenshot target/manual/manual-run-options-ignore-completed.png
 State target/manual/manual-run-options-ignore-completed.json
 Sleep 2s
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Caption "The rebase comes first: it is the last command you ran."
 Enter
@@ -61,7 +63,7 @@ State target/manual/manual-run-options-ignore-operation-result.json
 Sleep 2s
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" manual-run-options-ignore"
 Enter

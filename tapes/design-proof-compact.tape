@@ -24,27 +24,27 @@ Enter
 Wait
 Type@0ms "clear; \"$bin\" -R \"$fixture\" -n 12"
 Enter
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Show
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-compact-graph.png
 State target/dogfood-artifacts/betamax/design-proof-compact-graph.json
 
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-compact-help.png
 State target/dogfood-artifacts/betamax/design-proof-compact-help.json
 
 Escape
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Space
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-compact-marked-graph.png
 State target/dogfood-artifacts/betamax/design-proof-compact-marked-graph.json
 Type "j"
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Type "s"
 Wait+Screen "Source 1:"
 Sleep 700ms
@@ -58,7 +58,7 @@ Screenshot target/dogfood-artifacts/betamax/design-proof-compact-preview-scrolle
 State target/dogfood-artifacts/betamax/design-proof-compact-preview-scrolled.json
 
 Escape
-Wait+Screen "Show selected change details"
+Wait+Screen "enter read"
 Sleep 500ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-compact-cancelled.png
 State target/dogfood-artifacts/betamax/design-proof-compact-cancelled.json

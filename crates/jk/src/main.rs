@@ -27,26 +27,21 @@ use jk_cli::AbandonQuery;
 use jk_cli::RecoveryCommand;
 use jk_cli::{
     DescribeQuery, DiffFormat, DiffQuery, EditQuery, EvologQuery, ExternalCommandRunner, JjAbandon,
-    JjBookmarks, JjCommandRunner, JjDescribe, JjDiff, JjEdit, JjEvolog, JjGitRemote, JjLog,
-    JjLogCommand, JjNew, JjOperation, JjRecovery, JjRestore, JjShow, JjSquash, JjStatus,
-    JjWorkspaces, LogTemplateSelection, NewQuery, OperationQuery, RecordingExternalCommandRunner,
-    RecordingJjCommandRunner, ShowQuery, StatusQuery, SystemExternalCommandRunner,
-    WorkspaceInspectionQuery,
+    JjBookmarks, JjCommandRunner, JjDescribe, JjDiff, JjEdit, JjEvolog, JjGitRemote, JjLog, JjNew,
+    JjOperation, JjRecovery, JjRestore, JjShow, JjSquash, JjStatus, JjWorkspaces,
+    LogTemplateSelection, NewQuery, OperationQuery, RecordingExternalCommandRunner,
+    RecordingJjCommandRunner, SystemExternalCommandRunner, WorkspaceInspectionQuery,
 };
 use jk_core::{
     CommandHistory, CommandSource, SelectionCandidates, SelectionDecision, SelectionRequest,
     SelectionResolution, SelectorKind, SelectorRole, SourceAction, SourceView, resolve_selection,
 };
-#[cfg(test)]
-use jk_tui::command_discovery::ActionMenuAction;
-use jk_tui::command_discovery::{BindingContext, action_menu_rows, discovery_scroll_limit};
+use jk_tui::command_discovery::{BindingContext, Menu, menu_rows};
 use jk_tui::command_history_view::{CommandHistoryAction, CommandHistoryActionResult};
 #[cfg(test)]
 use jk_tui::command_history_view::{CommandHistorySnapshot, CommandHistoryView};
 use jk_tui::diff_view::{DiffAction, DiffActionResult, DiffView};
-#[cfg(test)]
-use jk_tui::log_view::LogAction;
-use jk_tui::log_view::{ActionResult, LogView};
+use jk_tui::log_view::{ActionResult, LogAction, LogView};
 use jk_tui::operation_log_view::{OperationLogAction, OperationLogActionResult, OperationLogView};
 use jk_tui::rendered_view::{RenderedAction, RenderedActionResult, RenderedView};
 #[cfg(test)]
@@ -68,6 +63,8 @@ mod menus;
 mod mutation_preview;
 mod mutations;
 mod operation_log;
+mod paste;
+mod places;
 mod reader;
 mod rebase;
 mod recovery;
@@ -88,18 +85,18 @@ mod workspaces;
 
 use actions::{AppSources, DispatchResult, dispatch_app_key};
 use bookmark_routes::{
-    apply_bookmark_action, bookmark_mutation_from_prompt, open_bookmark_preview, open_bookmarks,
+    apply_bookmark_action, bookmark_mutation_from_prompt, open_bookmark_preview,
     open_remote_preview,
 };
 use cli::Args;
 use clipboard::copy_command_line;
-use command_history::{apply_command_history_action, open_command_history};
+use command_history::apply_command_history_action;
 #[cfg(test)]
 pub(crate) use command_history::{
     command_history_snapshot, open_command_history_operation_with_runner,
 };
 pub(crate) use command_history::{
-    open_command_history_operation, open_operation_log, push_selected_command_history_details,
+    open_command_history_operation, push_selected_command_history_details,
 };
 use command_mode::{
     command_mode_snapshot, command_mode_spec, external_command_snapshot, external_command_spec,
@@ -107,14 +104,11 @@ use command_mode::{
 };
 use description_editor::DescriptionEditor;
 use key::AppKey;
-use menus::{MenuDirection, ViewOptionRow, view_option_rows, wrapped_selection};
 #[cfg(test)]
-use menus::{diff_file_list_lines, view_options_lines};
+use menus::diff_file_list_lines;
+use menus::{DIFF_FORMATS, MenuDirection, wrapped_selection};
 use mutation_preview::{PendingCommandPreview, selected_new_parents};
-use mutations::{
-    abandon_or_preview, execute_pending_command_with_runner, execute_recovery_action,
-    open_restore_preview,
-};
+use mutations::{abandon_or_preview, execute_pending_command_with_runner, open_restore_preview};
 #[cfg(test)]
 use mutations::{
     abandon_or_preview_with_runner, confirm_command_preview_with_runner,
@@ -125,7 +119,7 @@ use refresh::show_log_template_load_error;
 use refresh::{
     OperationRenderedKind, apply_log_template_selection, operation_rendered_transition,
     refresh_diff, refresh_evolog, refresh_operation_log, refresh_operation_rendered, refresh_show,
-    refresh_status, refresh_workspace_inspection, refresh_workspaces, switch_log_command,
+    refresh_status, refresh_workspace_inspection, refresh_workspaces,
 };
 use refresh_runner::{LogRefreshRunner, RefreshCompletion};
 use rendering::render_app;
@@ -139,15 +133,15 @@ use state::{
     ModeStack,
 };
 use workspace_routes::{
-    WorkspaceInspectionKind, open_workspaces, push_selected_workspace_diff,
-    push_selected_workspace_log, push_selected_workspace_status, push_status,
+    WorkspaceInspectionKind, push_selected_workspace_diff, push_selected_workspace_log,
+    push_selected_workspace_status,
 };
 #[cfg(test)]
 use workspace_routes::{
     open_workspaces_with_runner, push_selected_workspace_log_with_runner, push_status_with_runner,
     push_workspace_view, update_selected_workspace_stale,
 };
-use workspaces::{workspace_action_for_log_action, workspace_inspection_action_for_log_action};
+use workspaces::workspace_action_for_log_action;
 
 fn main() -> Result<()> {
     color_eyre::install()?;
@@ -239,6 +233,7 @@ fn run_terminal(
     force_color_output(true);
     let mut terminal = ratatui::try_init()?;
     let _terminal_restore = TerminalRestore;
+    paste::enable()?;
     let mut needs_redraw = true;
     let mut state = AppState::with_history(app, history);
     state.reader.set_repository(command_repository.clone());
@@ -252,7 +247,7 @@ fn run_terminal(
         }
 
         if needs_redraw {
-            terminal.draw(|frame| render_app(frame, &mut state, source.template()))?;
+            terminal.draw(|frame| render_app(frame, &mut state))?;
             needs_redraw = false;
         }
 
@@ -269,7 +264,7 @@ fn run_terminal(
         let event = event::read()?;
 
         match event {
-            Event::Key(key) => {
+            Event::Key(_) | Event::Paste(_) => {
                 let mut sources = AppSources {
                     log: &mut source,
                     diff: diff_source,
@@ -288,15 +283,22 @@ fn run_terminal(
                     bookmarks: bookmarks_source,
                     remotes: remotes_source,
                 };
-                if handle_key(
-                    &mut state,
-                    &mut sources,
-                    describe_source,
-                    command_repository.as_deref(),
-                    key,
-                ) == DispatchResult::Quit
-                {
-                    break;
+                let keys = match event {
+                    Event::Key(key) => vec![key],
+                    Event::Paste(text) => paste::receive(&mut state, &text),
+                    _ => Vec::new(),
+                };
+                for key in keys {
+                    let result = handle_key(
+                        &mut state,
+                        &mut sources,
+                        describe_source,
+                        command_repository.as_deref(),
+                        key,
+                    );
+                    if result == DispatchResult::Quit {
+                        return Ok(());
+                    }
                 }
                 needs_redraw = true;
             }
@@ -316,8 +318,6 @@ fn run_terminal(
             _ => {}
         }
     }
-
-    Ok(())
 }
 
 /// Routes one key event to the open prompt or dialog, or else to the active view.
@@ -332,6 +332,9 @@ fn handle_key(
     if key.kind == KeyEventKind::Release {
         return DispatchResult::Continue;
     }
+    if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+        return interrupt(state, key);
+    }
     let mode_result = handle_input_mode_with_workspaces(
         state,
         sources.log,
@@ -344,30 +347,28 @@ fn handle_key(
     );
     let app_key = match mode_result {
         InputModeResult::Handled => return DispatchResult::Continue,
-        InputModeResult::Unhandled
-            if let Some(key) = state.reader.list_key(state.views.active(), key) =>
-        {
-            return dispatch_app_key(state, sources, key, AppKey::from_crossterm(key));
-        }
+        InputModeResult::Action(action) => AppKey::Menu(action),
         InputModeResult::Unhandled if state.reader.input(state.views.active(), key) => {
             return DispatchResult::Continue;
         }
-        InputModeResult::Unhandled if key.code == KeyCode::Char('a') => {
-            // Help lists this from the shared key table.
-            if let AppView::CommandHistory { view } = state.views.active_mut() {
-                view.toggle_quiet();
-                return DispatchResult::Continue;
-            }
-            AppKey::from_crossterm(key)
-        }
-        // Escape leaves what was opened last. Only the first screen has nothing to go back to.
-        InputModeResult::Unhandled if key.code == KeyCode::Esc && state.views.has_parent() => {
-            AppKey::Back
-        }
-        InputModeResult::Unhandled => AppKey::from_crossterm(key),
-        InputModeResult::Action(action) => AppKey::from_action_menu(action),
+        InputModeResult::Unhandled => AppKey::in_context(active_binding_context(state), key),
     };
-    dispatch_app_key(state, sources, key, app_key)
+    dispatch_app_key(state, sources, app_key)
+}
+
+/// `Ctrl-c` cancels what is being asked or typed, and otherwise ends jk.
+fn interrupt(state: &mut AppState, key: KeyEvent) -> DispatchResult {
+    if let Some(InputMode::DescribeMessage { message, .. }) = state.modes.active_mut()
+        && message.has_selection()
+    {
+        message.input(key);
+        return DispatchResult::Continue;
+    }
+    if state.modes.pop().is_some() || state.reader.cancel_input(state.views.active()) {
+        DispatchResult::Continue
+    } else {
+        DispatchResult::Quit
+    }
 }
 
 /// The directory name of the repository in use, to show in the title row.
@@ -440,7 +441,7 @@ fn refresh_active_view_for_resize(
             .map(|path| (*path).to_owned()),
         _ => None,
     };
-    let _ = apply_action(
+    apply_action(
         state,
         source,
         diff_source,
@@ -449,7 +450,7 @@ fn refresh_active_view_for_resize(
         status_source,
         operation_source,
         workspaces_source,
-        jk_tui::log_view::LogAction::Refresh,
+        LogAction::Refresh,
     );
     if let (Some(path), AppView::Diff { view, .. }, Some(InputMode::DiffFileList { selected })) = (
         selected_path,
@@ -521,7 +522,13 @@ fn handle_input_mode_with_workspaces(
             && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
         {
             pending.can_confirm = true;
-            return handle_command_preview_mode(state, source, bookmarks_source, key);
+            return handle_command_preview_mode(
+                state,
+                source,
+                bookmarks_source,
+                workspaces_source,
+                key,
+            );
         }
         return result;
     }
@@ -535,15 +542,24 @@ fn handle_input_mode_with_workspaces(
             && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
         {
             pending.can_confirm = true;
-            return handle_command_preview_mode(state, source, bookmarks_source, key);
+            return handle_command_preview_mode(
+                state,
+                source,
+                bookmarks_source,
+                workspaces_source,
+                key,
+            );
         }
         return InputModeResult::Handled;
     }
-    if matches!(state.modes.active(), Some(InputMode::ActionMenu { .. })) {
-        return handle_action_menu_mode(state, key);
+    if matches!(state.modes.active(), Some(InputMode::Menu { .. })) {
+        return handle_menu_mode(state, key);
     }
-    if matches!(state.modes.active(), Some(InputMode::ViewOptions { .. })) {
-        return handle_view_options_mode(state, source, diff_source, key);
+    if matches!(state.modes.active(), Some(InputMode::DiffFormats { .. })) {
+        return handle_diff_formats_mode(state, diff_source, key);
+    }
+    if matches!(state.modes.active(), Some(InputMode::Search { .. })) {
+        return handle_search_mode(state, key);
     }
     if matches!(state.modes.active(), Some(InputMode::DiffFileList { .. })) {
         return handle_diff_file_list_mode(state, key);
@@ -551,17 +567,20 @@ fn handle_input_mode_with_workspaces(
     if matches!(state.modes.active(), Some(InputMode::LogTemplate { .. })) {
         return handle_template_mode(state, source, key);
     }
-    if matches!(
-        state.modes.active(),
-        Some(InputMode::CommandDiscovery { .. })
-    ) {
-        return handle_command_discovery_mode(state, key);
+    if matches!(state.modes.active(), Some(InputMode::Help { .. })) {
+        return handle_help_mode(state, key);
     }
     if matches!(state.modes.active(), Some(InputMode::RunOptions { .. })) {
         return run_options::handle_input(state, key);
     }
     if matches!(state.modes.active(), Some(InputMode::CommandPreview { .. })) {
-        return handle_command_preview_mode(state, source, bookmarks_source, key);
+        return handle_command_preview_mode(
+            state,
+            source,
+            bookmarks_source,
+            workspaces_source,
+            key,
+        );
     }
     if matches!(state.modes.active(), Some(InputMode::RemotePicker { .. })) {
         let remotes = command_repository.map_or_else(JjGitRemote::default, |repository| {
@@ -598,6 +617,7 @@ fn handle_input_mode_with_workspaces(
                     kind,
                     preferred,
                 );
+                refresh_log_underneath(state, source);
             }
         }
         return InputModeResult::Handled;
@@ -625,174 +645,118 @@ fn handle_input_mode_with_workspaces(
         return InputModeResult::Handled;
     }
 
-    let Some(mode) = state.modes.active_mut() else {
-        return InputModeResult::Unhandled;
-    };
-
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc, ..
-        } => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            let action = match mode {
-                InputMode::DiffSearch { query } => SearchSubmit::Diff(query.clone()),
-                InputMode::InspectionSearch { query } => SearchSubmit::Inspection(query.clone()),
-                InputMode::DescribeMessage { .. } => unreachable!(),
-                InputMode::ActionMenu { .. } => unreachable!(),
-                InputMode::BookmarkMutation {
-                    kind,
-                    name,
-                    revision,
-                    error,
-                    ..
-                } => {
-                    let Some(mutation) =
-                        bookmark_mutation_from_prompt(*kind, name.clone(), revision.clone())
-                    else {
-                        *error = Some(if name.trim().is_empty() {
-                            "Enter a bookmark name.".to_owned()
-                        } else {
-                            "Enter a target revision.".to_owned()
-                        });
-                        return InputModeResult::Handled;
-                    };
-                    *error = None;
-                    open_bookmark_preview(state, bookmarks_source, mutation);
-                    return InputModeResult::Handled;
-                }
-                InputMode::ViewOptions { .. } => unreachable!(),
-                InputMode::DiffFileList { .. } => unreachable!(),
-                InputMode::CommandDiscovery { .. } => unreachable!(),
-                InputMode::AbandonConfirmation { .. } => {
-                    unreachable!()
-                }
-                InputMode::CommandPreview { .. } => unreachable!(),
-                InputMode::RunOptions { .. } => unreachable!(),
-                InputMode::RebaseDestination { .. }
-                | InputMode::SquashDestination { .. }
-                | InputMode::Recovery { .. } => unreachable!(),
-                InputMode::WorkspaceLifecycle { .. } => unreachable!(),
-                InputMode::JjCommand { .. } => unreachable!(),
-                InputMode::ExternalCommand { .. } => unreachable!(),
-                InputMode::LogTemplate { .. } => unreachable!(),
-                InputMode::RemotePicker { .. } => unreachable!(),
-            };
-            state.modes.pop();
-            apply_search_submit(state, action);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Backspace,
-            ..
-        } => {
-            if let InputMode::BookmarkMutation {
-                field,
-                name,
-                revision,
-                ..
-            } = mode
-            {
-                match field {
-                    BookmarkMutationField::Name => {
-                        name.pop();
-                    }
-                    BookmarkMutationField::Revision => {
-                        revision.pop();
-                    }
-                }
-                return InputModeResult::Handled;
-            }
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Tab, ..
-        } => {
-            if let Some(InputMode::BookmarkMutation {
-                kind: state::BookmarkMutationKind::Create,
-                field,
-                ..
-            }) = state.modes.active_mut()
-            {
-                *field = match field {
-                    BookmarkMutationField::Name => BookmarkMutationField::Revision,
-                    BookmarkMutationField::Revision => BookmarkMutationField::Name,
-                };
-            }
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char('u'),
-            modifiers,
-            ..
-        } if modifiers == KeyModifiers::CONTROL => {
-            if let InputMode::BookmarkMutation {
-                field,
-                name,
-                revision,
-                ..
-            } = mode
-            {
-                match field {
-                    BookmarkMutationField::Name => name.clear(),
-                    BookmarkMutationField::Revision => revision.clear(),
-                }
-            }
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char(character),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            match mode {
-                InputMode::DiffSearch { query } | InputMode::InspectionSearch { query } => {
-                    query.push(character);
-                }
-                InputMode::DescribeMessage { .. } => unreachable!(),
-                InputMode::ActionMenu { .. } => unreachable!(),
-                InputMode::BookmarkMutation {
-                    field,
-                    name,
-                    revision,
-                    ..
-                } => match field {
-                    BookmarkMutationField::Name => name.push(character),
-                    BookmarkMutationField::Revision => revision.push(character),
-                },
-                InputMode::ViewOptions { .. } => unreachable!(),
-                InputMode::DiffFileList { .. } => unreachable!(),
-                InputMode::CommandDiscovery { .. } => unreachable!(),
-                InputMode::AbandonConfirmation { .. } => {
-                    unreachable!()
-                }
-                InputMode::CommandPreview { .. } => unreachable!(),
-                InputMode::RunOptions { .. } => unreachable!(),
-                InputMode::RebaseDestination { .. }
-                | InputMode::SquashDestination { .. }
-                | InputMode::Recovery { .. } => unreachable!(),
-                InputMode::WorkspaceLifecycle { .. } => unreachable!(),
-                InputMode::JjCommand { .. } => unreachable!(),
-                InputMode::ExternalCommand { .. } => unreachable!(),
-                InputMode::LogTemplate { .. } => unreachable!(),
-                InputMode::RemotePicker { .. } => unreachable!(),
-            }
-            InputModeResult::Handled
-        }
-        _ => InputModeResult::Handled,
+    if matches!(
+        state.modes.active(),
+        Some(InputMode::BookmarkMutation { .. })
+    ) {
+        return handle_bookmark_prompt(state, bookmarks_source, key);
     }
+
+    InputModeResult::Unhandled
+}
+
+/// A key without `Ctrl` or `Alt`, which would make it another key.
+const fn is_plain(key: KeyEvent) -> bool {
+    !key.modifiers
+        .intersects(KeyModifiers::CONTROL.union(KeyModifiers::ALT))
+}
+
+/// Edits a line of text in the way that every prompt does. Returns whether the key was for it.
+fn edit_line(line: &mut String, key: KeyEvent) -> bool {
+    match key.code {
+        KeyCode::Backspace => {
+            line.pop();
+        }
+        KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => line.clear(),
+        KeyCode::Char(character) if is_plain(key) => line.push(character),
+        _ => return false,
+    }
+    true
+}
+
+/// Handles the name and revision of a bookmark to create or move.
+fn handle_bookmark_prompt(
+    state: &mut AppState,
+    bookmarks_source: &JjBookmarks,
+    key: KeyEvent,
+) -> InputModeResult {
+    let Some(InputMode::BookmarkMutation {
+        kind,
+        field,
+        name,
+        revision,
+        error,
+    }) = state.modes.active_mut()
+    else {
+        return InputModeResult::Handled;
+    };
+    match key.code {
+        KeyCode::Esc => {
+            state.modes.pop();
+        }
+        KeyCode::Enter => {
+            let mutation = bookmark_mutation_from_prompt(*kind, name.clone(), revision.clone());
+            let Some(mutation) = mutation else {
+                *error = Some(if name.trim().is_empty() {
+                    "Enter a bookmark name.".to_owned()
+                } else {
+                    "Enter a target revision.".to_owned()
+                });
+                return InputModeResult::Handled;
+            };
+            *error = None;
+            open_bookmark_preview(state, bookmarks_source, mutation);
+        }
+        KeyCode::Tab if *kind == state::BookmarkMutationKind::Create => {
+            *field = match field {
+                BookmarkMutationField::Name => BookmarkMutationField::Revision,
+                BookmarkMutationField::Revision => BookmarkMutationField::Name,
+            };
+        }
+        _ => {
+            let line = match field {
+                BookmarkMutationField::Name => name,
+                BookmarkMutationField::Revision => revision,
+            };
+            edit_line(line, key);
+        }
+    }
+    InputModeResult::Handled
+}
+
+/// Handles the text to find on the active screen.
+fn handle_search_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+    let Some(InputMode::Search { query }) = state.modes.active_mut() else {
+        return InputModeResult::Handled;
+    };
+    match key.code {
+        KeyCode::Esc => {
+            state.modes.pop();
+        }
+        KeyCode::Backspace if query.is_empty() => {
+            state.modes.pop();
+        }
+        KeyCode::Enter => {
+            let query = std::mem::take(query);
+            state.modes.pop();
+            if query.is_empty() {
+                actions::clear_search(state);
+            } else {
+                apply_search_submit(state, query);
+            }
+        }
+        _ => {
+            edit_line(query, key);
+        }
+    }
+    InputModeResult::Handled
 }
 
 fn handle_command_preview_mode(
     state: &mut AppState,
     source: &mut JjLog,
     bookmarks_source: &JjBookmarks,
+    workspaces_source: &JjWorkspaces,
     key: KeyEvent,
 ) -> InputModeResult {
     // A held Enter from the previous selector must not confirm a mutation.
@@ -801,7 +765,7 @@ fn handle_command_preview_mode(
     }
     match key {
         KeyEvent {
-            code: KeyCode::Char('o'),
+            code: KeyCode::Char('f'),
             modifiers: KeyModifiers::NONE,
             ..
         } => run_options::open(state),
@@ -845,22 +809,39 @@ fn handle_command_preview_mode(
             let Some(InputMode::CommandPreview { pending }) = state.modes.pop() else {
                 return InputModeResult::Handled;
             };
-            match pending.source_action {
-                SourceAction::BookmarkCreate
-                | SourceAction::BookmarkMove
-                | SourceAction::BookmarkDelete => {
+            let is_recovery = matches!(
+                pending.source_action,
+                SourceAction::Undo | SourceAction::Redo
+            );
+            match (&pending.source_action, state.views.active()) {
+                (
+                    SourceAction::BookmarkCreate
+                    | SourceAction::BookmarkMove
+                    | SourceAction::BookmarkDelete,
+                    _,
+                ) => {
                     mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
                 }
-                SourceAction::GitFetch | SourceAction::GitPushDryRun => {
+                (SourceAction::GitFetch | SourceAction::GitPushDryRun, _) => {
                     mutations::confirm_remote_command_preview(state, bookmarks_source, pending);
                 }
-                _ => execute_pending_command_with_runner(
-                    state,
-                    source,
-                    pending,
-                    crate::runner::system_runner(),
-                ),
+                (_, AppView::Bookmarks { .. }) if is_recovery => {
+                    mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
+                }
+                (_, AppView::Workspaces { .. }) if is_recovery => {
+                    mutations::confirm_recovery_on_workspaces(state, workspaces_source, pending);
+                }
+                _ => {
+                    execute_pending_command_with_runner(
+                        state,
+                        source,
+                        pending,
+                        crate::runner::system_runner(),
+                    );
+                    return InputModeResult::Handled;
+                }
             }
+            refresh_log_underneath(state, source);
         }
         KeyEvent {
             code: KeyCode::Char('y'),
@@ -875,6 +856,15 @@ fn handle_command_preview_mode(
     }
     InputModeResult::Handled
 }
+
+/// Brings a log that is under another screen up to date, after a command changed the repository.
+fn refresh_log_underneath(state: &mut AppState, source: &JjLog) {
+    if let Some(log) = state.views.current_log_mut() {
+        log.show_loading();
+        state.refreshes.start_manual(source.clone());
+    }
+}
+
 #[cfg(test)]
 fn handle_input_mode(
     state: &mut AppState,
@@ -895,135 +885,83 @@ fn handle_input_mode(
         key,
     )
 }
-fn handle_action_menu_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('q'),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Up | KeyCode::Char('k'),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            move_action_menu_selection(state, MenuDirection::Previous);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Down | KeyCode::Char('j'),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            move_action_menu_selection(state, MenuDirection::Next);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => select_action_menu_row(state),
-        KeyEvent {
-            code: KeyCode::Char(character),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            select_action_menu_key(state, character)
-        }
-        _ => InputModeResult::Handled,
-    }
+
+/// What a key does in any list to choose from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ListKey {
+    Move(MenuDirection),
+    Choose,
+    Close,
 }
 
-fn select_action_menu_row(state: &mut AppState) -> InputModeResult {
-    let Some(InputMode::ActionMenu { context, selected }) = state.modes.active() else {
+fn list_key(key: KeyEvent) -> Option<ListKey> {
+    if !is_plain(key) {
+        return None;
+    }
+    Some(match key.code {
+        KeyCode::Up | KeyCode::Char('k') => ListKey::Move(MenuDirection::Previous),
+        KeyCode::Down | KeyCode::Char('j') => ListKey::Move(MenuDirection::Next),
+        KeyCode::Enter => ListKey::Choose,
+        KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('q') => ListKey::Close,
+        _ => return None,
+    })
+}
+
+fn handle_menu_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+    let Some(InputMode::Menu {
+        menu,
+        context,
+        selected,
+    }) = state.modes.active_mut()
+    else {
         return InputModeResult::Handled;
     };
-    let action = action_menu_rows(*context)
-        .get(*selected)
-        .map(|row| row.action);
+    let rows = menu_rows(*menu, *context);
+    let chosen = match (list_key(key), key.code) {
+        (Some(ListKey::Move(direction)), _) => {
+            *selected = wrapped_selection(*selected, rows.len(), direction);
+            return InputModeResult::Handled;
+        }
+        (Some(ListKey::Close), _) => {
+            state.modes.pop();
+            return InputModeResult::Handled;
+        }
+        (Some(ListKey::Choose), _) => rows.get(*selected),
+        (None, KeyCode::Char(character)) if is_plain(key) => {
+            rows.iter().find(|row| row.key == character)
+        }
+        _ => None,
+    };
+    let Some(row) = chosen else {
+        return InputModeResult::Handled;
+    };
     state.modes.pop();
-    action.map_or(InputModeResult::Handled, InputModeResult::Action)
+    InputModeResult::Action(row.action)
 }
 
-fn select_action_menu_key(state: &mut AppState, character: char) -> InputModeResult {
-    let Some(InputMode::ActionMenu { context, .. }) = state.modes.active() else {
+fn handle_help_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+    let Some(InputMode::Help { offset, .. }) = state.modes.active_mut() else {
         return InputModeResult::Handled;
     };
-    let action = action_menu_rows(*context)
-        .into_iter()
-        .find(|row| row.key.len() == character.len_utf8() && row.key.starts_with(character))
-        .map(|row| row.action);
-    if action.is_some() {
-        state.modes.pop();
+    // Drawing knows how many rows there are, and keeps the offset among them.
+    match key.code {
+        KeyCode::Home => *offset = 0,
+        KeyCode::End | KeyCode::Char('G') => *offset = usize::MAX,
+        KeyCode::PageUp => *offset = offset.saturating_sub(10),
+        KeyCode::PageDown | KeyCode::Char(' ') => *offset = offset.saturating_add(10),
+        KeyCode::Char('?') => {
+            state.modes.pop();
+        }
+        _ => match list_key(key) {
+            Some(ListKey::Move(MenuDirection::Previous)) => *offset = offset.saturating_sub(1),
+            Some(ListKey::Move(MenuDirection::Next)) => *offset = offset.saturating_add(1),
+            Some(ListKey::Choose | ListKey::Close) => {
+                state.modes.pop();
+            }
+            None => {}
+        },
     }
-    action.map_or(InputModeResult::Handled, InputModeResult::Action)
-}
-
-fn move_action_menu_selection(state: &mut AppState, direction: MenuDirection) {
-    let Some(InputMode::ActionMenu { context, selected }) = state.modes.active_mut() else {
-        return;
-    };
-    *selected = wrapped_selection(*selected, action_menu_rows(*context).len(), direction);
-}
-
-fn handle_command_discovery_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Enter,
-            ..
-        } => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char('q' | '?'),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Backspace,
-            ..
-        } => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Up, ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('k'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_command_discovery_scroll(state, MenuDirection::Previous);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Down,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('j'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_command_discovery_scroll(state, MenuDirection::Next);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char(_),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            InputModeResult::Handled
-        }
-        _ => InputModeResult::Handled,
-    }
+    InputModeResult::Handled
 }
 
 fn handle_jj_command_mode(
@@ -1194,6 +1132,7 @@ fn submit_jj_command_mode(state: &mut AppState, repository: Option<&Path>) {
     if let Some(view) = root_views::view_for_input(&input, repository, &mut state.history) {
         state.modes.pop();
         state.cancel_log_refresh();
+        state.reader.close();
         state.views.push(view);
         return;
     }
@@ -1469,115 +1408,43 @@ fn selected_command_copy_action(state: &mut AppState) -> Option<CommandHistoryAc
     Some(view.apply(CommandHistoryAction::CopyCommand))
 }
 
-fn handle_view_options_mode(
+fn handle_diff_formats_mode(
     state: &mut AppState,
-    source: &JjLog,
     diff_source: &JjDiff,
     key: KeyEvent,
 ) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Backspace,
-            ..
+    let Some(InputMode::DiffFormats { selected }) = state.modes.active_mut() else {
+        return InputModeResult::Handled;
+    };
+    match list_key(key) {
+        Some(ListKey::Move(direction)) => {
+            *selected = wrapped_selection(*selected, DIFF_FORMATS.len(), direction);
         }
-        | KeyEvent {
-            code: KeyCode::Char('q'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
+        Some(ListKey::Choose) => {
+            let format = DIFF_FORMATS.get(*selected).copied();
             state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Up, ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('k'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_view_options_selection(state, MenuDirection::Previous);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Down,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('j'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_view_options_selection(state, MenuDirection::Next);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            let selected = selected_view_option(state);
-            state.modes.pop();
-            match selected {
-                Some(ViewOptionRow::LogTemplate) => {
-                    open_template_selector(&mut state.modes, source);
-                }
-                Some(ViewOptionRow::DiffFormat(format)) => {
-                    apply_diff_format_option(state, diff_source, format);
-                }
-                Some(ViewOptionRow::Placeholder) | None => {}
+            if let Some(format) = format {
+                apply_diff_format_option(state, diff_source, format);
             }
-            InputModeResult::Handled
         }
-        _ => InputModeResult::Handled,
+        Some(ListKey::Close) => {
+            state.modes.pop();
+        }
+        None => {}
     }
+    InputModeResult::Handled
 }
 
 fn handle_diff_file_list_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Backspace,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('q'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
+    match list_key(key) {
+        Some(ListKey::Move(direction)) => move_diff_file_list_selection(state, direction),
+        Some(ListKey::Choose) => apply_diff_file_list_selection(state),
+        Some(ListKey::Close) => {
             state.modes.pop();
-            InputModeResult::Handled
         }
-        KeyEvent {
-            code: KeyCode::Up, ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('k'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_diff_file_list_selection(state, MenuDirection::Previous);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Down,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('j'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_diff_file_list_selection(state, MenuDirection::Next);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            apply_diff_file_list_selection(state);
-            InputModeResult::Handled
-        }
-        _ => InputModeResult::Handled,
+        None => {}
     }
+    InputModeResult::Handled
 }
 
 fn open_diff_file_list(state: &mut AppState) {
@@ -1680,55 +1547,44 @@ fn apply_diff_format_option_with_runner<R: JjCommandRunner>(
     }
 }
 
-fn open_command_discovery(state: &mut AppState) {
+fn open_help(state: &mut AppState) {
     let context = active_binding_context(state);
-    state.modes.push(InputMode::CommandDiscovery {
-        context,
-        query: String::new(),
-        scroll_offset: 0,
-    });
+    state.modes.push(InputMode::Help { context, offset: 0 });
 }
 
-fn open_action_menu(state: &mut AppState) {
-    // Bookmarks shares the Workspaces keys, but none of the workspace actions apply to it.
-    if matches!(state.views.active(), AppView::Bookmarks { .. }) {
-        return;
-    }
+fn open_menu(state: &mut AppState, menu: Menu) {
     let context = active_binding_context(state);
-    if action_menu_rows(context).is_empty() {
+    if menu_rows(menu, context).is_empty() {
         return;
     }
-    state.modes.push(InputMode::ActionMenu {
+    state.modes.push(InputMode::Menu {
+        menu,
         context,
         selected: 0,
     });
 }
 
-fn open_view_options(state: &mut AppState) {
-    if matches!(state.views.active(), AppView::CommandHistory { .. }) {
+fn open_diff_formats(state: &mut AppState) {
+    let AppView::Diff { query, .. } = state.views.active() else {
         return;
-    }
-
-    state.modes.push(InputMode::ViewOptions {
-        context: active_binding_context(state),
-        selected: active_view_option_index(state),
-    });
+    };
+    let selected = DIFF_FORMATS
+        .iter()
+        .position(|format| *format == query.format())
+        .unwrap_or_default();
+    state.modes.push(InputMode::DiffFormats { selected });
 }
 
-fn active_view_option_index(state: &AppState) -> usize {
-    match state.views.active() {
-        AppView::Diff { query, .. } => view_option_rows(BindingContext::Diff)
-            .iter()
-            .position(|row| *row == ViewOptionRow::DiffFormat(query.format()))
-            .unwrap_or_default(),
-        _ => 0,
-    }
-}
-
+/// The kind of screen that keys are for, once no prompt or menu wants them.
 fn active_binding_context(state: &AppState) -> BindingContext {
-    match state.views.active() {
+    let view = state.views.active();
+    if let Some(context) = state.reader.context(view) {
+        return context;
+    }
+    match view {
         AppView::Log(_) => BindingContext::Log,
         AppView::Diff { .. } => BindingContext::Diff,
+        AppView::CommandOutput { .. } => BindingContext::CommandOutput,
         AppView::Show { .. }
         | AppView::Evolog { .. }
         | AppView::Status { .. }
@@ -1737,48 +1593,12 @@ fn active_binding_context(state: &AppState) -> BindingContext {
         | AppView::WorkspaceDiff { .. }
         | AppView::OperationShow { .. }
         | AppView::OperationDiff { .. }
-        | AppView::CommandOutput { .. }
         | AppView::CommandHistoryDetails { .. } => BindingContext::Inspection,
-        AppView::Workspaces { .. } | AppView::Bookmarks { .. } => BindingContext::Workspaces,
+        AppView::Workspaces { .. } => BindingContext::Workspaces,
+        AppView::Bookmarks { .. } => BindingContext::Bookmarks,
         AppView::CommandHistory { .. } => BindingContext::CommandHistory,
         AppView::OperationLog { .. } => BindingContext::OperationLog,
     }
-}
-
-fn move_command_discovery_scroll(state: &mut AppState, direction: MenuDirection) {
-    let Some(InputMode::CommandDiscovery {
-        context,
-        query,
-        scroll_offset,
-    }) = state.modes.active_mut()
-    else {
-        return;
-    };
-    let max_scroll = discovery_scroll_limit(*context, query);
-    *scroll_offset = match direction {
-        MenuDirection::Previous => scroll_offset.saturating_sub(1),
-        MenuDirection::Next => scroll_offset.saturating_add(1).min(max_scroll),
-    };
-}
-
-fn move_view_options_selection(state: &mut AppState, direction: MenuDirection) {
-    let Some(InputMode::ViewOptions { context, selected }) = state.modes.active_mut() else {
-        return;
-    };
-    let row_count = view_option_rows(*context).len();
-    if row_count == 0 {
-        *selected = 0;
-        return;
-    }
-
-    *selected = wrapped_selection(*selected, row_count, direction);
-}
-
-fn selected_view_option(state: &AppState) -> Option<ViewOptionRow> {
-    let Some(InputMode::ViewOptions { context, selected }) = state.modes.active() else {
-        return None;
-    };
-    view_option_rows(*context).get(*selected).copied()
 }
 
 fn handle_template_mode(
@@ -1786,54 +1606,21 @@ fn handle_template_mode(
     source: &mut JjLog,
     key: KeyEvent,
 ) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Backspace,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('q'),
-            ..
-        } => {
-            state.modes.pop();
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Up, ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('k'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_template_selection(state, MenuDirection::Previous);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Down,
-            ..
-        }
-        | KeyEvent {
-            code: KeyCode::Char('j'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            move_template_selection(state, MenuDirection::Next);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
+    match list_key(key) {
+        Some(ListKey::Move(direction)) => move_template_selection(state, direction),
+        Some(ListKey::Choose) => {
             let template = selected_template(state);
             state.modes.pop();
             if let Some(template) = template {
                 apply_log_template_selection(state, source, template);
             }
-            InputModeResult::Handled
         }
-        _ => InputModeResult::Handled,
+        Some(ListKey::Close) => {
+            state.modes.pop();
+        }
+        None => {}
     }
+    InputModeResult::Handled
 }
 
 fn move_template_selection(state: &mut AppState, direction: MenuDirection) {
@@ -1855,116 +1642,48 @@ fn selected_template(state: &AppState) -> Option<LogTemplateSelection> {
     options.get(*selected).cloned()
 }
 
-enum SearchSubmit {
-    Diff(String),
-    Inspection(String),
-}
-
 #[derive(Clone, Copy)]
 enum SearchDirection {
     Next,
     Previous,
 }
 
-fn apply_search_submit(state: &mut AppState, action: SearchSubmit) {
-    match (state.views.active_mut(), action) {
-        (AppView::Diff { view, .. }, SearchSubmit::Diff(query)) => {
+/// Finds text on the active screen.
+fn apply_search_submit(state: &mut AppState, query: String) {
+    match state.views.active_mut() {
+        AppView::Log(log) => log.find(&query),
+        AppView::Diff { view, .. } => {
             let _ = view.apply(DiffAction::Search(query));
         }
-        (AppView::Show { view, .. }, SearchSubmit::Inspection(query)) => {
-            let _ = view.apply(RenderedAction::Search(query));
+        view => {
+            if let Some(view) = view.rendered_mut() {
+                let _ = view.apply(RenderedAction::Search(query));
+            }
         }
-        (AppView::Evolog { view, .. }, SearchSubmit::Inspection(query)) => {
-            let _ = view.apply(RenderedAction::Search(query));
-        }
-        (AppView::Status { view, .. }, SearchSubmit::Inspection(query)) => {
-            let _ = view.apply(RenderedAction::Search(query));
-        }
-        (
-            AppView::WorkspaceStatus { view, .. }
-            | AppView::WorkspaceLog { view, .. }
-            | AppView::WorkspaceDiff { view, .. }
-            | AppView::OperationShow { view, .. }
-            | AppView::OperationDiff { view, .. }
-            | AppView::CommandOutput { view, .. }
-            | AppView::CommandHistoryDetails { view },
-            SearchSubmit::Inspection(query),
-        ) => {
-            let _ = view.apply(RenderedAction::Search(query));
-        }
-        _ => {}
     }
 }
 
-/// Applies a search navigation action when the active view supports it.
+/// Goes to the next or previous match on the active screen.
 fn apply_search_action(state: &mut AppState, direction: SearchDirection) {
+    let is_forward = matches!(direction, SearchDirection::Next);
     match state.views.active_mut() {
+        AppView::Log(log) => log.find_again(is_forward),
         AppView::Diff { view, .. } => {
-            let action = match direction {
-                SearchDirection::Next => DiffAction::SearchNext,
-                SearchDirection::Previous => DiffAction::SearchPrevious,
-            };
-            let _ = view.apply(action);
+            let _ = view.apply(if is_forward {
+                DiffAction::SearchNext
+            } else {
+                DiffAction::SearchPrevious
+            });
         }
-        AppView::Show { view, .. } => {
-            let action = match direction {
-                SearchDirection::Next => RenderedAction::SearchNext,
-                SearchDirection::Previous => RenderedAction::SearchPrevious,
-            };
-            let _ = view.apply(action);
+        view => {
+            if let Some(view) = view.rendered_mut() {
+                let _ = view.apply(if is_forward {
+                    RenderedAction::SearchNext
+                } else {
+                    RenderedAction::SearchPrevious
+                });
+            }
         }
-        AppView::Evolog { view, .. } => {
-            let action = match direction {
-                SearchDirection::Next => RenderedAction::SearchNext,
-                SearchDirection::Previous => RenderedAction::SearchPrevious,
-            };
-            let _ = view.apply(action);
-        }
-        AppView::Status { view, .. } => {
-            let action = match direction {
-                SearchDirection::Next => RenderedAction::SearchNext,
-                SearchDirection::Previous => RenderedAction::SearchPrevious,
-            };
-            let _ = view.apply(action);
-        }
-        AppView::WorkspaceStatus { view, .. }
-        | AppView::WorkspaceLog { view, .. }
-        | AppView::WorkspaceDiff { view, .. }
-        | AppView::OperationShow { view, .. }
-        | AppView::OperationDiff { view, .. }
-        | AppView::CommandOutput { view, .. }
-        | AppView::CommandHistoryDetails { view } => {
-            let action = match direction {
-                SearchDirection::Next => RenderedAction::SearchNext,
-                SearchDirection::Previous => RenderedAction::SearchPrevious,
-            };
-            let _ = view.apply(action);
-        }
-        AppView::Log(_)
-        | AppView::Bookmarks { .. }
-        | AppView::Workspaces { .. }
-        | AppView::CommandHistory { .. }
-        | AppView::OperationLog { .. } => {}
-    }
-}
-
-/// Closes the active mode, or returns to the previous view when possible.
-#[cfg(test)]
-pub(crate) fn handle_back(state: &mut AppState) {
-    if state.modes.pop().is_some() {
-        return;
-    }
-
-    state.views.pop();
-}
-
-pub(crate) fn handle_back_with_log_source(state: &mut AppState, source: &mut JjLog) {
-    if state.modes.pop().is_some() {
-        return;
-    }
-
-    if !state.pop_log_drill(source) {
-        state.views.pop();
     }
 }
 
@@ -1978,8 +1697,8 @@ fn apply_action(
     status_source: &JjStatus,
     operation_source: &JjOperation,
     workspaces_source: &JjWorkspaces,
-    action: jk_tui::log_view::LogAction,
-) -> AppLoop {
+    action: LogAction,
+) {
     let transition = {
         let AppState {
             views,
@@ -1994,103 +1713,104 @@ fn apply_action(
             AppView::Diff { view, query } => {
                 apply_diff_action(view, query, history, diff_source, action)
             }
-            AppView::Show { view, query } => {
-                apply_show_action(view, query, history, show_source, action)
-            }
-            AppView::Evolog { view, query } => {
-                apply_evolog_action(view, query, history, evolog_source, action)
-            }
-            AppView::Status { view, query } => {
-                apply_status_action(view, query, history, status_source, action)
-            }
             AppView::Workspaces { view } => {
                 apply_workspaces_action(view, history, workspaces_source, action)
             }
             AppView::CommandHistory { view } => apply_command_history_action(view, history, action),
-            AppView::CommandHistoryDetails { view } => apply_static_rendered_action(view, action),
-            AppView::CommandOutput { view, .. } => apply_static_rendered_action(view, action),
             AppView::OperationLog { view } => {
                 apply_operation_log_action(view, history, operation_source, action)
             }
-            AppView::WorkspaceStatus { view, query } => apply_workspace_inspection_action(
-                view,
-                query,
-                history,
-                workspaces_source,
-                WorkspaceInspectionKind::Status,
-                action,
-            ),
-            AppView::WorkspaceLog { view, query } => apply_workspace_inspection_action(
-                view,
-                query,
-                history,
-                workspaces_source,
-                WorkspaceInspectionKind::Log,
-                action,
-            ),
-            AppView::WorkspaceDiff { view, query } => apply_workspace_inspection_action(
-                view,
-                query,
-                history,
-                workspaces_source,
-                WorkspaceInspectionKind::Diff,
-                action,
-            ),
-            AppView::OperationShow { view, query } => apply_operation_rendered_action(
-                view,
-                query,
-                history,
-                operation_source,
-                SourceView::OperationShow,
-                action,
-            ),
-            AppView::OperationDiff { view, query } => apply_operation_rendered_action(
-                view,
-                query,
-                history,
-                operation_source,
-                SourceView::OperationDiff,
-                action,
-            ),
             AppView::Bookmarks { .. } => AppTransition::Continue,
+            view => {
+                if view
+                    .rendered_mut()
+                    .is_some_and(|view| apply_rendered_action(view, action))
+                {
+                    refresh_text(
+                        view,
+                        history,
+                        evolog_source,
+                        show_source,
+                        status_source,
+                        operation_source,
+                        workspaces_source,
+                    );
+                }
+                AppTransition::Continue
+            }
         }
     };
 
     match transition {
-        AppTransition::Continue => AppLoop::Continue,
-        AppTransition::Push(view) => {
-            state.views.push(view);
-            AppLoop::Continue
-        }
+        AppTransition::Continue => {}
+        AppTransition::Push(view) => state.views.push(view),
         AppTransition::PushLog {
             view,
             previous_source,
         } => {
             state.push_log_source(previous_source);
             state.views.push(AppView::Log(view));
-            AppLoop::Continue
-        }
-        AppTransition::PopView => {
-            state.views.pop();
-            AppLoop::Continue
-        }
-        AppTransition::PushSelectedWorkspaceStatus => {
-            push_selected_workspace_status(state, workspaces_source);
-            AppLoop::Continue
-        }
-        AppTransition::PushSelectedWorkspaceLog => {
-            push_selected_workspace_log(state, workspaces_source);
-            AppLoop::Continue
         }
         AppTransition::PushSelectedWorkspaceDiff => {
             push_selected_workspace_diff(state, workspaces_source);
-            AppLoop::Continue
         }
-        AppTransition::OpenViewOptions => {
-            open_view_options(state);
-            AppLoop::Continue
+    }
+}
+
+/// Loads a screen of text again.
+fn refresh_text(
+    view: &mut AppView,
+    history: &mut CommandHistory,
+    evolog_source: &JjEvolog,
+    show_source: &JjShow,
+    status_source: &JjStatus,
+    operation_source: &JjOperation,
+    workspaces_source: &JjWorkspaces,
+) {
+    let mut refresh_workspace =
+        |view: &mut RenderedView, query: &WorkspaceInspectionQuery, kind| {
+            refresh_workspace_inspection(view, query, history, workspaces_source, kind);
+        };
+    match view {
+        AppView::WorkspaceStatus { view, query } => {
+            refresh_workspace(view, query, WorkspaceInspectionKind::Status);
         }
-        AppTransition::Quit => AppLoop::Quit,
+        AppView::WorkspaceLog { view, query } => {
+            refresh_workspace(view, query, WorkspaceInspectionKind::Log);
+        }
+        AppView::WorkspaceDiff { view, query } => {
+            refresh_workspace(view, query, WorkspaceInspectionKind::Diff);
+        }
+        AppView::Show { view, query } => refresh_show(view, query, history, show_source),
+        AppView::Evolog { view, query } => refresh_evolog(view, query, history, evolog_source),
+        AppView::Status { view, query } => refresh_status(view, query, history, status_source),
+        AppView::OperationShow { view, query } => refresh_operation_rendered(
+            view,
+            query,
+            history,
+            operation_source,
+            SourceView::OperationShow,
+        ),
+        AppView::OperationDiff { view, query } => refresh_operation_rendered(
+            view,
+            query,
+            history,
+            operation_source,
+            SourceView::OperationDiff,
+        ),
+        // Running the command again could change the repository, so that is left to the user.
+        AppView::CommandOutput { view, .. } => {
+            view.show_error("This is what the command said when it ran. Press e to run it again.");
+        }
+        AppView::CommandHistoryDetails { view } => {
+            view.show_error("This is what the command said when it ran.");
+        }
+        AppView::Log(_)
+        | AppView::Diff { .. }
+        | AppView::Bookmarks { .. }
+        | AppView::Workspaces { .. }
+        | AppView::CommandHistory { .. }
+        | AppView::OperationLog { .. } => {}
     }
 }
 
@@ -2101,30 +1821,21 @@ fn apply_log_action(
     refreshes: &mut LogRefreshRunner,
     source: &mut JjLog,
     diff_source: &JjDiff,
-    action: jk_tui::log_view::LogAction,
+    action: LogAction,
 ) -> AppTransition {
     match log.apply(action) {
         ActionResult::Refresh => {
             log.show_loading();
             refreshes.start_manual(source.clone());
         }
-        ActionResult::SwitchHome => {
-            refreshes.cancel_active();
-            switch_log_command(log, history, source, JjLogCommand::ConfiguredDefault);
-        }
-        ActionResult::SwitchLog => {
-            refreshes.cancel_active();
-            switch_log_command(log, history, source, JjLogCommand::Log);
-        }
         ActionResult::DrillElision => {
             refreshes.cancel_active();
             return drill_log_elision(log, history, source);
         }
-        ActionResult::Quit => return AppTransition::Quit,
         _ => {}
     }
 
-    if action == jk_tui::log_view::LogAction::OpenDiff {
+    if action == LogAction::OpenDiff {
         let Some(change_id) = log.selected_revision_id().map(ToOwned::to_owned) else {
             return AppTransition::Continue;
         };
@@ -2147,37 +1858,6 @@ fn apply_log_action(
     }
 
     AppTransition::Continue
-}
-
-fn push_selected_show(state: &mut AppState, show_source: &JjShow) {
-    let change_id = {
-        let AppView::Log(log) = state.views.active_mut() else {
-            return;
-        };
-        let Some(change_id) = log.selected_revision_id().map(ToOwned::to_owned) else {
-            return;
-        };
-        change_id
-    };
-
-    let query = ShowQuery::from(change_id);
-    let mut runner = recording_runner(
-        &mut state.history,
-        CommandSource::new(SourceView::Log, SourceAction::OpenShow),
-    );
-    match show_source.load_query_with_runner(&query, &mut runner) {
-        Ok(snapshot) => {
-            state.views.push(AppView::Show {
-                view: RenderedView::new(snapshot),
-                query,
-            });
-        }
-        Err(error) => {
-            if let AppView::Log(log) = state.views.active_mut() {
-                log.show_error(error.to_string());
-            }
-        }
-    }
 }
 
 fn push_selected_evolog(state: &mut AppState, evolog_source: &JjEvolog) {
@@ -2243,26 +1923,19 @@ fn apply_operation_log_action(
     view: &mut OperationLogView,
     history: &mut CommandHistory,
     operation_source: &JjOperation,
-    action: jk_tui::log_view::LogAction,
+    action: LogAction,
 ) -> AppTransition {
     let operation_action = match action {
-        jk_tui::log_view::LogAction::Previous => OperationLogAction::Previous,
-        jk_tui::log_view::LogAction::Next => OperationLogAction::Next,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => OperationLogAction::Previous,
-        jk_tui::log_view::LogAction::ScrollNextLine => OperationLogAction::Next,
-        jk_tui::log_view::LogAction::PagePrevious => OperationLogAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext | jk_tui::log_view::LogAction::ToggleMark => {
-            OperationLogAction::PageNext
-        }
-        jk_tui::log_view::LogAction::First => OperationLogAction::First,
-        jk_tui::log_view::LogAction::Last => OperationLogAction::Last,
-        jk_tui::log_view::LogAction::Refresh => OperationLogAction::Refresh,
-        jk_tui::log_view::LogAction::OpenDiff => OperationLogAction::OpenDiff,
-        jk_tui::log_view::LogAction::ToggleHelp => OperationLogAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Quit => OperationLogAction::Quit,
-        jk_tui::log_view::LogAction::Home
-        | jk_tui::log_view::LogAction::Log
-        | jk_tui::log_view::LogAction::CollapseExpanded => OperationLogAction::ReturnBack,
+        LogAction::Previous => OperationLogAction::Previous,
+        LogAction::Next => OperationLogAction::Next,
+        LogAction::PagePrevious => OperationLogAction::PagePrevious,
+        LogAction::PageNext => OperationLogAction::PageNext,
+        LogAction::HalfPagePrevious => OperationLogAction::HalfPagePrevious,
+        LogAction::HalfPageNext => OperationLogAction::HalfPageNext,
+        LogAction::First => OperationLogAction::First,
+        LogAction::Last => OperationLogAction::Last,
+        LogAction::Refresh => OperationLogAction::Refresh,
+        LogAction::OpenDiff => OperationLogAction::OpenDiff,
         _ => return AppTransition::Continue,
     };
 
@@ -2290,9 +1963,6 @@ fn apply_operation_log_action(
                 OperationRenderedKind::Diff,
             );
         }
-        OperationLogActionResult::ReturnBack => return AppTransition::PopView,
-        OperationLogActionResult::Quit => return AppTransition::Quit,
-        OperationLogActionResult::Continue => {}
         _ => {}
     }
 
@@ -2304,123 +1974,39 @@ fn apply_workspaces_action(
     view: &mut WorkspacesView,
     history: &mut CommandHistory,
     workspaces_source: &JjWorkspaces,
-    action: jk_tui::log_view::LogAction,
+    action: LogAction,
 ) -> AppTransition {
-    match view.apply(workspace_action_for_log_action(action)) {
+    let Some(action) = workspace_action_for_log_action(action) else {
+        return AppTransition::Continue;
+    };
+    match view.apply(action) {
         WorkspacesActionResult::Refresh => refresh_workspaces(view, history, workspaces_source),
-        WorkspacesActionResult::OpenLog => {
-            return AppTransition::PushSelectedWorkspaceLog;
-        }
-        WorkspacesActionResult::OpenStatus => {
-            return AppTransition::PushSelectedWorkspaceStatus;
-        }
-        WorkspacesActionResult::OpenDiff => {
-            return AppTransition::PushSelectedWorkspaceDiff;
-        }
-        WorkspacesActionResult::ReturnBack => return AppTransition::PopView,
-        WorkspacesActionResult::ViewOptions => return AppTransition::OpenViewOptions,
-        WorkspacesActionResult::Quit => return AppTransition::Quit,
-        WorkspacesActionResult::Continue => {}
+        WorkspacesActionResult::OpenDiff => return AppTransition::PushSelectedWorkspaceDiff,
         _ => {}
     }
 
     AppTransition::Continue
 }
 
-/// Applies an action while selected-workspace status or diff is active.
-fn apply_workspace_inspection_action(
-    view: &mut RenderedView,
-    query: &WorkspaceInspectionQuery,
-    history: &mut CommandHistory,
-    workspaces_source: &JjWorkspaces,
-    kind: WorkspaceInspectionKind,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    match view.apply(workspace_inspection_action_for_log_action(action)) {
-        RenderedActionResult::Refresh => {
-            refresh_workspace_inspection(view, query, history, workspaces_source, kind);
-        }
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        RenderedActionResult::Continue => {}
-        _ => {}
+/// What an action means on a screen of text, if anything.
+const fn rendered_action(action: LogAction) -> RenderedAction {
+    match action {
+        LogAction::Previous | LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
+        LogAction::Next | LogAction::ScrollNextLine => RenderedAction::ScrollNext,
+        LogAction::PagePrevious => RenderedAction::PagePrevious,
+        LogAction::PageNext => RenderedAction::PageNext,
+        LogAction::HalfPagePrevious => RenderedAction::HalfPagePrevious,
+        LogAction::HalfPageNext => RenderedAction::HalfPageNext,
+        LogAction::First => RenderedAction::First,
+        LogAction::Last => RenderedAction::Last,
+        LogAction::Refresh => RenderedAction::Refresh,
+        _ => RenderedAction::Ignore,
     }
-
-    AppTransition::Continue
 }
 
-/// Applies an action while operation show or operation diff is active.
-fn apply_operation_rendered_action(
-    view: &mut RenderedView,
-    query: &OperationQuery,
-    history: &mut CommandHistory,
-    operation_source: &JjOperation,
-    source_view: SourceView,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    let rendered_action = match action {
-        jk_tui::log_view::LogAction::Previous => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => RenderedAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => RenderedAction::Ignore,
-        jk_tui::log_view::LogAction::First => RenderedAction::First,
-        jk_tui::log_view::LogAction::Last => RenderedAction::Last,
-        jk_tui::log_view::LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Refresh => RenderedAction::Refresh,
-        jk_tui::log_view::LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    };
-
-    match view.apply(rendered_action) {
-        RenderedActionResult::Refresh => {
-            refresh_operation_rendered(view, query, history, operation_source, source_view);
-        }
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        RenderedActionResult::Continue => {}
-        _ => {}
-    }
-
-    AppTransition::Continue
-}
-
-/// Applies an action while a static rendered in-memory view is active.
-fn apply_static_rendered_action(
-    view: &mut RenderedView,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    let rendered_action = match action {
-        jk_tui::log_view::LogAction::Previous => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => RenderedAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => RenderedAction::Ignore,
-        jk_tui::log_view::LogAction::First => RenderedAction::First,
-        jk_tui::log_view::LogAction::Last => RenderedAction::Last,
-        jk_tui::log_view::LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Refresh => RenderedAction::Refresh,
-        jk_tui::log_view::LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    };
-
-    match view.apply(rendered_action) {
-        RenderedActionResult::Refresh => {
-            view.show_error("Command details are retained in memory; refresh Command History.");
-        }
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        RenderedActionResult::Continue => {}
-        _ => {}
-    }
-
-    AppTransition::Continue
+/// Moves through a screen of text. Returns whether it should be loaded again.
+fn apply_rendered_action(view: &mut RenderedView, action: LogAction) -> bool {
+    view.apply(rendered_action(action)) == RenderedActionResult::Refresh
 }
 
 /// Applies an action while the diff view is active.
@@ -2429,158 +2015,37 @@ fn apply_diff_action(
     query: &DiffQuery,
     history: &mut CommandHistory,
     diff_source: &JjDiff,
-    action: jk_tui::log_view::LogAction,
+    action: LogAction,
 ) -> AppTransition {
     let diff_action = match action {
-        jk_tui::log_view::LogAction::Previous => DiffAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => DiffAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => DiffAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => DiffAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => DiffAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => DiffAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => DiffAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => DiffAction::Ignore,
-        jk_tui::log_view::LogAction::First => DiffAction::First,
-        jk_tui::log_view::LogAction::Last => DiffAction::Last,
-        jk_tui::log_view::LogAction::PreviousFile => DiffAction::PreviousFile,
-        jk_tui::log_view::LogAction::NextFile => DiffAction::NextFile,
-        jk_tui::log_view::LogAction::PreviousHunk => DiffAction::PreviousHunk,
-        jk_tui::log_view::LogAction::NextHunk => DiffAction::NextHunk,
-        jk_tui::log_view::LogAction::FoldHunk => DiffAction::FoldHunk,
-        jk_tui::log_view::LogAction::UnfoldHunk => DiffAction::UnfoldHunk,
-        jk_tui::log_view::LogAction::HorizontalPrevious => DiffAction::ScrollLeft,
-        jk_tui::log_view::LogAction::HorizontalNext => DiffAction::ScrollRight,
-        jk_tui::log_view::LogAction::ToggleHelp => DiffAction::ToggleHelp,
-        jk_tui::log_view::LogAction::ToggleExpanded => DiffAction::UnfoldFile,
-        jk_tui::log_view::LogAction::CollapseExpanded => DiffAction::FoldFile,
-        jk_tui::log_view::LogAction::FoldAll => DiffAction::FoldAll,
-        jk_tui::log_view::LogAction::UnfoldAll => DiffAction::UnfoldAll,
-        jk_tui::log_view::LogAction::Refresh => DiffAction::Refresh,
-        jk_tui::log_view::LogAction::OpenDiff => DiffAction::Ignore,
-        jk_tui::log_view::LogAction::Quit => DiffAction::Quit,
-        _ => DiffAction::ReturnToLog,
+        LogAction::Previous | LogAction::ScrollPreviousLine => DiffAction::ScrollPrevious,
+        LogAction::Next | LogAction::ScrollNextLine => DiffAction::ScrollNext,
+        LogAction::PagePrevious => DiffAction::PagePrevious,
+        LogAction::PageNext => DiffAction::PageNext,
+        LogAction::HalfPagePrevious => DiffAction::HalfPagePrevious,
+        LogAction::HalfPageNext => DiffAction::HalfPageNext,
+        LogAction::First => DiffAction::First,
+        LogAction::Last => DiffAction::Last,
+        LogAction::PreviousFile => DiffAction::PreviousFile,
+        LogAction::NextFile => DiffAction::NextFile,
+        LogAction::PreviousHunk => DiffAction::PreviousHunk,
+        LogAction::NextHunk => DiffAction::NextHunk,
+        LogAction::FoldHunk => DiffAction::FoldHunk,
+        LogAction::UnfoldHunk => DiffAction::UnfoldHunk,
+        LogAction::HorizontalPrevious => DiffAction::ScrollLeft,
+        LogAction::HorizontalNext => DiffAction::ScrollRight,
+        LogAction::ToggleExpanded => DiffAction::UnfoldFile,
+        LogAction::CollapseExpanded => DiffAction::FoldFile,
+        LogAction::ToggleFoldAll => DiffAction::ToggleFoldAll,
+        LogAction::Refresh => DiffAction::Refresh,
+        _ => DiffAction::Ignore,
     };
 
-    match diff.apply(diff_action) {
-        DiffActionResult::Refresh => refresh_diff(diff, query, history, diff_source),
-        DiffActionResult::ReturnToLog => return AppTransition::PopView,
-        DiffActionResult::Quit => return AppTransition::Quit,
-        _ => {}
+    if diff.apply(diff_action) == DiffActionResult::Refresh {
+        refresh_diff(diff, query, history, diff_source);
     }
 
     AppTransition::Continue
-}
-
-/// Applies an action while a rendered inspection view is active.
-fn apply_show_action(
-    view: &mut RenderedView,
-    query: &ShowQuery,
-    history: &mut CommandHistory,
-    show_source: &JjShow,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    let rendered_action = match action {
-        jk_tui::log_view::LogAction::Previous => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => RenderedAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => RenderedAction::Ignore,
-        jk_tui::log_view::LogAction::First => RenderedAction::First,
-        jk_tui::log_view::LogAction::Last => RenderedAction::Last,
-        jk_tui::log_view::LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Refresh => RenderedAction::Refresh,
-        jk_tui::log_view::LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    };
-
-    match view.apply(rendered_action) {
-        RenderedActionResult::Refresh => refresh_show(view, query, history, show_source),
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        _ => {}
-    }
-
-    AppTransition::Continue
-}
-
-/// Applies an action while an evolution-log view is active.
-fn apply_evolog_action(
-    view: &mut RenderedView,
-    query: &EvologQuery,
-    history: &mut CommandHistory,
-    evolog_source: &JjEvolog,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    let rendered_action = match action {
-        jk_tui::log_view::LogAction::Previous => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => RenderedAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => RenderedAction::Ignore,
-        jk_tui::log_view::LogAction::First => RenderedAction::First,
-        jk_tui::log_view::LogAction::Last => RenderedAction::Last,
-        jk_tui::log_view::LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Refresh => RenderedAction::Refresh,
-        jk_tui::log_view::LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    };
-
-    match view.apply(rendered_action) {
-        RenderedActionResult::Refresh => refresh_evolog(view, query, history, evolog_source),
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        _ => {}
-    }
-
-    AppTransition::Continue
-}
-
-/// Applies an action while a repository status view is active.
-fn apply_status_action(
-    view: &mut RenderedView,
-    query: &StatusQuery,
-    history: &mut CommandHistory,
-    status_source: &JjStatus,
-    action: jk_tui::log_view::LogAction,
-) -> AppTransition {
-    let rendered_action = match action {
-        jk_tui::log_view::LogAction::Previous => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::Next => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::ScrollPreviousLine => RenderedAction::ScrollPrevious,
-        jk_tui::log_view::LogAction::ScrollNextLine => RenderedAction::ScrollNext,
-        jk_tui::log_view::LogAction::PagePrevious => RenderedAction::PagePrevious,
-        jk_tui::log_view::LogAction::PageNext => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ToggleMark => RenderedAction::PageNext,
-        jk_tui::log_view::LogAction::ClearMarks => RenderedAction::Ignore,
-        jk_tui::log_view::LogAction::First => RenderedAction::First,
-        jk_tui::log_view::LogAction::Last => RenderedAction::Last,
-        jk_tui::log_view::LogAction::ToggleHelp => RenderedAction::ToggleHelp,
-        jk_tui::log_view::LogAction::Refresh => RenderedAction::Refresh,
-        jk_tui::log_view::LogAction::Quit => RenderedAction::Quit,
-        _ => RenderedAction::ReturnToLog,
-    };
-
-    match view.apply(rendered_action) {
-        RenderedActionResult::Refresh => refresh_status(view, query, history, status_source),
-        RenderedActionResult::ReturnToLog => return AppTransition::PopView,
-        RenderedActionResult::Quit => return AppTransition::Quit,
-        _ => {}
-    }
-
-    AppTransition::Continue
-}
-
-/// Whether the terminal event loop should continue running.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum AppLoop {
-    Continue,
-    Quit,
 }
 
 /// View transition requested after an action is applied.
@@ -2592,12 +2057,7 @@ pub(crate) enum AppTransition {
         view: LogView,
         previous_source: JjLog,
     },
-    PopView,
-    PushSelectedWorkspaceStatus,
-    PushSelectedWorkspaceLog,
     PushSelectedWorkspaceDiff,
-    OpenViewOptions,
-    Quit,
 }
 
 fn open_template_selector(modes: &mut ModeStack, source: &JjLog) {
@@ -2651,6 +2111,8 @@ struct TerminalRestore;
 
 impl Drop for TerminalRestore {
     fn drop(&mut self) {
+        // The terminal is given back even if it can't be told about pastes any more.
+        let _ = paste::disable();
         ratatui::restore();
     }
 }
@@ -2732,7 +2194,7 @@ mod tests {
         );
         let mut state = AppState::with_history(AppView::Log(LogView::default()), history);
 
-        open_command_history(&mut state);
+        command_history::open_command_history(&mut state);
 
         assert_eq!(state.views.len(), 2);
         assert!(matches!(
@@ -2760,7 +2222,7 @@ mod tests {
             history,
         );
 
-        open_command_history(&mut state);
+        command_history::open_command_history(&mut state);
 
         assert_eq!(state.views.len(), 2);
         assert!(matches!(
@@ -2768,7 +2230,7 @@ mod tests {
             AppView::CommandHistory { .. }
         ));
 
-        handle_back(&mut state);
+        actions::step_back(&mut state, &mut JjLog::default());
 
         assert_eq!(
             state.views.active(),
@@ -2788,8 +2250,8 @@ mod tests {
         );
         let mut state = AppState::with_history(AppView::Log(LogView::default()), history);
 
-        open_command_history(&mut state);
-        open_command_history(&mut state);
+        command_history::open_command_history(&mut state);
+        command_history::open_command_history(&mut state);
 
         assert_eq!(state.views.len(), 2);
         assert!(matches!(
@@ -2865,29 +2327,28 @@ mod tests {
             .with_title("Command 1");
         let mut view = RenderedView::new(snapshot);
 
-        let transition =
-            apply_static_rendered_action(&mut view, jk_tui::log_view::LogAction::Refresh);
-
-        assert!(matches!(transition, AppTransition::Continue));
+        assert!(apply_rendered_action(&mut view, LogAction::Refresh));
+        let mut state = AppState::new(AppView::CommandHistoryDetails { view });
+        let mut source = JjLog::default();
+        apply_action(
+            &mut state,
+            &mut source,
+            &JjDiff::default(),
+            &JjEvolog::default(),
+            &JjShow::default(),
+            &JjStatus::default(),
+            &JjOperation::default(),
+            &JjWorkspaces::default(),
+            LogAction::Refresh,
+        );
         let backend = TestBackend::new(92, 4);
         let mut terminal = match Terminal::new(backend) {
             Ok(terminal) => terminal,
             Err(error) => match error {},
         };
-        let draw_result = terminal.draw(|frame| view.render(frame));
+        let draw_result = terminal.draw(|frame| render_app(frame, &mut state));
         assert!(draw_result.is_ok());
-        assert!(buffer_line(terminal.backend().buffer(), 3).contains("retained in memory"));
-    }
-
-    #[test]
-    fn view_options_are_ignored_from_command_history() {
-        let mut state = AppState::new(AppView::CommandHistory {
-            view: CommandHistoryView::new(CommandHistorySnapshot::new(Vec::new())),
-        });
-
-        open_view_options(&mut state);
-
-        assert_eq!(state.modes.active(), None);
+        assert!(buffer_line(terminal.backend().buffer(), 3).contains("when it ran"));
     }
 
     #[test]
@@ -3068,7 +2529,7 @@ mod tests {
         state.views.push(AppView::Log(LogView::default()));
         let mut source = JjLog::default().with_template(LogTemplateSelection::Compact);
 
-        handle_back_with_log_source(&mut state, &mut source);
+        actions::step_back(&mut state, &mut source);
 
         assert_eq!(state.views.len(), 1);
         assert_eq!(state.views.active(), &AppView::Log(previous_log));
@@ -3127,7 +2588,7 @@ mod tests {
         let view = RenderedView::from_error("aaa", "jj evolog -r aaa", "fixture".to_owned());
         push_evolog_view(&mut state, query, view);
 
-        handle_back(&mut state);
+        actions::step_back(&mut state, &mut JjLog::default());
 
         assert_eq!(state.views.active(), &AppView::Log(expected_log));
     }
@@ -3141,21 +2602,6 @@ mod tests {
 
         assert_eq!(state.views.len(), 2);
         assert_eq!(state.views.active(), &AppView::Workspaces { view });
-    }
-
-    #[test]
-    fn w_on_active_workspace_list_does_not_stack_another_list() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        push_workspace_view(&mut state, workspace_app_view());
-        let expected_depth = state.views.len();
-
-        open_workspaces(
-            &mut state,
-            &JjWorkspaces::default().with_repository("/definitely/not-a-jj-repo"),
-        );
-
-        assert_eq!(state.views.len(), expected_depth);
-        assert!(matches!(state.views.active(), AppView::Workspaces { .. }));
     }
 
     #[test]
@@ -3326,7 +2772,7 @@ mod tests {
             query: WorkspaceInspectionQuery::new("/repo/dogfood"),
         });
 
-        handle_back(&mut state);
+        actions::step_back(&mut state, &mut JjLog::default());
 
         assert_eq!(
             state.views.active(),
@@ -3344,168 +2790,6 @@ mod tests {
     }
 
     #[test]
-    fn action_menu_opens_only_where_repository_actions_are_meaningful() {
-        let mut log_state = AppState::new(AppView::Log(LogView::default()));
-        open_action_menu(&mut log_state);
-        assert_eq!(
-            log_state.modes.active(),
-            Some(&InputMode::ActionMenu {
-                context: BindingContext::Log,
-                selected: 0,
-            })
-        );
-
-        let mut inspection_state = AppState::new(diff_app_view("aaa"));
-        open_action_menu(&mut inspection_state);
-        assert_eq!(inspection_state.modes.active(), None);
-
-        let mut bookmarks_state = AppState::new(AppView::Bookmarks {
-            view: jk_tui::bookmark_view::BookmarkView::new(
-                jk_tui::bookmark_view::BookmarkViewSnapshot::new(Vec::new()),
-            ),
-        });
-        open_action_menu(&mut bookmarks_state);
-        assert_eq!(bookmarks_state.modes.active(), None);
-    }
-
-    #[test]
-    fn action_menu_navigation_wraps_and_escape_cancels() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        open_action_menu(&mut state);
-
-        move_action_menu_selection(&mut state, MenuDirection::Previous);
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::ActionMenu {
-                context: BindingContext::Log,
-                selected: action_menu_rows(BindingContext::Log).len() - 1,
-            })
-        );
-
-        let result =
-            handle_action_menu_mode(&mut state, KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE));
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(state.modes.active(), None);
-
-        open_action_menu(&mut state);
-        assert_eq!(
-            handle_action_menu_mode(
-                &mut state,
-                KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE),
-            ),
-            InputModeResult::Handled
-        );
-        assert_eq!(state.modes.active(), None);
-
-        open_action_menu(&mut state);
-        assert_eq!(
-            handle_action_menu_mode(
-                &mut state,
-                KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE),
-            ),
-            InputModeResult::Handled
-        );
-        assert!(matches!(
-            state.modes.active(),
-            Some(InputMode::ActionMenu { .. })
-        ));
-    }
-
-    #[test]
-    fn action_menu_enter_and_accelerator_return_existing_actions() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::ActionMenu {
-            context: BindingContext::Log,
-            selected: 5,
-        });
-
-        assert_eq!(
-            handle_action_menu_mode(
-                &mut state,
-                KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-            ),
-            InputModeResult::Action(ActionMenuAction::Abandon)
-        );
-        assert_eq!(state.modes.active(), None);
-
-        open_action_menu(&mut state);
-        assert_eq!(
-            handle_action_menu_mode(
-                &mut state,
-                KeyEvent::new(KeyCode::Char('m'), KeyModifiers::NONE),
-            ),
-            InputModeResult::Action(ActionMenuAction::Describe)
-        );
-        assert_eq!(state.modes.active(), None);
-
-        for (key, action) in [
-            ('n', ActionMenuAction::NewChange),
-            ('e', ActionMenuAction::EditChange),
-            ('r', ActionMenuAction::Restore),
-        ] {
-            open_action_menu(&mut state);
-            assert_eq!(
-                handle_action_menu_mode(
-                    &mut state,
-                    KeyEvent::new(KeyCode::Char(key), KeyModifiers::NONE),
-                ),
-                InputModeResult::Action(action)
-            );
-            assert_eq!(state.modes.active(), None);
-        }
-    }
-
-    #[test]
-    fn action_menu_render_shows_groups_selection_and_safety() {
-        let backend = TestBackend::new(80, 22);
-        let mut terminal = Terminal::new(backend).expect("terminal");
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::ActionMenu {
-            context: BindingContext::Log,
-            selected: 5,
-        });
-
-        terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
-            .expect("render action menu");
-        let rendered = (0..22)
-            .map(|row| buffer_line(terminal.backend().buffer(), row))
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        assert!(rendered.contains("Actions"));
-        assert!(rendered.contains("Change actions:"));
-        assert!(rendered.contains("enter saves"));
-        assert!(rendered.contains("> a  Abandon revision"));
-        assert!(rendered.contains("checks first"));
-        assert!(rendered.contains("History and recovery:"));
-        assert!(!rendered.contains("a abandon"));
-    }
-
-    #[test]
-    fn action_menu_render_keeps_compact_rows_together_at_narrow_width() {
-        let backend = TestBackend::new(40, 22);
-        let mut terminal = Terminal::new(backend).expect("terminal");
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::ActionMenu {
-            context: BindingContext::Log,
-            selected: 3,
-        });
-
-        terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
-            .expect("render narrow action menu");
-        let rendered = (0..22)
-            .map(|row| buffer_line(terminal.backend().buffer(), row))
-            .collect::<Vec<_>>()
-            .join("\n");
-
-        assert!(rendered.contains("a  Abandon revision  checks first"));
-        assert!(!rendered.contains("a  Abandon revision\n"));
-        assert!(!rendered.contains("a abandon"));
-    }
-
-    #[test]
     fn describe_prompt_uses_terminal_cursor_without_painting_a_caret() {
         let backend = TestBackend::new(80, 16);
         let mut terminal = Terminal::new(backend).expect("terminal");
@@ -3516,7 +2800,7 @@ mod tests {
         });
 
         terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+            .draw(|frame| render_app(frame, &mut state))
             .expect("render describe prompt");
         let rendered = (0..16)
             .map(|row| buffer_line(terminal.backend().buffer(), row))
@@ -3540,7 +2824,7 @@ mod tests {
         state.show_toast("Created new change");
 
         terminal
-            .draw(|frame| render_app(frame, &mut state, &LogTemplateSelection::Configured))
+            .draw(|frame| render_app(frame, &mut state))
             .expect("render toast");
         let rendered = (0..12)
             .map(|row| buffer_line(terminal.backend().buffer(), row))
@@ -3555,24 +2839,9 @@ mod tests {
     }
 
     #[test]
-    fn mode_stack_closes_search_before_popping_view() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.views.push(diff_app_view("aaa"));
-        state.modes.push(InputMode::DiffSearch {
-            query: "alpha".to_owned(),
-        });
-
-        handle_back(&mut state);
-
-        assert_eq!(state.modes.active(), None);
-        assert!(matches!(state.views.active(), AppView::Diff { .. }));
-        assert_eq!(state.views.len(), 2);
-    }
-
-    #[test]
     fn mode_stack_submit_search_restores_normal_mode() {
         let mut state = AppState::new(diff_app_view("aaa"));
-        state.modes.push(InputMode::DiffSearch {
+        state.modes.push(InputMode::Search {
             query: "alpha".to_owned(),
         });
         let mut expected = diff_view("aaa");
@@ -3597,146 +2866,6 @@ mod tests {
                 query: diff_query("aaa")
             }
         );
-    }
-
-    #[test]
-    fn command_discovery_opens_for_active_context() {
-        let mut state = AppState::new(diff_app_view("aaa"));
-
-        open_command_discovery(&mut state);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::CommandDiscovery {
-                context: BindingContext::Diff,
-                query: String::new(),
-                scroll_offset: 0,
-            })
-        );
-    }
-
-    #[test]
-    fn command_discovery_ignores_typed_text() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::CommandDiscovery {
-            context: BindingContext::Log,
-            query: String::new(),
-            scroll_offset: 12,
-        });
-        let mut source = JjLog::default();
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Char('w'), KeyModifiers::NONE),
-        );
-
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::CommandDiscovery {
-                context: BindingContext::Log,
-                query: String::new(),
-                scroll_offset: 12,
-            })
-        );
-    }
-
-    #[test]
-    fn command_discovery_navigation_scrolls_without_wrapping() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::CommandDiscovery {
-            context: BindingContext::Log,
-            query: String::new(),
-            scroll_offset: 0,
-        });
-        let max_scroll = discovery_scroll_limit(BindingContext::Log, "");
-
-        move_command_discovery_scroll(&mut state, MenuDirection::Previous);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::CommandDiscovery {
-                context: BindingContext::Log,
-                query: String::new(),
-                scroll_offset: 0,
-            })
-        );
-
-        move_command_discovery_scroll(&mut state, MenuDirection::Next);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::CommandDiscovery {
-                context: BindingContext::Log,
-                query: String::new(),
-                scroll_offset: 1,
-            })
-        );
-
-        for _ in 0..100 {
-            move_command_discovery_scroll(&mut state, MenuDirection::Next);
-        }
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::CommandDiscovery {
-                context: BindingContext::Log,
-                query: String::new(),
-                scroll_offset: max_scroll,
-            })
-        );
-    }
-
-    #[test]
-    fn command_discovery_enter_closes_without_executing() {
-        let mut state = AppState::new(diff_app_view("aaa"));
-        let expected_view = state.views.active().clone();
-        state.modes.push(InputMode::CommandDiscovery {
-            context: BindingContext::Diff,
-            query: "refresh".to_owned(),
-            scroll_offset: 0,
-        });
-        let mut source = JjLog::default();
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-        );
-
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(state.modes.active(), None);
-        assert_eq!(state.views.active(), &expected_view);
-    }
-
-    #[test]
-    fn command_discovery_backspace_closes_when_query_empty() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::CommandDiscovery {
-            context: BindingContext::Log,
-            query: String::new(),
-            scroll_offset: 0,
-        });
-        let mut source = JjLog::default();
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE),
-        );
-
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(state.modes.active(), None);
     }
 
     #[test]
@@ -3833,7 +2962,7 @@ mod tests {
             .next()
             .expect("describe record");
         assert_eq!(record.source.action, SourceAction::DescribeRevision);
-        assert_eq!(record.source.key.as_deref(), Some("a m"));
+        assert_eq!(record.source.key.as_deref(), Some("a d"));
         assert_eq!(
             record.command.spec_preview,
             "jj describe -m 'New description' abc123"
@@ -3978,7 +3107,7 @@ mod tests {
             panic!("expected restore preview");
         };
         assert_eq!(pending.source_action, SourceAction::RestoreRevision);
-        assert_eq!(pending.source_key, "a r");
+        assert_eq!(pending.source_key, "a t");
         assert_eq!(pending.failure_label, "jj restore");
         assert_eq!(
             pending.preview.command_line,
@@ -4023,6 +3152,7 @@ mod tests {
             &mut state,
             &mut source,
             &JjBookmarks::default(),
+            &JjWorkspaces::default(),
             KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
         );
 
@@ -4059,7 +3189,7 @@ mod tests {
             "jj restore --from commit --into @"
         );
         assert_eq!(records[0].source.action, SourceAction::RestoreRevision);
-        assert_eq!(records[0].source.key.as_deref(), Some("a r"));
+        assert_eq!(records[0].source.key.as_deref(), Some("a t"));
         assert_eq!(records[0].operation_id.as_deref(), Some("222222222222"));
         assert_eq!(records[1].source.action, SourceAction::Refresh);
         assert_eq!(records[2].source.action, SourceAction::Refresh);
@@ -4228,7 +3358,7 @@ mod tests {
             .join("\n");
         assert!(rendered.contains("src/cache.rs"));
         assert!(rendered.contains("+84"));
-        assert!(rendered.contains("> Cancel <"));
+        assert!(rendered.contains("enter abandon"));
         assert_eq!(state.command_history().records().count(), 0);
     }
 
@@ -4263,7 +3393,7 @@ mod tests {
         assert_eq!(records[0].command.title, "jj describe abc123");
         assert_eq!(records[0].source.view, SourceView::Log);
         assert_eq!(records[0].source.action, SourceAction::DescribeRevision);
-        assert_eq!(records[0].source.key.as_deref(), Some("a m"));
+        assert_eq!(records[0].source.key.as_deref(), Some("a d"));
         assert_eq!(records[0].safety, jk_core::SafetyClass::LocalRewrite);
         assert_eq!(
             records[0].execution_mode,
@@ -4401,7 +3531,7 @@ mod tests {
             PendingCommandPreview::describe(preview),
             runner,
         );
-        open_command_history(&mut state);
+        command_history::open_command_history(&mut state);
         open_command_history_operation_with_runner(
             &mut state,
             &JjOperation::default(),
@@ -4451,7 +3581,7 @@ mod tests {
     }
 
     #[test]
-    fn redo_runs_immediately_through_recovery_command_spec() {
+    fn redo_records_its_operation_and_refreshes() {
         let mut state = AppState::new(log_app_view("abc123"));
         let mut source = JjLog::default();
         let runner = SequencedRunner::successes(vec![
@@ -4478,7 +3608,7 @@ mod tests {
             .expect("redo record");
         assert_eq!(record.command.spec_preview, "jj redo");
         assert_eq!(record.source.action, SourceAction::Redo);
-        assert_eq!(record.source.key.as_deref(), Some("a U"));
+        assert_eq!(record.source.key.as_deref(), Some("a o"));
         assert_eq!(record.operation_id.as_deref(), Some("222222222222"));
     }
 
@@ -4582,7 +3712,7 @@ mod tests {
             SequencedRunner::successes(vec![]),
         )
         .expect_err("fetch should require the reviewed route");
-        assert!(fetch.contains("bookmark view's F action"));
+        assert!(fetch.contains("bookmark view's fetch action"));
 
         let push = run_jj_command_mode_with_runner(
             &mut state,
@@ -4740,71 +3870,6 @@ mod tests {
     }
 
     #[test]
-    fn view_options_opens_for_active_context() {
-        let mut state = AppState::new(diff_app_view("aaa"));
-
-        open_view_options(&mut state);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::ViewOptions {
-                context: BindingContext::Diff,
-                selected: 0,
-            })
-        );
-    }
-
-    #[test]
-    fn view_options_opens_on_active_diff_format() {
-        let mut state = AppState::new(AppView::Diff {
-            view: diff_view("aaa"),
-            query: DiffQuery::Revision {
-                rev: "aaa".to_owned(),
-                format: DiffFormat::Summary,
-            },
-        });
-
-        open_view_options(&mut state);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::ViewOptions {
-                context: BindingContext::Diff,
-                selected: 1,
-            })
-        );
-    }
-
-    #[test]
-    fn view_options_navigation_wraps_between_edges() {
-        let mut state = AppState::new(diff_app_view("aaa"));
-        state.modes.push(InputMode::ViewOptions {
-            context: BindingContext::Diff,
-            selected: 0,
-        });
-
-        move_view_options_selection(&mut state, MenuDirection::Previous);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::ViewOptions {
-                context: BindingContext::Diff,
-                selected: view_option_rows(BindingContext::Diff).len() - 1,
-            })
-        );
-
-        move_view_options_selection(&mut state, MenuDirection::Next);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::ViewOptions {
-                context: BindingContext::Diff,
-                selected: 0,
-            })
-        );
-    }
-
-    #[test]
     fn diff_file_list_opens_with_current_file_selected() {
         let mut view = real_diff_view("aaa");
         view.select_file_index(1);
@@ -4909,38 +3974,8 @@ mod tests {
                 "   1/2 src/a.rs",
                 ">  2/2 src/b.rs",
                 "",
-                "j/k or arrows move   enter jump   esc close",
+                "j/k move   enter jump   esc close",
             ]
-        );
-    }
-
-    #[test]
-    fn view_options_enter_opens_log_template_selector() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::ViewOptions {
-            context: BindingContext::Log,
-            selected: 0,
-        });
-        let mut source = JjLog::default().with_template(LogTemplateSelection::Detailed);
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-        );
-
-        let options = source.template_options();
-        let selected = options
-            .iter()
-            .position(|template| template == source.template())
-            .unwrap_or_default();
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::LogTemplate { options, selected })
         );
     }
 
@@ -4975,33 +4010,6 @@ mod tests {
     }
 
     #[test]
-    fn view_options_placeholder_enter_closes_inspection_overlay() {
-        let snapshot =
-            jk_core::InspectionSnapshot::new("show", "rendered show\n").with_title("jj show aaa");
-        let mut state = AppState::new(AppView::Show {
-            view: RenderedView::new(snapshot),
-            query: ShowQuery::new(vec!["aaa".to_owned()]),
-        });
-        state.modes.push(InputMode::ViewOptions {
-            context: BindingContext::Inspection,
-            selected: 0,
-        });
-        let mut source = JjLog::default();
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-        );
-
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(state.modes.active(), None);
-    }
-
-    #[test]
     fn diff_view_options_apply_selected_format() {
         let mut state = AppState::new(diff_app_view("aaa"));
 
@@ -5029,66 +4037,6 @@ mod tests {
     }
 
     #[test]
-    fn view_options_close_without_changing_source() {
-        let mut state = AppState::new(AppView::Log(LogView::default()));
-        state.modes.push(InputMode::ViewOptions {
-            context: BindingContext::Log,
-            selected: 0,
-        });
-        let mut source = JjLog::default().with_template(LogTemplateSelection::Compact);
-        let expected = source.template().clone();
-
-        let result = handle_input_mode(
-            &mut state,
-            &mut source,
-            &JjDiff::default(),
-            &JjDescribe::default(),
-            None,
-            KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE),
-        );
-
-        assert_eq!(result, InputModeResult::Handled);
-        assert_eq!(state.modes.active(), None);
-        assert_eq!(source.template(), &expected);
-    }
-
-    #[test]
-    fn view_options_lines_show_template_or_placeholder() {
-        assert_eq!(
-            view_options_lines(
-                BindingContext::Log,
-                0,
-                &LogTemplateSelection::CompactFullDescription,
-                None,
-            ),
-            vec![
-                "> Template           full description",
-                "",
-                "j/k or arrows move   enter open   esc close",
-            ]
-        );
-        assert_eq!(
-            view_options_lines(
-                BindingContext::Diff,
-                2,
-                &LogTemplateSelection::Configured,
-                Some(DiffFormat::Stat),
-            ),
-            vec![
-                "    patch         ",
-                "    summary       ",
-                "> * stat          ",
-                "    types         ",
-                "    name only     ",
-                "    git           ",
-                "    color words   ",
-                "",
-                "j/k or arrows move   enter apply   esc close",
-            ]
-        );
-    }
-
-    #[test]
     fn template_selection_failure_preserves_previous_log_and_source() {
         let previous_log = LogView::default();
         let mut state = AppState::new(AppView::Log(previous_log.clone()));
@@ -5101,117 +4049,6 @@ mod tests {
         expected_log.show_error("template reload failed");
         assert_eq!(source.template(), &expected_template);
         assert_eq!(state.views.active(), &AppView::Log(expected_log));
-    }
-
-    #[test]
-    fn mark_action_pages_diff_view() {
-        let query = diff_query("aaa");
-        let source = JjDiff::default();
-        let mut mark_view = diff_view("aaa");
-        let mut page_view = diff_view("aaa");
-        let mut mark_history = CommandHistory::default();
-        let mut page_history = CommandHistory::default();
-
-        let mark_transition = apply_diff_action(
-            &mut mark_view,
-            &query,
-            &mut mark_history,
-            &source,
-            LogAction::ToggleMark,
-        );
-        let page_transition = apply_diff_action(
-            &mut page_view,
-            &query,
-            &mut page_history,
-            &source,
-            LogAction::PageNext,
-        );
-
-        assert!(matches!(mark_transition, AppTransition::Continue));
-        assert!(matches!(page_transition, AppTransition::Continue));
-        assert_eq!(mark_view, page_view);
-    }
-
-    #[test]
-    fn mark_action_pages_inspection_views() {
-        let show_query = ShowQuery::from("aaa".to_owned());
-        let show_source = JjShow::default();
-        let mut mark_show = RenderedView::from_error("aaa", "jj show aaa", "fixture".to_owned());
-        let mut page_show = mark_show.clone();
-        let mut mark_history = CommandHistory::default();
-        let mut page_history = CommandHistory::default();
-
-        let mark_transition = apply_show_action(
-            &mut mark_show,
-            &show_query,
-            &mut mark_history,
-            &show_source,
-            LogAction::ToggleMark,
-        );
-        let page_transition = apply_show_action(
-            &mut page_show,
-            &show_query,
-            &mut page_history,
-            &show_source,
-            LogAction::PageNext,
-        );
-
-        assert!(matches!(mark_transition, AppTransition::Continue));
-        assert!(matches!(page_transition, AppTransition::Continue));
-        assert_eq!(mark_show, page_show);
-
-        let evolog_query = EvologQuery::from("aaa".to_owned());
-        let evolog_source = JjEvolog::default();
-        let mut mark_evolog =
-            RenderedView::from_error("aaa", "jj evolog -r aaa", "fixture".to_owned());
-        let mut page_evolog = mark_evolog.clone();
-        let mut mark_history = CommandHistory::default();
-        let mut page_history = CommandHistory::default();
-
-        let mark_transition = apply_evolog_action(
-            &mut mark_evolog,
-            &evolog_query,
-            &mut mark_history,
-            &evolog_source,
-            LogAction::ToggleMark,
-        );
-        let page_transition = apply_evolog_action(
-            &mut page_evolog,
-            &evolog_query,
-            &mut page_history,
-            &evolog_source,
-            LogAction::PageNext,
-        );
-
-        assert!(matches!(mark_transition, AppTransition::Continue));
-        assert!(matches!(page_transition, AppTransition::Continue));
-        assert_eq!(mark_evolog, page_evolog);
-
-        let status_query = StatusQuery::default();
-        let status_source = JjStatus::default();
-        let mut mark_status = RenderedView::from_error("status", "jj status", "fixture".to_owned());
-        let mut page_status = mark_status.clone();
-        let mut mark_history = CommandHistory::default();
-        let mut page_history = CommandHistory::default();
-
-        let mark_transition = apply_status_action(
-            &mut mark_status,
-            &status_query,
-            &mut mark_history,
-            &status_source,
-            LogAction::ToggleMark,
-        );
-        let page_transition = apply_status_action(
-            &mut page_status,
-            &status_query,
-            &mut page_history,
-            &status_source,
-            LogAction::PageNext,
-        );
-
-        assert!(matches!(mark_transition, AppTransition::Continue));
-        assert!(matches!(page_transition, AppTransition::Continue));
-        assert_eq!(mark_status, page_status);
     }
 
     #[test]
@@ -5385,7 +4222,7 @@ mod tests {
             panic!("expected status command");
         };
 
-        assert_eq!(status_args.query(), StatusQuery::default());
+        assert_eq!(status_args.query(), jk_cli::StatusQuery::default());
     }
 
     #[test]
@@ -5398,7 +4235,7 @@ mod tests {
 
         assert_eq!(
             status_args.query(),
-            StatusQuery::new(vec!["crates/jk".to_owned(), "docs".to_owned()])
+            jk_cli::StatusQuery::new(vec!["crates/jk".to_owned(), "docs".to_owned()])
         );
     }
 

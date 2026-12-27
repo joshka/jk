@@ -26,9 +26,11 @@ Enter
 Wait+Screen "Rebase source"
 Space
 Type "j"
-Type "aR"
+Type "ar"
 Wait+Screen "Choose rebase destination"
 Type "/destination"
+Enter
+Sleep 1s
 Enter
 Wait+Screen "Source role:"
 Show
@@ -37,14 +39,14 @@ Sleep 1s
 Screenshot target/manual/manual-run-options-initial-preview.png
 State target/manual/manual-run-options-initial-preview.json
 Sleep 2s
-Type "o"
-Wait+Screen "Run options"
+Type "f"
+Wait+Screen "Flags"
 Wait+Screen "snapshot/update"
 Sleep 1s
 Screenshot target/manual/manual-run-options-drawer.png
 State target/manual/manual-run-options-drawer.json
 Sleep 2s
-Enter
+Space
 Wait+Screen "ignore"
 Caption "Escape discards the draft working-copy policy."
 Escape
@@ -53,38 +55,38 @@ Sleep 1s
 Screenshot target/manual/manual-run-options-cancelled-preview.png
 State target/manual/manual-run-options-cancelled-preview.json
 Sleep 2s
-Type "o"
+Type "f"
 Wait+Screen "snapshot/update"
-Enter
+Space
 Wait+Screen "ignore"
-Type "a"
+Enter
 Wait+Screen "Source role:"
 Wait+Screen "--ignore-working-copy"
-Caption "Apply changes the exact command; Enter is still required to execute it."
+Caption "Enter applies them to the exact command. Another Enter is still needed to run it."
 Sleep 1s
 Screenshot target/manual/manual-run-options-applied-preview.png
 State target/manual/manual-run-options-applied-preview.json
 Sleep 2s
-Type "o"
-Wait+Screen "Run options"
+Type "f"
+Wait+Screen "Flags"
 Type "j"
-Enter
+Space
 Type "bad"
 Enter
-Type "a"
+Enter
 Wait+Screen "at least 12 hexadecimal digits"
 Caption "Historical execution requires an explicit operation ID. Invalid IDs stay editable."
 Sleep 1s
 Screenshot target/manual/manual-run-options-invalid-operation.png
 State target/manual/manual-run-options-invalid-operation.json
 Sleep 2s
-Enter
+Space
 Ctrl+u
 Type "012345abcdef"
 Enter
 Type "j"
+Space
 Enter
-Type "a"
 Wait+Screen "--at-operation"
 Wait+Screen "--ignore-immutable"
 Caption "Historical operation and immutable overrides are visible in the exact command before execution."

@@ -24,13 +24,13 @@ Show
 Sleep 2s
 Caption "Choose a dialog palette that matches the terminal background."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 1s
 Screenshot target/manual/manual-dialog-dark-actions.png
 State target/manual/manual-dialog-dark-actions.json
 Sleep 2s
 Escape
-Type "am"
+Type "ad"
 Wait+Screen "Describe revision"
 Sleep 1s
 Screenshot target/manual/manual-dialog-dark-description.png
@@ -39,7 +39,7 @@ Sleep 2s
 Escape
 Wait+Screen "Experiment with forecast caching"
 Type "?"
-Wait+Screen "Open and inspect"
+Wait+Screen "This screen:"
 Sleep 1s
 Screenshot target/manual/manual-dialog-dark-help.png
 State target/manual/manual-dialog-dark-help.json

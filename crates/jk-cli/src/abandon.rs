@@ -9,7 +9,7 @@ use thiserror::Error;
 use crate::command::JjCommandRunner;
 
 const ABANDON_COMMAND: &str = "abandon";
-const EMPTY_PROBE_TEMPLATE: &str = "self.empty()";
+const EMPTY_PROBE_TEMPLATE: &str = "self.empty() && !self.description()";
 const DETAILS_TEMPLATE: &str = concat!(
     "json(change_id) ++ \"\\t\" ++ json(description) ++ \"\\t\" ++ ",
     "json(self.contained_in(\"working_copies()\")) ++ \"\\n\""
@@ -99,7 +99,9 @@ impl JjAbandon {
     /// Returns the probe used to decide whether confirmation is necessary.
     ///
     /// Snapshot the working copy first so newly added or edited files cannot be mistaken for an
-    /// empty revision. This does not abandon anything, but can update jj's working-copy snapshot.
+    /// empty revision. A description counts as contents, because abandoning the revision loses it.
+    ///
+    /// This does not abandon anything, but can update jj's working-copy snapshot.
     #[must_use]
     pub fn empty_probe_spec_for(&self, query: &AbandonQuery) -> JjCommandSpec {
         let global_options = self
@@ -122,7 +124,8 @@ impl JjAbandon {
         .with_title(format!("jj log -r {} (empty?)", query.rev()))
     }
 
-    /// Checks whether a revision changes no files without recording the probe in history.
+    /// Checks whether a revision has neither edits nor a description, without recording the probe
+    /// in history.
     ///
     /// # Errors
     ///
@@ -439,7 +442,7 @@ mod tests {
                 "abc123",
                 "--no-graph",
                 "-T",
-                "self.empty()",
+                "self.empty() && !self.description()",
             ]
         );
         assert_eq!(spec.title(), "jj log -r abc123 (empty?)");
@@ -588,6 +591,11 @@ mod tests {
 
         fs::write(&file, "initial contents\n")?;
         assert!(source.is_empty_with_runner(&query, &mut runner)?);
+        // Somebody wrote a description, so there is something to lose.
+        let describe = JjCommandSpec::render_read_only(["describe", "-m", "Plan the next step"])
+            .with_repository(&repository);
+        assert!(runner.run(&describe)?.status.success());
+        assert!(!source.is_empty_with_runner(&query, &mut runner)?);
         fs::remove_file(&file)?;
         assert!(!source.is_empty_with_runner(&query, &mut runner)?);
 

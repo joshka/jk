@@ -39,7 +39,7 @@ Sleep 500ms
 Type "j"
 Sleep 500ms
 Type "a"
-Wait+Screen "Squash"
+Wait+Screen "Act"
 Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/squash-workflow-action-menu.png
 State target/dogfood-artifacts/betamax/squash-workflow-action-menu.json
@@ -68,21 +68,21 @@ Screenshot target/dogfood-artifacts/betamax/squash-workflow-complete.png
 State target/dogfood-artifacts/betamax/squash-workflow-complete.json
 
 Caption "Command History records the squash and its resulting operation."
-Type "C"
+Type "gc"
 Wait+Screen "command history"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/squash-workflow-history.png
 State target/dogfood-artifacts/betamax/squash-workflow-history.json
 
 Caption "Open the captured operation for audit and recovery context."
-Type "o"
+Type "vo"
 Wait+Screen "Changed commits"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/squash-workflow-operation.png
 State target/dogfood-artifacts/betamax/squash-workflow-operation.json
 
 Caption ""
-Type "q"
+Ctrl+c
 Hide
 Type "exit"
 Enter

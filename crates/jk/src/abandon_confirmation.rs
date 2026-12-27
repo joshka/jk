@@ -6,7 +6,7 @@ use jk_tui::styles;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Span, Style, Stylize};
-use ratatui::widgets::{Block, Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
+use ratatui::widgets::{Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
 
 use crate::mutations::confirm_command_preview_with_runner;
 use crate::state::{AppState, InputMode};
@@ -18,20 +18,14 @@ pub struct AbandonConfirmation {
     revision: String,
     details: Result<AbandonDetails, String>,
     probe_failed: bool,
-    selected: Button,
     page: Page,
     summary_scroll: usize,
     diff_scroll: usize,
     max_scroll: usize,
     page_size: usize,
     can_review: bool,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Button {
-    ViewDiff,
-    Cancel,
-    Abandon,
+    /// What copying the command came to, until the next key.
+    copy_status: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -45,6 +39,7 @@ enum Decision {
     Stay,
     Cancel,
     Abandon,
+    Copy,
 }
 
 impl AbandonConfirmation {
@@ -57,7 +52,6 @@ impl AbandonConfirmation {
             revision,
             details,
             probe_failed,
-            selected: Button::Cancel,
             notes: Vec::new(),
             page: Page::Summary,
             summary_scroll: 0,
@@ -65,6 +59,7 @@ impl AbandonConfirmation {
             max_scroll: 0,
             page_size: 1,
             can_review: false,
+            copy_status: None,
         }
     }
 
@@ -98,44 +93,26 @@ impl AbandonConfirmation {
         {
             return Decision::Stay;
         }
-        if matches!(key.code, KeyCode::Char('n' | 'N')) {
-            return Decision::Cancel;
+        self.copy_status = None;
+        let closes = matches!(key.code, KeyCode::Esc | KeyCode::Char('q'));
+        if !self.can_review {
+            return if closes {
+                Decision::Cancel
+            } else {
+                Decision::Stay
+            };
         }
-        if !self.can_review && key.code == KeyCode::Esc {
-            return Decision::Cancel;
-        }
-        if self.page == Page::Diff {
-            match key.code {
-                KeyCode::Esc | KeyCode::Enter | KeyCode::Char(' ') => self.page = Page::Summary,
-                _ => self.scroll(key.code),
+        match (self.page, key.code) {
+            (Page::Diff, _) if closes || key.code == KeyCode::Char('d') => {
+                self.page = Page::Summary;
             }
-            return Decision::Stay;
-        }
-        match key.code {
-            KeyCode::Esc | KeyCode::Char('n' | 'N') => return Decision::Cancel,
-            _ if !self.can_review => return Decision::Stay,
-            KeyCode::Char('y' | 'Y') => return Decision::Abandon,
-            KeyCode::Left | KeyCode::BackTab => self.move_button(false),
-            KeyCode::Tab if key.modifiers.contains(KeyModifiers::SHIFT) => self.move_button(false),
-            KeyCode::Right | KeyCode::Tab => self.move_button(true),
-            KeyCode::Enter | KeyCode::Char(' ') => match self.selected {
-                Button::Cancel => return Decision::Cancel,
-                Button::Abandon => return Decision::Abandon,
-                Button::ViewDiff => self.page = Page::Diff,
-            },
-            _ => self.scroll(key.code),
+            (Page::Summary, _) if closes => return Decision::Cancel,
+            (Page::Summary, KeyCode::Enter) => return Decision::Abandon,
+            (Page::Summary, KeyCode::Char('y')) => return Decision::Copy,
+            (Page::Summary, KeyCode::Char('d')) if self.details.is_ok() => self.page = Page::Diff,
+            (_, code) => self.scroll(code),
         }
         Decision::Stay
-    }
-
-    fn move_button(&mut self, forward: bool) {
-        self.selected = match (self.selected, forward, self.details.is_ok()) {
-            (Button::ViewDiff, true, _) | (Button::Abandon, false, _) => Button::Cancel,
-            (Button::Cancel, true, _) | (Button::ViewDiff, false, _) => Button::Abandon,
-            (Button::Cancel, false, true) | (Button::Abandon, true, true) => Button::ViewDiff,
-            (Button::Cancel, false, false) => Button::Abandon,
-            (Button::Abandon, true, false) => Button::Cancel,
-        };
     }
 
     fn scroll(&mut self, key: KeyCode) {
@@ -172,12 +149,11 @@ impl AbandonConfirmation {
             (file_width.max(68) + 6).min(86) as u16
         });
         let width = area.width.saturating_sub(4).min(preferred_width);
-        let stacked = width < 66;
-        self.can_review = width >= 34 && area.height >= if stacked { 24 } else { 19 };
+        self.can_review = width >= 34 && area.height >= 14;
         if !self.can_review {
             frame.render_widget(Clear, area);
             frame.render_widget(
-                Paragraph::new("Enlarge terminal to review this change.\nEsc / n cancel")
+                Paragraph::new("Enlarge terminal to review this change.\nesc cancel")
                     .style(styles::dialog()),
                 area,
             );
@@ -190,21 +166,14 @@ impl AbandonConfirmation {
         // Docked, the keys are in the hint row, so the panel needs no rows for them.
         let docked = jk_tui::surface::has_tints();
         let margin = if docked { 3 } else { 4 };
-        let footer_height = if self.page == Page::Diff {
-            5
-        } else if stacked {
-            11
-        } else if docked {
-            2
-        } else {
-            4
-        };
+        let hints = self.hints(docked || content_width >= 46);
+        let footer_height = if docked { 1 } else { hints.len() + 1 };
         let fixed_height = header.len() + consequences.len() + footer_height + margin;
         if usize::from(area.height.saturating_sub(2)) <= fixed_height {
             self.can_review = false;
             frame.render_widget(Clear, area);
             frame.render_widget(
-                Paragraph::new("Enlarge terminal to review this change.\nEsc / n cancel")
+                Paragraph::new("Enlarge terminal to review this change.\nesc cancel")
                     .style(styles::dialog()),
                 area,
             );
@@ -281,16 +250,51 @@ impl AbandonConfirmation {
             consequences.len() as u16,
         );
         frame.render_widget(Paragraph::new(consequences), consequence_area);
-        self.render_footer(
-            frame,
-            Rect::new(
-                inner.x,
-                consequence_area.bottom(),
-                inner.width,
-                footer_height as u16,
-            ),
-            stacked,
+        let shown = self
+            .copy_status
+            .as_ref()
+            .map(|status| Line::from(status.clone()));
+        let shown = shown.map_or(hints, |status| vec![status]);
+        if jk_tui::surface::show_hints(frame, shown.first().cloned().unwrap_or_default()) {
+            return;
+        }
+        let rows = Rect::new(
+            inner.x,
+            consequence_area.bottom() + 1,
+            inner.width,
+            footer_height as u16 - 1,
         );
+        frame.render_widget(Paragraph::new(shown), rows);
+    }
+
+    /// The keys, on one row where they fit.
+    fn hints(&self, fits: bool) -> Vec<Line<'static>> {
+        let mut keys = match (self.page, self.details.is_ok()) {
+            (Page::Diff, _) => vec!["esc back"],
+            (Page::Summary, true) => {
+                vec!["enter abandon", "d diff", "y copy", "esc cancel"]
+            }
+            (Page::Summary, false) => vec!["enter abandon", "y copy", "esc cancel"],
+        };
+        if self.max_scroll > 0 {
+            keys.insert(keys.len() - 1, "↑/↓ scroll");
+        }
+        let row = |keys: &[&str]| {
+            let spans = keys.iter().enumerate().flat_map(|(index, hint)| {
+                let (key, label) = hint.split_once(' ').unwrap_or((hint, ""));
+                [
+                    Span::raw(if index == 0 { "" } else { "   " }),
+                    Span::styled(key.to_owned(), styles::dialog_accent()),
+                    Span::raw(format!(" {label}")),
+                ]
+            });
+            Line::from(spans.collect::<Vec<_>>())
+        };
+        if fits {
+            vec![row(&keys)]
+        } else {
+            keys.chunks(2).map(row).collect()
+        }
     }
 
     fn header(&self, width: u16) -> Vec<Line<'static>> {
@@ -330,6 +334,8 @@ impl AbandonConfirmation {
                 }
                 if self.probe_failed {
                     lines.extend(wrap("Couldn't check whether this change is empty. Review its contents before abandoning.", width).into_iter().map(|s| Line::from(s).style(styles::dialog_warning())));
+                } else if details.files.is_empty() {
+                    lines.push(Line::from("It changes no files, but it has a description."));
                 } else {
                     lines.push(Line::from(format!("Changes to abandon ({} file{}):", details.files.len(), if details.files.len() == 1 { "" } else { "s" })).bold());
                 }
@@ -345,7 +351,7 @@ impl AbandonConfirmation {
                 }
                 lines
             }
-            Err(error) => wrap(&format!("Couldn't load the change details.\n{error}\n\nCancel to inspect first, or choose Abandon change to proceed without a preview."), width)
+            Err(error) => wrap(&format!("Couldn't load the change details.\n{error}\n\nCancel to inspect first, or press Enter to abandon it without a preview."), width)
                 .into_iter().map(|s| Line::from(s).style(styles::dialog_warning())).collect(),
         }
     }
@@ -383,85 +389,11 @@ impl AbandonConfirmation {
         );
         lines.extend(wrap(&impact, width).into_iter().map(Line::from));
         lines.extend(
-            wrap("Recover with Undo in the action menu.", width)
+            wrap("To get it back, press a u.", width)
                 .into_iter()
                 .map(|line| Line::from(line).style(styles::dialog_supporting())),
         );
         lines
-    }
-
-    fn render_footer(&self, frame: &mut Frame<'_>, area: Rect, stacked: bool) {
-        if self.page == Page::Diff {
-            draw_button(
-                frame,
-                Rect::new(area.x, area.y + 1, 14, 3),
-                "Back",
-                true,
-                false,
-                false,
-            );
-            frame.render_widget(
-                Paragraph::new("↑/↓ PgUp/PgDn scroll · Esc/Enter back")
-                    .style(styles::dialog_supporting()),
-                Rect::new(area.x, area.y + 4, area.width, 1),
-            );
-            return;
-        }
-        let buttons = [
-            (Button::ViewDiff, "View diff", 17),
-            (Button::Cancel, "Cancel", 14),
-            (Button::Abandon, "Abandon change", 22),
-        ];
-        let mut x = area.x;
-        for (i, (button, label, width)) in buttons.into_iter().enumerate() {
-            let rect = if stacked {
-                Rect::new(area.x, area.y + 1 + (i * 2) as u16, area.width.min(24), 1)
-            } else {
-                Rect::new(x, area.y + 1, width, 1)
-            };
-            draw_button(
-                frame,
-                rect,
-                label,
-                self.selected == button,
-                button == Button::Abandon,
-                button == Button::ViewDiff && self.details.is_err(),
-            );
-            x += width + 2;
-        }
-        let scroll_hint = if self.max_scroll > 0 {
-            "↑/↓ PgUp/PgDn scroll"
-        } else {
-            ""
-        };
-        let hints = if stacked {
-            format!("Tab/←/→ choose · Enter/Space select\ny abandon · n/Esc cancel\n{scroll_hint}")
-        } else {
-            format!("Tab/←/→ choose · Enter/Space select\ny abandon · n/Esc cancel   {scroll_hint}")
-        };
-        let keys = [
-            ("tab", " choose   "),
-            ("enter", " select   "),
-            ("y", " abandon   "),
-            ("esc", " cancel   "),
-            (scroll_hint, ""),
-        ];
-        let keys = keys
-            .into_iter()
-            .flat_map(|(key, label)| [Span::styled(key, styles::dialog_accent()), Span::raw(label)])
-            .collect::<Vec<_>>();
-        if jk_tui::surface::show_hints(frame, Line::from(keys)) {
-            return;
-        }
-        frame.render_widget(
-            Paragraph::new(hints).style(styles::dialog_supporting()),
-            Rect::new(
-                area.x,
-                area.y + if stacked { 8 } else { 2 },
-                area.width,
-                if stacked { 3 } else { 2 },
-            ),
-        );
     }
 }
 
@@ -479,8 +411,17 @@ fn handle_input_with_runner(
     let Some(InputMode::AbandonConfirmation { dialog, .. }) = state.modes.active_mut() else {
         return;
     };
-    match dialog.input(key) {
+    let decision = dialog.input(key);
+    match decision {
         Decision::Stay => {}
+        Decision::Copy => {
+            if let Some(InputMode::AbandonConfirmation { dialog, pending }) =
+                state.modes.active_mut()
+            {
+                let command = &pending.preview.command_line;
+                dialog.copy_status = Some(crate::clipboard::copy_command_line(command));
+            }
+        }
         Decision::Cancel => {
             state.modes.pop();
         }
@@ -490,36 +431,6 @@ fn handle_input_with_runner(
             }
         }
     }
-}
-
-fn draw_button(
-    frame: &mut Frame<'_>,
-    area: Rect,
-    label: &str,
-    focused: bool,
-    destructive: bool,
-    disabled: bool,
-) {
-    let style = if disabled {
-        styles::dialog().patch(styles::dialog_supporting())
-    } else if destructive {
-        styles::dialog_danger()
-    } else if focused {
-        styles::dialog_confirm()
-    } else {
-        styles::dialog_action()
-    };
-    let style = if focused { style.bold() } else { style };
-    frame.render_widget(Block::default().style(style), area);
-    let text = if focused {
-        format!("> {label} <")
-    } else {
-        label.to_owned()
-    };
-    frame.render_widget(
-        Paragraph::new(text).centered().style(style),
-        Rect::new(area.x, area.y + area.height / 2, area.width, 1),
-    );
 }
 
 /// Hard-wrap by terminal cells so Unicode and long patch lines remain inspectable.
@@ -656,54 +567,49 @@ mod tests {
     }
 
     #[test]
-    fn default_enter_and_space_cancel_but_y_confirms() {
-        for code in [
-            KeyCode::Enter,
-            KeyCode::Char(' '),
-            KeyCode::Char('n'),
-            KeyCode::Esc,
+    fn only_enter_abandons() {
+        for (code, decision) in [
+            (KeyCode::Enter, Decision::Abandon),
+            (KeyCode::Esc, Decision::Cancel),
+            (KeyCode::Char('q'), Decision::Cancel),
+            // Copying is all that `y` ever does.
+            (KeyCode::Char('y'), Decision::Copy),
+            (KeyCode::Char('Y'), Decision::Stay),
+            (KeyCode::Char('n'), Decision::Stay),
+            (KeyCode::Char('a'), Decision::Stay),
+            (KeyCode::Char(' '), Decision::Stay),
+            (KeyCode::Tab, Decision::Stay),
         ] {
             let mut dialog = dialog(3);
             draw(&mut dialog, 100, 30);
-            assert_eq!(press(&mut dialog, code), Decision::Cancel);
+            assert_eq!(press(&mut dialog, code), decision, "{code:?}");
         }
-        let mut dialog = dialog(3);
-        draw(&mut dialog, 100, 30);
-        assert_eq!(press(&mut dialog, KeyCode::Char('y')), Decision::Abandon);
-        assert_eq!(
-            dialog.input(KeyEvent::new(KeyCode::Char('y'), KeyModifiers::CONTROL)),
-            Decision::Stay
-        );
     }
 
     #[test]
-    fn buttons_navigate_and_patch_returns_to_same_decision() {
+    fn the_diff_returns_to_the_same_place_in_the_question() {
         let mut dialog = dialog(30);
         draw(&mut dialog, 100, 30);
         press(&mut dialog, KeyCode::Down);
         assert_eq!(dialog.summary_scroll, 1);
-        press(&mut dialog, KeyCode::Left);
-        assert_eq!(dialog.selected, Button::ViewDiff);
-        assert_eq!(press(&mut dialog, KeyCode::Enter), Decision::Stay);
-        draw(&mut dialog, 100, 30);
-        press(&mut dialog, KeyCode::PageDown);
-        assert!(dialog.diff_scroll > 1);
-        assert_eq!(press(&mut dialog, KeyCode::Char('y')), Decision::Stay);
-        press(&mut dialog, KeyCode::Esc);
-        assert_eq!(dialog.page, Page::Summary);
-        assert_eq!(dialog.summary_scroll, 1);
-        press(&mut dialog, KeyCode::Tab);
-        assert_eq!(dialog.selected, Button::Cancel);
-        press(&mut dialog, KeyCode::Right);
-        assert_eq!(press(&mut dialog, KeyCode::Char(' ')), Decision::Abandon);
-        press(&mut dialog, KeyCode::BackTab);
-        assert_eq!(dialog.selected, Button::Cancel);
+        for back in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('d')] {
+            press(&mut dialog, KeyCode::Char('d'));
+            assert_eq!(dialog.page, Page::Diff);
+            draw(&mut dialog, 100, 30);
+            press(&mut dialog, KeyCode::PageDown);
+            assert!(dialog.diff_scroll > 1);
+            // The question isn't on screen, so it can't be answered.
+            assert_eq!(press(&mut dialog, KeyCode::Enter), Decision::Stay);
+            assert_eq!(press(&mut dialog, back), Decision::Stay);
+            assert_eq!(dialog.page, Page::Summary);
+            assert_eq!(dialog.summary_scroll, 1);
+            draw(&mut dialog, 100, 30);
+        }
     }
 
     #[test]
-    fn renders_contents_buttons_and_no_internal_metadata() {
-        let buffer = draw(&mut dialog(3), 100, 30);
-        let rendered = text(&buffer);
+    fn renders_contents_keys_and_no_internal_metadata() {
+        let rendered = text(&draw(&mut dialog(3), 100, 30));
         for expected in [
             "Abandon this change?",
             "@ tnsrxtnm",
@@ -711,46 +617,25 @@ mod tests {
             "cache_00.rs",
             "+84",
             "−3",
-            "> Cancel <",
-            "Abandon change",
+            "enter abandon   d diff   y copy   esc cancel",
             "2 descendant changes",
+            "press a u",
         ] {
-            assert!(rendered.contains(expected), "missing {expected}");
+            assert!(
+                rendered.contains(expected),
+                "missing {expected}: {rendered}"
+            );
         }
-        for forbidden in ["Safety:", "Execution:", "Refresh:", "y copy", "scroll"] {
+        for forbidden in ["Safety:", "Execution:", "Refresh:", "scroll"] {
             assert!(!rendered.contains(forbidden), "unexpected {forbidden}");
         }
-        assert!(
-            buffer
-                .content
-                .iter()
-                .any(|cell| Some(cell.bg) == styles::dialog_confirm().bg)
-        );
-        assert!(
-            buffer
-                .content
-                .iter()
-                .any(|cell| Some(cell.bg) == styles::dialog_danger().bg)
-        );
     }
 
     #[test]
-    fn focused_destructive_button_keeps_its_danger_palette() {
-        for focused in [false, true] {
-            let mut terminal = Terminal::new(TestBackend::new(24, 3)).expect("terminal");
-            terminal
-                .draw(|frame| {
-                    let area = frame.area();
-                    draw_button(frame, area, "Abandon change", focused, true, false);
-                })
-                .expect("render");
-            let buffer = terminal.backend().buffer();
-            assert!(buffer.content.iter().all(|cell| {
-                Some(cell.bg) == styles::dialog_danger().bg
-                    && Some(cell.fg) == styles::dialog_danger().fg
-            }));
-            assert_eq!(text(buffer).contains("> Abandon change <"), focused);
-        }
+    fn a_change_with_only_a_description_says_so() {
+        let rendered = text(&draw(&mut dialog(0), 100, 30));
+        assert!(rendered.contains("It changes no files, but it has a description."));
+        assert!(!rendered.contains("0 files"));
     }
 
     #[test]
@@ -770,7 +655,7 @@ mod tests {
             })
             .expect("render");
         let buffer = terminal.backend().buffer();
-        let panel = Rect::new(13, 6, 74, 18);
+        let panel = Rect::new(13, 7, 74, 16);
         for y in 0..30 {
             for x in 0..100 {
                 let cell = &buffer[(x, y)];
@@ -783,8 +668,8 @@ mod tests {
                 }
             }
         }
-        assert_eq!(Some(buffer[(13, 6)].bg), styles::dialog().bg);
-        assert_eq!(Some(buffer[(16, 6)].fg), styles::dialog_accent().fg);
+        assert_eq!(Some(buffer[(13, 7)].bg), styles::dialog().bg);
+        assert_eq!(Some(buffer[(16, 7)].fg), styles::dialog_accent().fg);
     }
 
     #[test]
@@ -797,53 +682,47 @@ mod tests {
     }
 
     #[test]
-    fn held_and_released_keys_do_not_activate_confirmation_controls() {
+    fn held_and_released_keys_do_not_answer() {
         let mut dialog = dialog(40);
         draw(&mut dialog, 100, 30);
-        press(&mut dialog, KeyCode::Left);
-        press(&mut dialog, KeyCode::Enter);
-        assert_eq!(dialog.page, Page::Diff);
-        let release =
-            KeyEvent::new_with_kind(KeyCode::Enter, KeyModifiers::NONE, KeyEventKind::Release);
-        assert_eq!(dialog.input(release), Decision::Stay);
-        assert_eq!(dialog.page, Page::Diff);
-        press(&mut dialog, KeyCode::Esc);
-        for code in [KeyCode::Enter, KeyCode::Char('y'), KeyCode::Tab] {
-            let repeat = KeyEvent::new_with_kind(code, KeyModifiers::NONE, KeyEventKind::Repeat);
-            assert_eq!(dialog.input(repeat), Decision::Stay);
-            assert_eq!(dialog.page, Page::Summary);
-            assert_eq!(dialog.selected, Button::ViewDiff);
+        for kind in [KeyEventKind::Release, KeyEventKind::Repeat] {
+            for code in [KeyCode::Enter, KeyCode::Char('d'), KeyCode::Esc] {
+                let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);
+                assert_eq!(dialog.input(key), Decision::Stay);
+                assert_eq!(dialog.page, Page::Summary);
+            }
         }
     }
 
     #[test]
-    fn long_details_scroll_without_moving_buttons_and_resize_clamps() {
+    fn long_details_scroll_without_moving_the_keys_and_resize_clamps() {
         let mut dialog = dialog(40);
+        draw(&mut dialog, 100, 30);
         let first = draw(&mut dialog, 100, 30);
         press(&mut dialog, KeyCode::End);
         let last = draw(&mut dialog, 100, 30);
         assert!(!text(&last).contains("cache_00.rs"));
         assert!(text(&last).contains("cache_39.rs"));
-        for y in 0..first.area.height {
-            if buffer_line(&first, y).contains("> Cancel <") {
-                assert_eq!(buffer_line(&first, y), buffer_line(&last, y));
-            }
-        }
+        let keys = |buffer: &Buffer| {
+            (0..buffer.area.height).find(|y| buffer_line(buffer, *y).contains("enter abandon"))
+        };
+        assert!(keys(&first).is_some());
+        assert_eq!(keys(&first), keys(&last));
         draw(&mut dialog, 100, 80);
         assert_eq!(dialog.summary_scroll, 0);
         assert_eq!(dialog.max_scroll, 0);
     }
 
     #[test]
-    fn narrow_layout_stacks_buttons_and_tiny_layout_only_allows_cancel() {
+    fn narrow_layout_wraps_the_keys_and_tiny_layout_only_allows_cancel() {
         let mut dialog = dialog(3);
-        let rendered = text(&draw(&mut dialog, 58, 32));
-        assert!(rendered.contains("> Cancel <"));
-        assert!(rendered.contains("Abandon change"));
+        let rendered = text(&draw(&mut dialog, 44, 32));
+        assert!(rendered.contains("enter abandon   d diff"));
+        assert!(rendered.contains("y copy   esc cancel"));
         for width in [0, 1, 12, 30, 58, 80] {
-            for height in [0, 1, 8, 16] {
+            for height in [0, 1, 8, 13] {
                 draw(&mut dialog, width, height);
-                assert_eq!(press(&mut dialog, KeyCode::Char('y')), Decision::Stay);
+                assert_eq!(press(&mut dialog, KeyCode::Enter), Decision::Stay);
                 assert_eq!(press(&mut dialog, KeyCode::Esc), Decision::Cancel);
             }
         }
@@ -857,17 +736,17 @@ mod tests {
         let mut dialog =
             AbandonConfirmation::new("abc".to_owned(), Err("jj failed".to_owned()), true);
         let rendered = text(&draw(&mut dialog, 100, 32));
+        let rendered = rendered.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(rendered.contains("Couldn't load the change details"));
         assert!(rendered.contains("without a preview"));
         assert!(!rendered.contains("0 files"));
-        press(&mut dialog, KeyCode::Left);
-        assert_eq!(dialog.selected, Button::Abandon);
-        press(&mut dialog, KeyCode::Tab);
-        assert_eq!(dialog.selected, Button::Cancel);
+        assert!(!rendered.contains("d diff"));
+        press(&mut dialog, KeyCode::Char('d'));
+        assert_eq!(dialog.page, Page::Summary);
     }
 
     #[test]
-    fn explicit_yes_uses_existing_recording_and_refresh() {
+    fn enter_uses_existing_recording_and_refresh() {
         let mut state = AppState::new(log_app_view("abc123"));
         let mut dialog = dialog(3);
         draw(&mut dialog, 100, 30);
@@ -890,7 +769,7 @@ mod tests {
         handle_input_with_runner(
             &mut state,
             &mut JjLog::default(),
-            KeyEvent::new(KeyCode::Char('y'), KeyModifiers::NONE),
+            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
             runner,
         );
         assert!(state.modes.active().is_none());
@@ -907,7 +786,7 @@ mod tests {
     }
 
     #[test]
-    fn default_cancel_never_invokes_the_runner() {
+    fn cancelling_never_invokes_the_runner() {
         let mut state = AppState::new(log_app_view("abc123"));
         let mut dialog = dialog(3);
         draw(&mut dialog, 100, 30);
@@ -923,7 +802,7 @@ mod tests {
         handle_input_with_runner(
             &mut state,
             &mut JjLog::default(),
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
             SequencedRunner::successes(vec![]),
         );
         assert!(state.modes.active().is_none());

@@ -34,7 +34,7 @@ Screenshot target/manual/new-parents-ordered.png
 State target/manual/new-parents-ordered.json
 Caption "New uses both marked parents and moves the working copy to their empty merge."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "n"
 Wait+Screen "Created new change"
@@ -55,9 +55,12 @@ Show
 Sleep 2s
 Caption "Undo removes the merge and restores the previous working copy."
 Type "a"
-Wait+Screen "Actions"
+Wait+Screen "Act"
 Sleep 2s
 Type "u"
+Wait+Screen "jj undo"
+Sleep 2s
+Enter
 Wait+Screen "Undid operation"
 Sleep 3s
 Screenshot target/manual/new-parents-undone.png

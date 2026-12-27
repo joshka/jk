@@ -28,9 +28,9 @@ impl PendingCommandPreview {
             preview,
             details,
             source_action: SourceAction::RebaseRevision,
-            source_key: "a R",
+            source_key: "a r",
             failure_label: "jj rebase",
-            success_message: "Rebased revisions · a u undo · C history · o operations",
+            success_message: "Rebased revisions · a u undo · g c history · g o operations",
             reselect_change_id: None,
             copy_status: None,
             can_confirm: false,
@@ -42,7 +42,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::DescribeRevision,
-            source_key: "a m",
+            source_key: "a d",
             failure_label: "jj describe",
             success_message: "Described revision",
             details: Vec::new(),
@@ -106,7 +106,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::RestoreRevision,
-            source_key: "a r",
+            source_key: "a t",
             failure_label: "jj restore",
             success_message: "Restored all paths into working copy",
             reselect_change_id: None,
@@ -142,7 +142,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::Redo,
-            source_key: "a U",
+            source_key: "a o",
             failure_label: "jj redo",
             success_message: "Redid operation",
             details: Vec::new(),
@@ -160,7 +160,7 @@ impl PendingCommandPreview {
             source_action: SourceAction::SquashRevision,
             source_key: "a s",
             failure_label: "jj squash",
-            success_message: "Squashed source changes · a u undo · C history",
+            success_message: "Squashed source changes · a u undo · g c history",
             details: selection.preview_details(),
             reselect_change_id: Some(selection.destination_change_id().to_owned()),
             copy_status: None,
@@ -174,7 +174,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::BookmarkCreate,
-            source_key: "c",
+            source_key: "a c",
             failure_label: "jj bookmark create",
             success_message: "Created bookmark",
             details: Vec::new(),
@@ -190,7 +190,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::BookmarkMove,
-            source_key: "m",
+            source_key: "a m",
             failure_label: "jj bookmark move",
             success_message: "Moved bookmark",
             details: Vec::new(),
@@ -206,7 +206,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::BookmarkDelete,
-            source_key: "x",
+            source_key: "a d",
             failure_label: "jj bookmark delete",
             success_message: "Deleted bookmark",
             details: Vec::new(),
@@ -222,7 +222,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::GitFetch,
-            source_key: "F",
+            source_key: "a f",
             failure_label: "jj git fetch",
             success_message: "Fetched remote",
             details: Vec::new(),
@@ -238,7 +238,7 @@ impl PendingCommandPreview {
         Self {
             preview,
             source_action: SourceAction::GitPushDryRun,
-            source_key: "P",
+            source_key: "a p",
             failure_label: "jj git push --dry-run",
             success_message: "Push dry-run complete",
             details: Vec::new(),
@@ -336,7 +336,7 @@ mod tests {
     fn pending_preview_metadata_matches_source_actions() {
         let describe = PendingCommandPreview::describe(preview());
         assert_eq!(describe.source_action, SourceAction::DescribeRevision);
-        assert_eq!(describe.source_key, "a m");
+        assert_eq!(describe.source_key, "a d");
         assert_eq!(describe.failure_label, "jj describe");
 
         let abandon = PendingCommandPreview::abandon(preview());
@@ -352,7 +352,7 @@ mod tests {
 
         let redo = PendingCommandPreview::redo(preview());
         assert_eq!(redo.source_action, SourceAction::Redo);
-        assert_eq!(redo.source_key, "a U");
+        assert_eq!(redo.source_key, "a o");
         assert_eq!(redo.failure_label, "jj redo");
     }
 

@@ -4,8 +4,9 @@ use ratatui::Frame;
 use ratatui::prelude::{Line, Text};
 use ratatui::widgets::Paragraph;
 
-use crate::chrome::{ViewChrome, render_help_overlay};
-use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::chrome::ViewChrome;
+use crate::keymap::{BindingContext, adaptive_hotbar};
+use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor};
 
 /// Snapshot consumed by [`BookmarkView`].
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -156,10 +157,6 @@ pub enum BookmarkActionResult {
         /// Selected bookmark name.
         name: String,
     },
-    /// Return to the parent view.
-    ReturnBack,
-    /// Exit the application.
-    Quit,
 }
 
 /// Input actions understood by the bookmark view.
@@ -172,6 +169,14 @@ pub enum BookmarkAction {
     Previous,
     /// Move selection down.
     Next,
+    /// Move a page up.
+    PagePrevious,
+    /// Move a page down.
+    PageNext,
+    /// Move half a page up.
+    HalfPagePrevious,
+    /// Move half a page down.
+    HalfPageNext,
     /// Move to first row.
     First,
     /// Move to last row.
@@ -186,12 +191,6 @@ pub enum BookmarkAction {
     Move,
     /// Start delete.
     Delete,
-    /// Toggle help.
-    ToggleHelp,
-    /// Return to parent.
-    ReturnBack,
-    /// Quit.
-    Quit,
 }
 
 /// Interactive bookmark list.
@@ -200,7 +199,7 @@ pub struct BookmarkView {
     snapshot: BookmarkViewSnapshot,
     selected: Option<usize>,
     scroll_offset: usize,
-    help_visible: bool,
+    page: Page,
     status_message: Option<String>,
 }
 
@@ -213,7 +212,7 @@ impl BookmarkView {
             snapshot,
             selected,
             scroll_offset: 0,
-            help_visible: false,
+            page: Page::default(),
             status_message: None,
         }
     }
@@ -261,24 +260,9 @@ impl BookmarkView {
             .and_then(|index| self.snapshot.rows.get(index))
     }
 
-    /// Returns whether help currently owns keyboard focus.
-    #[must_use]
-    pub const fn help_visible(&self) -> bool {
-        self.help_visible
-    }
-
     /// Applies one input action.
     #[must_use]
     pub fn apply(&mut self, action: BookmarkAction) -> BookmarkActionResult {
-        if self.help_visible {
-            if matches!(
-                action,
-                BookmarkAction::ToggleHelp | BookmarkAction::ReturnBack | BookmarkAction::Quit
-            ) {
-                self.help_visible = false;
-            }
-            return BookmarkActionResult::Continue;
-        }
         match action {
             BookmarkAction::Continue => BookmarkActionResult::Continue,
             BookmarkAction::Previous => {
@@ -297,6 +281,10 @@ impl BookmarkView {
                 }
                 BookmarkActionResult::Continue
             }
+            BookmarkAction::PagePrevious => self.move_page(PageMove::Previous),
+            BookmarkAction::PageNext => self.move_page(PageMove::Next),
+            BookmarkAction::HalfPagePrevious => self.move_page(PageMove::HalfPrevious),
+            BookmarkAction::HalfPageNext => self.move_page(PageMove::HalfNext),
             BookmarkAction::First => {
                 self.selected = (!self.snapshot.rows.is_empty()).then_some(0);
                 BookmarkActionResult::Continue
@@ -338,16 +326,6 @@ impl BookmarkView {
                 }
                 None => BookmarkActionResult::Continue,
             },
-            BookmarkAction::ToggleHelp => {
-                self.help_visible = !self.help_visible;
-                BookmarkActionResult::Continue
-            }
-            BookmarkAction::ReturnBack => BookmarkActionResult::ReturnBack,
-            BookmarkAction::Quit if self.help_visible => {
-                self.help_visible = false;
-                BookmarkActionResult::Continue
-            }
-            BookmarkAction::Quit => BookmarkActionResult::Quit,
         }
     }
 
@@ -372,45 +350,23 @@ impl BookmarkView {
         let areas = ViewChrome::layout(area);
         let (gutter, content) = interaction_areas(areas.content);
         self.keep_selected_in_view(usize::from(areas.content.height));
-        let fallback_status = if area.width >= 90 {
-            "enter log  c create  m move  x delete  F fetch  P dry-run  ? help  Esc back"
-        } else {
-            "enter log  c create  F fetch  ? help  Esc back"
-        };
-        let status = self.status_message.as_deref().unwrap_or(fallback_status);
+        let fallback_status = adaptive_hotbar(BindingContext::Bookmarks, areas.status_width());
+        let status = self.status_message.as_deref().unwrap_or(&fallback_status);
         ViewChrome::new(self.snapshot.title(), status).render(frame, areas);
         let body = self.visible_text();
         frame.render_widget(Paragraph::new(body), content);
         if let Some(selected) = self.selected {
-            paint_cursor(
-                frame,
-                gutter,
-                selected,
-                self.scroll_offset,
-                !self.help_visible,
-            );
-        }
-        if self.help_visible {
-            render_help_overlay(
-                frame,
-                areas.content,
-                "Bookmarks keys",
-                &[
-                    "j/k or arrows  move selection".to_owned(),
-                    "Enter          inspect selected target".to_owned(),
-                    "c              create bookmark preview".to_owned(),
-                    "m              move bookmark preview".to_owned(),
-                    "x              delete bookmark preview".to_owned(),
-                    "F              choose remote and preview fetch".to_owned(),
-                    "P              choose remote and preview push dry-run".to_owned(),
-                    "r              refresh".to_owned(),
-                    "Esc / ? / q    close help".to_owned(),
-                ],
-            );
+            paint_cursor(frame, gutter, selected, self.scroll_offset, true);
         }
     }
 
+    fn move_page(&mut self, to: PageMove) -> BookmarkActionResult {
+        self.selected = self.page.step(self.selected, self.snapshot.rows.len(), to);
+        BookmarkActionResult::Continue
+    }
+
     fn keep_selected_in_view(&mut self, height: usize) {
+        self.page.set_rows(height);
         self.scroll_offset = clamp_scroll(self.scroll_offset, self.snapshot.rows.len());
         let Some(selected) = self.selected else {
             return;
@@ -430,7 +386,7 @@ impl BookmarkView {
             return Text::from(vec![
                 Line::from("No bookmarks found."),
                 Line::from(""),
-                Line::from("Press c to create a bookmark, F to fetch, or r to refresh."),
+                Line::from("Press a c to create one, a f to fetch, or r to refresh."),
             ]);
         }
         Text::from(
@@ -543,34 +499,6 @@ mod tests {
                 .as_deref()
                 .is_some_and(|message| message.contains("disappeared"))
         );
-    }
-
-    #[test]
-    fn help_owns_selection_and_mutation_keys_until_closed() {
-        let mut view = BookmarkView::new(BookmarkViewSnapshot::new(vec![
-            row("one", "a"),
-            row("two", "b"),
-        ]));
-        let _ = view.apply(BookmarkAction::ToggleHelp);
-        for action in [
-            BookmarkAction::Next,
-            BookmarkAction::Create,
-            BookmarkAction::Move,
-            BookmarkAction::Delete,
-            BookmarkAction::OpenTarget,
-            BookmarkAction::Refresh,
-        ] {
-            assert_eq!(view.apply(action), BookmarkActionResult::Continue);
-        }
-        assert_eq!(
-            view.selected_row().map(|row| row.name.as_str()),
-            Some("one")
-        );
-        assert_eq!(
-            view.apply(BookmarkAction::ReturnBack),
-            BookmarkActionResult::Continue
-        );
-        assert!(!view.help_visible());
     }
 
     #[test]

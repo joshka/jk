@@ -44,7 +44,7 @@ Escape
 Caption "Fetch and push are also routed through the bookmark screen, including push dry-run."
 Type ":git fetch"
 Enter
-Wait+Screen "F action"
+Wait+Screen "fetch action"
 Sleep 2s
 Escape
 Type ":git push"
@@ -60,10 +60,10 @@ Screenshot target/manual/manual-command-restrictions-push-blocked.png
 State target/manual/manual-command-restrictions-push-blocked.json
 Sleep 2s
 Escape
-Caption "B opens bookmarks. F selects a remote and shows the native fetch confirmation."
-Type "B"
+Caption "g b opens bookmarks. There, a f selects a remote and shows the fetch confirmation."
+Type "gb"
 Wait+Screen "jk  bookmark list"
-Type "F"
+Type "af"
 Wait+Screen "Fetch from remote"
 Enter
 Wait+Screen "jj git fetch"
@@ -75,7 +75,7 @@ Escape
 Escape
 Hide
 Caption ""
-Type "q"
+Ctrl+c
 Wait+Line
 Type@0ms "source \"$source_repo/scripts/manual-assert.sh\" inspection manual-command-restrictions"
 Enter

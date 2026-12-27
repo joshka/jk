@@ -25,18 +25,18 @@ remain available; integration uses new change IDs and does not insert before unr
 
 ## Foundation interaction contracts
 
-- `a R` opens rebase selection. Every source is resolved to a full commit ID.
+- `a r` opens rebase selection. Every source is resolved to a full commit ID.
 - Rebase defaults to revision-only onto. Broader branch, descendant, and insertion modes are explicit.
 - `a s` uses ordered source marks and a distinct cursor destination for whole-change squash.
-- `a r` previews all-path copying from the selected exact commit into the working copy.
-- `W`, then `a`, offers workspace add, rename, forget metadata, and update-stale. The add
+- `a t` previews all-path copying from the selected exact commit into the working copy.
+- `g w`, then `a`, offers workspace add, rename, forget metadata, and update-stale. The add
   confirmation names the commit the new workspace starts from, as resolved by the installed jj.
 - Each new mutation requires a separate confirmation; cancel leaves the graph unchanged.
 - Commands run through the recorded runner, capture resulting operation IDs, and refresh on success.
 - Failure stays visible without refreshing away useful context. This stage offered no immutable
   override; the later [Run Options](run-options.md) flow adds a command-scoped override.
-- `C` opens Command History; `o` there follows a successful command's resulting operation.
-- Existing immediate New/Edit/Undo/Redo and empty-abandon behavior is unchanged.
+- `g c` opens Command History; `v o` there follows a successful command's resulting operation.
+- New, Edit, and abandoning an empty change without a description run at once. Undo and Redo ask.
 
 The original dialogs used slate backgrounds and colored regions without borders. The later
 integration replaces their separate palettes with shared styles under the [TUI design

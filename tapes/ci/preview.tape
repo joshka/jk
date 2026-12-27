@@ -28,14 +28,14 @@ State target/betamax-preview/log.json
 Sleep 1s
 
 Type "?"
-Wait+Screen "Open and inspect:"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/betamax-preview/log-help.png
 State target/betamax-preview/log-help.json
 Escape
 Sleep 300ms
 
-Type "dd"
+Type "vd"
 Wait+Screen "jk  diff"
 Wait+Screen "Review changes from your terminal."
 Sleep 1200ms
@@ -43,13 +43,13 @@ Screenshot target/betamax-preview/diff.png
 State target/betamax-preview/diff.json
 
 Type "?"
-Wait+Screen "Move and find:"
+Wait+Screen "This screen:"
 Sleep 1200ms
 Screenshot target/betamax-preview/diff-help.png
 State target/betamax-preview/diff-help.json
 Escape
 Sleep 300ms
-Type "L"
+Type "gl"
 Wait+Screen "Improve greeting"
 Sleep 800ms
 Hide
