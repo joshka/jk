@@ -171,6 +171,15 @@ A shell session is a list, a question about one line of it, and the answer print
 | Workspaces      | `log` from trunk to its working copy |
 | Command history | The command and what it printed      |
 
+The **title row** is the command that gets you to the screen: `jk show ntps` for a change, plain `jk`
+for the default log. Every title except `command history` can be typed: after `jk` in a shell, or at
+the `:` prompt, where a command that has a screen opens it. Never put anything else on its left.
+Context that isn't part of the command, such as the repository name, goes at the right in quieter
+text, and is the first thing dropped when space runs out.
+
+Command output reads as it would in a shell: the command, then what it printed. Show the exit status
+only when it failed.
+
 Tints separate the parts. There are no boxes or borders, and nothing floats over the list. The answer
 sits on a deeper background, so its text gains contrast.
 
@@ -188,7 +197,9 @@ sits on a deeper background, so its text gains contrast.
 - `/` searches a full screen answer, with `n` and `N` for the next and previous match. `Esc` closes
   the search first, then the screen. A search stays on while moving to another row.
 - Keys that open another screen work the same from a full screen answer as from its list.
-- A menu, prompt, or confirmation takes the answer's place, and its keys take the bottom row. If it
+- A command typed at `:` or `!` takes one row above the keys, or more if it wraps or has an error. The
+  list and the answer stay in view.
+- A menu, form, or confirmation takes the answer's place, and its keys take the bottom row. If it
   needs more rows, the list gets shorter and scrolls to keep the selected row in view.
 - With fewer than 18 rows there is no answer until `Enter`, and the title row says so. When `p` hides
   the answer, the title row shows the key that brings it back. Menus still open at the bottom.

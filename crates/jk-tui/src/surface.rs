@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 
 use ratatui::Frame;
 use ratatui::buffer::Cell;
-use ratatui::layout::Rect;
+use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Color, Line, Modifier, Span, Style};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
@@ -333,6 +333,23 @@ pub fn open_panel(frame: &mut Frame<'_>, panel: Rect) -> Rect {
         .buffer_mut()
         .set_style(title, background(Hue::Blue, step::TITLE));
     content
+}
+
+/// Opens a prompt of `height` rows just above the hint row, and returns where its text goes.
+///
+/// The list and its answer stay in view, because a prompt only needs the rows it is typed in.
+pub fn open_prompt(frame: &mut Frame<'_>, height: u16) -> Rect {
+    let screen = frame.area();
+    let bottom = screen.bottom().saturating_sub(1);
+    let y = bottom.saturating_sub(height).max(screen.y);
+    let region = Rect::new(screen.x, y, screen.width, bottom - y);
+    split::panel_opened(y);
+    frame.render_widget(Clear, region);
+    frame.render_widget(Block::default().style(dialog()), region);
+    frame
+        .buffer_mut()
+        .set_style(region, background(Hue::Blue, step::TITLE));
+    region.inner(Margin::new(3, 0))
 }
 
 fn dock(screen: Rect, panel: Rect) -> (Rect, Rect) {

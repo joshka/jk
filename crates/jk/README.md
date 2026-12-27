@@ -81,7 +81,10 @@ jk diff --from <revision> --to <revision>
 jk diff --stat
 jk show <revision>
 jk status
-jk workspaces
+jk evolog -r <revision>
+jk op log
+jk bookmark list
+jk workspace list
 jk -R /path/to/repo -n 20
 ```
 

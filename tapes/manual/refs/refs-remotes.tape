@@ -50,7 +50,7 @@ Enter
 Wait+Screen "jj git fetch"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj git fetch"
 Sleep 3s
 Screenshot target/manual/refs-remotes-fetched.png
 State target/manual/refs-remotes-fetched.json
@@ -69,7 +69,7 @@ Wait+Screen "jj git push"
 Wait+Screen "--dry-run"
 Sleep 3s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj git push"
 Sleep 3s
 Screenshot target/manual/refs-remotes-push-result.png
 State target/manual/refs-remotes-push-result.json

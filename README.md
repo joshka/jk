@@ -109,7 +109,10 @@ jk diff --summary
 jk show <revision>
 jk status
 jk status <fileset>
-jk workspaces
+jk evolog -r <revision>
+jk op log
+jk bookmark list
+jk workspace list
 jk -R /path/to/repo -n 20
 jk -R /path/to/repo log --limit 20
 ```
@@ -154,6 +157,13 @@ JSON, tape, and binary metadata under `target/dogfood-artifacts/betamax/runs/`.
 Publish README, crates.io, and release-note media from `jk-screenshots`, which tracks it with Git LFS
 and serves it from `https://www.joshka.net/jk-screenshots/`. Generated media stays out of this source
 repository.
+
+To try jk by hand, build two small sample repositories:
+
+```sh
+scripts/try-repo.sh /tmp/jk-try
+cargo run -- -R /tmp/jk-try/orchard
+```
 
 ## Crates
 

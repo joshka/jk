@@ -28,7 +28,7 @@ Caption "A fileset and message let split run without opening a foreground editor
 Type ":split -m 'Separate cache policy' config.json"
 Sleep 3s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj split -m"
 Sleep 3s
 Screenshot target/manual/command-filesets-split-output.png
 State target/manual/command-filesets-split-output.json
@@ -63,7 +63,7 @@ Caption "Restore config.json from the parent. The cache implementation stays in 
 Type ":restore --from @- config.json"
 Sleep 3s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj restore --from @-"
 Sleep 3s
 Screenshot target/manual/command-filesets-restore-output.png
 State target/manual/command-filesets-restore-output.json

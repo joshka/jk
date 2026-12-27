@@ -62,20 +62,24 @@ impl Args {
                     LogTemplateSelection::Custom,
                 ),
             ),
-            Some(
-                Command::Diff(_) | Command::Show(_) | Command::Status(_) | Command::Workspaces,
-            )
-            | None => (
+            _ => (
                 JjLogCommand::ConfiguredDefault,
                 self.limit,
                 LogTemplateSelection::Configured,
             ),
         };
 
-        let source = JjLog::default()
+        let mut source = JjLog::default()
             .with_command(command)
             .with_limit(limit)
             .with_template(template);
+        if let Some(Command::Log(LogArgs {
+            revisions: Some(revisions),
+            ..
+        })) = &self.command
+        {
+            source = source.with_revset(revisions);
+        }
         self.with_repository(source)
     }
 
@@ -306,15 +310,74 @@ pub enum Command {
     Show(ShowArgs),
 
     /// Show repository status.
+    #[command(visible_alias = "st")]
     Status(StatusArgs),
 
-    /// Show jj workspaces.
+    /// Show how a change evolved.
+    Evolog(EvologArgs),
+
+    /// Show the operation log, or one operation.
+    #[command(subcommand, visible_alias = "operation")]
+    Op(OpCommand),
+
+    /// Show bookmarks.
+    #[command(subcommand, visible_alias = "b")]
+    Bookmark(ListCommand),
+
+    /// Show workspaces.
+    #[command(subcommand)]
+    Workspace(ListCommand),
+
+    /// The same as `workspace list`.
+    #[command(hide = true)]
     Workspaces,
+}
+
+/// The views under `jk op`.
+#[derive(Debug, Subcommand)]
+pub enum OpCommand {
+    /// Show the operation log.
+    Log,
+    /// Show what an operation did.
+    Show {
+        #[arg(value_name = "OPERATION", default_value = "@")]
+        operation: String,
+    },
+    /// Show what changed in the repository in an operation.
+    Diff {
+        #[arg(long = "operation", visible_alias = "op", default_value = "@")]
+        operation: String,
+    },
+}
+
+/// The view under a command that has only a list.
+#[derive(Debug, Subcommand)]
+pub enum ListCommand {
+    /// Show the list.
+    #[command(visible_alias = "l")]
+    List,
+}
+
+/// Options for `jk evolog`.
+#[derive(Debug, Parser)]
+pub struct EvologArgs {
+    /// The change to follow.
+    #[arg(
+        short = 'r',
+        long = "revision",
+        value_name = "REV",
+        default_value = "@"
+    )]
+    pub(crate) revision: String,
 }
 
 /// Options for the explicit `jk log` command.
 #[derive(Debug, Parser)]
 pub struct LogArgs {
+    /// The changes to show.
+    #[arg(short = 'r', long = "revisions", value_name = "REVSET")]
+    pub(crate) revisions: Option<String>,
+
     /// Maximum number of log entries to render.
     #[arg(short = 'n', long)]
     limit: Option<usize>,

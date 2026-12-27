@@ -20,7 +20,7 @@ Hide
 Type@0ms "source \"${JK_SOURCE_REPO:-$PWD}/scripts/manual-fixture.sh\" workspaces"
 Enter
 Wait+Screen "JK_FIXTURE_READY"
-Type@0ms "clear; \"$bin\" -R \"$repo\" workspaces"
+Type@0ms "clear; \"$bin\" -R \"$repo\" workspace list"
 Enter
 Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
@@ -57,7 +57,7 @@ Caption "For change details, command mode needs an explicit workspace revision: 
 Type ":show -r scratch@"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj show -r scratch@"
 Wait+Screen "KEEP-ME.txt"
 Sleep 3s
 Screenshot target/manual/workspaces-inspect-show.png
@@ -68,7 +68,7 @@ Caption "Inspect that same change's evolution with an explicit scratch@ operand.
 Type ":evolog -r scratch@"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "jk  evolog -r scratch@"
 Wait+Screen "scratch@"
 Sleep 3s
 Screenshot target/manual/workspaces-inspect-evolog.png

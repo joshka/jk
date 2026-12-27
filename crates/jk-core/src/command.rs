@@ -144,6 +144,13 @@ impl JjCommandSpec {
         self
     }
 
+    /// Leaves out the repository, for showing a command where the repository is already named.
+    #[must_use]
+    pub fn without_repository(mut self) -> Self {
+        self.global_options.repository = None;
+        self
+    }
+
     /// Sets the global `jj` options.
     #[must_use]
     pub fn with_global_options(mut self, global_options: GlobalOptions) -> Self {
@@ -847,6 +854,15 @@ mod tests {
             strings(options.argv()),
             vec!["--no-pager", "--color", "always"]
         );
+    }
+
+    #[test]
+    fn a_shown_command_can_leave_out_the_repository() {
+        let spec = JjCommandSpec::render_read_only(["status"]).with_repository("/tmp/repo");
+        let shown = spec.clone().without_repository();
+        assert_eq!(shown.repository(), None);
+        assert!(!shown.process_preview().contains("/tmp/repo"));
+        assert!(spec.process_preview().contains("/tmp/repo"));
     }
 
     #[test]

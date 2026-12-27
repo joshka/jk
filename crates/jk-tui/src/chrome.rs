@@ -374,7 +374,9 @@ pub fn command_title(title: &str) -> &str {
 /// A command as someone would type it, without the flags jk adds so it can show the output.
 #[must_use]
 pub fn typed_command(command: &str) -> String {
-    command.replacen(" --no-pager --color always", "", 1)
+    command
+        .replacen(" --no-pager --color always", "", 1)
+        .replacen(" --no-pager --color never", "", 1)
 }
 
 /// Sets the keys of a hint row apart from what they do. Other text keeps its plain style.

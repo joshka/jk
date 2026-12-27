@@ -48,7 +48,7 @@ Type "!"
 Type "printf '%s\\n' 'hello from jk'"
 Enter
 Wait+Screen "hello from jk"
-Wait+Screen "Status: success"
+Wait+Screen "$ printf"
 Sleep 2s
 Screenshot target/dogfood-artifacts/betamax/external-command-success-20260919.png
 State target/dogfood-artifacts/betamax/external-command-success-20260919.json
@@ -57,7 +57,7 @@ Caption "Shell syntax only runs when the command explicitly requests sh -c."
 Type "!"
 Type "sh -c 'printf \"captured stderr\\n\" >&2; exit 7'"
 Enter
-Wait+Screen "Status: exit 7"
+Wait+Screen "exit 7"
 Wait+Screen "captured stderr"
 Sleep 2s
 Screenshot target/dogfood-artifacts/betamax/external-command-failure-20260919.png

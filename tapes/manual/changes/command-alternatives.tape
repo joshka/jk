@@ -28,7 +28,7 @@ Caption "Commit needs a message because command mode cannot open an editor. It a
 Type ":commit -m 'Finalize forecast caching'"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj commit -m"
 Sleep 3s
 Screenshot target/manual/command-alternatives-commit.png
 State target/manual/command-alternatives-commit.json
@@ -62,7 +62,7 @@ Caption "Duplicate creates a new change identity with the same patch."
 Type ":duplicate @"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj duplicate @"
 Sleep 3s
 Screenshot target/manual/command-alternatives-duplicate.png
 State target/manual/command-alternatives-duplicate.json
@@ -95,7 +95,7 @@ Caption "Revert creates a reverse patch on the requested destination. It keeps t
 Type ":revert -r @ -o @"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj revert -r @"
 Sleep 3s
 Screenshot target/manual/command-alternatives-revert.png
 State target/manual/command-alternatives-revert.json
@@ -128,7 +128,7 @@ Caption "Absorb moves edits to the ancestors that last changed those lines. New 
 Type ":absorb"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj absorb"
 Sleep 3s
 Screenshot target/manual/command-alternatives-absorb.png
 State target/manual/command-alternatives-absorb.json

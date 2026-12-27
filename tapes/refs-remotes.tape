@@ -64,7 +64,7 @@ Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-preview.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-preview.json
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj git fetch"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-result.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-fetch-result.json
