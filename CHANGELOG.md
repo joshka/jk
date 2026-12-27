@@ -5,27 +5,78 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
-## 0.3.1 - 2026-12-27
+## 0.4.0 - 2026-12-27
 
-### Other
+This release redesigns every screen and changes many keys. The selected change now stays in view
+under the log, and jk shows what a command would do to the graph before you run it.
 
-- Keep panel colors behind colored command output ([#73](https://github.com/joshka/jk/pull/73))
-- Update github-actions non-major ([#80](https://github.com/joshka/jk/pull/80))
-- Show where a new workspace starts in the Add workspace confirmation ([#82](https://github.com/joshka/jk/pull/82))
-- Drop the redundant jj from the title row ([#83](https://github.com/joshka/jk/pull/83))
-- Tint jk's own surfaces with the terminal's colors ([#84](https://github.com/joshka/jk/pull/84))
-- Show the selected change under the log ([#85](https://github.com/joshka/jk/pull/85))
-- Show where a rebase would put everything ([#86](https://github.com/joshka/jk/pull/86))
-- List bookmarks the way jj does ([#87](https://github.com/joshka/jk/pull/87))
-- Show command history like a shell's ([#88](https://github.com/joshka/jk/pull/88))
-- Read a change on the whole screen ([#89](https://github.com/joshka/jk/pull/89))
-- Show what squash, abandon, undo and redo would do ([#90](https://github.com/joshka/jk/pull/90))
-- Make every title a command ([#91](https://github.com/joshka/jk/pull/91))
-- Put rebase in the action menu ([#92](https://github.com/joshka/jk/pull/92))
-- Color a change's code and heading ([#93](https://github.com/joshka/jk/pull/93))
-- Read a change on one screen ([#94](https://github.com/joshka/jk/pull/94))
-- Use one set of keys on every screen ([#95](https://github.com/joshka/jk/pull/95))
-- Show 0.4 in the README ([#96](https://github.com/joshka/jk/pull/96))
+### Keys that moved
+
+Keys you press directly only move, read, or mark. Everything else is in one of three menus: `g` goes
+to a place, `a` acts on the repository, and `v` views the same thing another way
+([#95](https://github.com/joshka/jk/pull/95)). The old keys have no aliases.
+
+| Command                               | 0.3                     | 0.4                               |
+| ------------------------------------- | ----------------------- | --------------------------------- |
+| Log, home                             | `L`, `H`                | `g l`, `g h`                      |
+| Status, operation log                 | `s`, `o`                | `g s`, `g o`                      |
+| Bookmarks, workspaces                 | `B`, `W`                | `g b`, `g w`                      |
+| Command history                       | `C`                     | `g c`                             |
+| First row                             | `g`                     | `g g`                             |
+| Evolog                                | `v`                     | `v e`                             |
+| Diff as `jj diff` prints it           | `d`                     | `v d`                             |
+| View options                          | `V`                     | `v`                               |
+| Describe                              | `a m`                   | `a d`                             |
+| Rebase                                | `R`                     | `a r`                             |
+| Restore                               | `a r`                   | `a t`                             |
+| Redo                                  | `a U`                   | `a o`                             |
+| Bookmark create, move, delete         | `c`, `m`, `x`           | `a c`, `a m`, `a d`               |
+| Fetch, push dry run                   | `F`, `P`                | `a f`, `a p`                      |
+| Update a stale workspace              | `u`                     | `a s`                             |
+| Run options in a preview              | `o`                     | `f`                               |
+
+- `Esc` goes back one step and never quits. `q` closes the top screen, and quits from the first one.
+- `y` only copies. It no longer confirms an abandon.
+- Undo and redo ask first.
+- Pasted text goes into prompts and editors only. Before, a paste in the log ran as keys.
+
+### See what a command would do
+
+- Rebase shows where everything would end up, and any new conflicts
+  ([#86](https://github.com/joshka/jk/pull/86)). Choose several destinations with `Space` to make a
+  merge.
+- Squash, abandon, undo, and redo show their result in the graph too
+  ([#90](https://github.com/joshka/jk/pull/90)).
+- Adding a workspace says which commit it would start from
+  ([#82](https://github.com/joshka/jk/pull/82)).
+
+### Read changes
+
+- The selected change's description and files stay in view under the log
+  ([#85](https://github.com/joshka/jk/pull/85)).
+- `Enter` reads a change on the whole screen, and `d` starts at its files. `J` and `K` go to the next
+  and previous change ([#89](https://github.com/joshka/jk/pull/89),
+  [#94](https://github.com/joshka/jk/pull/94)).
+- Code is colored by language, in your terminal's own colors
+  ([#93](https://github.com/joshka/jk/pull/93)).
+- `/` finds a change in the log ([#95](https://github.com/joshka/jk/pull/95)).
+
+### Look
+
+- Bars and panels are tinted from your terminal's background, so jk follows your theme
+  ([#84](https://github.com/joshka/jk/pull/84)).
+- Every title is the command it shows, and `:` and `!` take one row
+  ([#83](https://github.com/joshka/jk/pull/83), [#91](https://github.com/joshka/jk/pull/91)).
+- Bookmarks are listed as `jj bookmark list` prints them
+  ([#87](https://github.com/joshka/jk/pull/87)), and command history reads like a shell's
+  ([#88](https://github.com/joshka/jk/pull/88)).
+- Colored command output no longer cuts holes in its panel
+  ([#73](https://github.com/joshka/jk/pull/73)).
+
+### Library crates
+
+- `jk-cli`, `jk-core`, and `jk-tui` have breaking changes. They exist for `jk` and may change in any
+  release.
 
 ## 0.3.0 - 2026-12-24
 
