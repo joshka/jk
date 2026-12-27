@@ -32,7 +32,7 @@ Sleep 3s
 Type ":bookmark track exact:incoming --remote exact:fixture"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj bookmark track"
 Wait+Screen "Started tracking"
 Sleep 3s
 Backspace
@@ -61,7 +61,7 @@ Caption "Stop tracking that remote. The local incoming bookmark remains."
 Type ":bookmark untrack exact:incoming --remote exact:fixture"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj bookmark untrack"
 Sleep 3s
 Backspace
 Wait+Screen "jk  bookmark list"
@@ -88,7 +88,7 @@ Caption "Rename the local bookmark without changing its target or the remote's n
 Type ":bookmark rename incoming local-review"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj bookmark rename"
 Sleep 3s
 Backspace
 Wait+Screen "jk  bookmark list"
@@ -115,7 +115,7 @@ Caption "Forget the local name without queuing a deletion to push. The remote bo
 Type ":bookmark forget exact:local-review"
 Sleep 2s
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj bookmark forget"
 Wait+Screen "Forgot 1 local bookmarks"
 Sleep 3s
 Backspace

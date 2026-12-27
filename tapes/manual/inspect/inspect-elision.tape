@@ -51,7 +51,7 @@ Caption "For an arbitrary revset, command mode retains ordinary jj log output."
 Type ":"
 Type "log -r 'all()' --no-graph"
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj log -r"
 Wait+Screen "Document the forecast service"
 Sleep 2500ms
 Screenshot target/manual/inspect-elision-command-revset.png

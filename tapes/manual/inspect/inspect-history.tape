@@ -40,7 +40,7 @@ Caption "Command mode can run the same read-only evolog command with explicit op
 Type ":"
 Type "evolog -r @ --no-graph -n 3"
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj evolog -r @"
 Sleep 2s
 Caption "Interdiff compares the patches introduced by two revisions."
 Type ":"
@@ -48,7 +48,7 @@ Type "interdiff --from missing-review --to @"
 Enter
 
 Caption "A misspelled revision produces retained stderr and a failed status; the repository is unchanged."
-Wait+Screen "Status: exit"
+Wait+Screen "exit"
 Sleep 2500ms
 Screenshot target/manual/inspect-history-failure.png
 State target/manual/inspect-history-failure.json
@@ -60,7 +60,7 @@ Type "interdiff --from @- --to @"
 Enter
 
 Caption "The corrected interdiff shows how the two changes differ. Command History keeps both attempts."
-Wait+Screen "Status: success"
+Wait+Screen "$ jj interdiff --from @- --to @"
 Sleep 2500ms
 Screenshot target/manual/inspect-history-interdiff.png
 State target/manual/inspect-history-interdiff.json

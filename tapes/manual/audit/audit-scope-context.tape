@@ -60,7 +60,7 @@ Sleep 3s
 Screenshot target/manual/audit-scope-context-input.png
 State target/manual/audit-scope-context-input.json
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "$ jj describe -m"
 Caption "The command succeeded. Repository assertions show it changed default; scratch stayed unchanged."
 Sleep 4s
 Screenshot target/manual/audit-scope-context-result.png

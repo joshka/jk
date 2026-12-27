@@ -241,7 +241,7 @@
     },
     {
       "path": "crates/jk-core/src/command.rs",
-      "sha256": "41751152f1cef459811fc319e11c6fc67eecb6472c7ff42fe3a854f772c15498"
+      "sha256": "48e2fc292c69ddecfbd13964f4d4c52f521b8e8c77501dd840961d6f699598b5"
     },
     {
       "path": "crates/jk-tui/src/diff_state.rs",
@@ -253,11 +253,11 @@
     },
     {
       "path": "crates/jk/src/cli.rs",
-      "sha256": "179859145db754c0e4b1b7d25fd2b7d2b219658143f06b8fa87d71f844015a58"
+      "sha256": "5907a96f976473913ddf247038722ba12e2ec3a5c472ca2e4ed67068a2139724"
     },
     {
       "path": "crates/jk/src/command_mode.rs",
-      "sha256": "6804492dc730aaa84ce7a201802dc26d59f4a758544eacf50afb6b0473668c15"
+      "sha256": "1dfbd78f6ca8d3c51ecea0b557c28e82ca2c35fdeade4a3cdba965657db7b712"
     },
     {
       "path": "crates/jk/src/run_options.rs",
@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "1133272828ed4171d635b53f2df437c216e9cf7ff05e497ece47288e288c57e7",
+      "tape_sha256": "c3e8d6ddef1c180ee0250aeaa4fa8a7e6ae06f8394217d9253a5442f63292172",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -554,14 +554,14 @@
           }
         ]
       },
-      "tape_sha256": "68aa6af972890f093cd980b8993cd0117b73f38b71cbd74dba196a007264b14d"
+      "tape_sha256": "772b0af8ff1f41b282603a91ac87656f04d0602a041936f58f08989f83aac375"
     },
     {
       "id": "command-filesets",
       "title": "Split and restore selected files",
       "group": "changes",
       "tape": "tapes/manual/changes/command-filesets.tape",
-      "tape_sha256": "f66b8370fef5db4abdeb70c79ac0b4daa84daf8b2033260219226315c968d879",
+      "tape_sha256": "381a04161ad359c9131b92619dd850c73f6bf3c215d57dcd37c6400f74095a3e",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
@@ -679,7 +679,7 @@
       "title": "Correct command input and inspect failures",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-mode.tape",
-      "tape_sha256": "06fc79f19ce99c2ed15190c1ec5ff87b02956b3472d06cf3ca500642f4622afe",
+      "tape_sha256": "b1773ac6fe945ac697c7c0ba2e67d2fb39b2afd9e51bad063d59b8eeacf76c48",
       "manual_slug": "recovery",
       "manual_slugs": [
         "recovery",
@@ -1031,7 +1031,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-elision.mp4",
         "checkpoints": [
           {
@@ -1049,21 +1049,9 @@
             "png": "target/manual/inspect-elision-command-revset.png",
             "state": "target/manual/inspect-elision-command-revset.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-elision",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-elision",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "23211c7fa10821f2ec83fc2aa37b3430aba2b7c742f2cde8df63af32c97ab50d"
+      "tape_sha256": "169d8f55aae48766c41fb16e1633e813ca60c47056e98b01f59c3482ff838c43"
     },
     {
       "id": "inspect-history",
@@ -1101,7 +1089,7 @@
           }
         ]
       },
-      "tape_sha256": "e6a87884b1f8974aae0dfa6b4bee02e487cceaa5b3ce530536ea19d6b5ae2075"
+      "tape_sha256": "594aca72f179740bc9ea1e8082f54a69ab8810a50d705979a962e2d5dc32c309"
     },
     {
       "id": "inspect-log-options",
@@ -1269,7 +1257,7 @@
       "title": "Manage remote bookmark tracking",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
-      "tape_sha256": "fee8c3fdb1bcfc5bfb3b7afa9e556d9d5bf87cddfd6832f7423cee99ac7366b6",
+      "tape_sha256": "7f968e8e8628cc685d287d4478b94504e62c66fbe67c9c89f6619074bdec8a48",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes"
@@ -1373,7 +1361,7 @@
           }
         ]
       },
-      "tape_sha256": "ab94afadfbff8a6528ba6401759b6684d288caf78a6dd670dc6e2f0141e62b27"
+      "tape_sha256": "c3943c8a28935dcb0f198e8594f0f97d5d7826e35ecad0e4ea91a8e8fbffb095"
     },
     {
       "id": "manual-rebase-branch-after",
@@ -2075,7 +2063,7 @@
           }
         ]
       },
-      "tape_sha256": "4f57ed83c23a8165d173959ff488e9874eeab5f9a89d21a5c4afc585f213b345"
+      "tape_sha256": "89a2731332eb585b1d53ac22301adafab724de23625f43419ba417652d20c8ec"
     },
     {
       "id": "workspaces-lifecycle",
@@ -2219,7 +2207,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "fn select_workspace_root",
-          "line": 237
+          "line": 241
         }
       ],
       "scenario_ids": [
@@ -2371,7 +2359,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct LogArgs",
-          "line": 317
+          "line": 376
         }
       ],
       "scenario_ids": [
@@ -3508,7 +3496,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct ShowArgs",
-          "line": 423
+          "line": 486
         }
       ],
       "scenario_ids": [
@@ -3588,7 +3576,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct StatusArgs",
-          "line": 437
+          "line": 500
         }
       ],
       "scenario_ids": [
@@ -3668,7 +3656,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1383
+          "line": 1373
         }
       ],
       "scenario_ids": [
@@ -5573,12 +5561,12 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         },
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn parse_command_args",
-          "line": 60
+          "line": 67
         }
       ],
       "scenario_ids": [
@@ -5624,7 +5612,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn external_command_spec",
-          "line": 22
+          "line": 29
         }
       ],
       "scenario_ids": [
@@ -5706,7 +5694,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5749,7 +5737,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5789,7 +5777,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5830,7 +5818,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5867,7 +5855,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5904,7 +5892,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5945,7 +5933,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -5989,7 +5977,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -6032,7 +6020,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6074,7 +6062,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6116,7 +6104,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6155,7 +6143,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6195,7 +6183,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6235,7 +6223,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -6274,7 +6262,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -6313,7 +6301,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -6352,7 +6340,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [
@@ -6392,7 +6380,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6432,7 +6420,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],
@@ -6472,7 +6460,7 @@
         {
           "path": "crates/jk/src/command_mode.rs",
           "symbol": "pub fn validate_command_mode_args",
-          "line": 136
+          "line": 143
         }
       ],
       "scenario_ids": [],

@@ -477,7 +477,8 @@ workflows. Collision-heavy jj verbs live in a visible action menu.
 
 Each screen is a list and the answer to a question about its selected row, as in a shell session.
 Menus and confirmations take the answer's place. `jk` stays a view stack: opening something replaces
-the screen, and `Esc` returns. There is no pane grid, and focus stays in the list. The
+the screen, and `Esc` returns. The title row is the command you'd type to get there. There is no
+pane grid, and focus stays in the list. The
 [design guidelines](tui-design.md#4-shared-screen-structure) define the layout.
 
 #### App layout philosophy

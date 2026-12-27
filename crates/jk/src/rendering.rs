@@ -3,8 +3,8 @@ use jk_tui::command_discovery::{BindingContext, discovery_lines_for_width_and_ro
 use jk_tui::command_preview_view::CommandPreviewView;
 use jk_tui::styles::{dialog, dialog_accent};
 use ratatui::layout::Rect;
-use ratatui::prelude::Span;
-use ratatui::widgets::{Clear, Paragraph};
+use ratatui::prelude::{Line, Span};
+use ratatui::widgets::{Clear, Paragraph, Wrap};
 
 use crate::command_mode::{external_command_lines, jj_command_lines};
 use crate::menus::{
@@ -33,11 +33,21 @@ fn render_screen(
     state: &mut AppState,
     template: &LogTemplateSelection,
 ) {
-    let mode = state.modes.active().cloned();
+    let mut mode = state.modes.active().cloned();
+    // A command is typed below the screen it is about, which stays as it was.
+    let prompt = mode
+        .as_ref()
+        .filter(|_| jk_tui::surface::has_tints())
+        .and_then(Prompt::new);
+    if prompt.is_some() {
+        mode = None;
+    }
     if mode.is_none() && state.reader.zoomed(state.views.active()) {
         jk_tui::split::set_list(None);
         state.reader.render_zoomed(frame);
-        if let Some(message) = state.toast_message() {
+        if let Some(prompt) = &prompt {
+            prompt.render(frame);
+        } else if let Some(message) = state.toast_message() {
             render_toast(frame, message);
         }
         return;
@@ -345,8 +355,63 @@ fn render_screen(
         state.reader.render(frame);
     }
 
-    if let Some(message) = state.toast_message() {
+    if let Some(prompt) = &prompt {
+        prompt.render(frame);
+    } else if let Some(message) = state.toast_message() {
         render_toast(frame, message);
+    }
+}
+
+/// A command being typed at `:` or `!`.
+struct Prompt {
+    sign: char,
+    input: String,
+    /// What to type, until something is.
+    placeholder: &'static str,
+    error: Option<String>,
+}
+
+impl Prompt {
+    fn new(mode: &InputMode) -> Option<Self> {
+        let (sign, input, error, placeholder) = match mode {
+            InputMode::JjCommand { input, error } => (':', input, error, "a jj command"),
+            InputMode::ExternalCommand { input, error } => (
+                '!',
+                input,
+                error,
+                "a program and its arguments, without a shell",
+            ),
+            _ => return None,
+        };
+        Some(Self {
+            sign,
+            input: input.clone(),
+            placeholder,
+            error: error.clone(),
+        })
+    }
+
+    /// Takes only the rows that the text needs, above the keys.
+    fn render(&self, frame: &mut ratatui::Frame<'_>) {
+        let mut typed = vec![
+            Span::styled(format!("{} ", self.sign), dialog_accent()),
+            Span::raw(format!("{}▏", self.input)),
+        ];
+        if self.input.is_empty() {
+            let hint = Span::styled(self.placeholder, jk_tui::surface::supporting());
+            typed.push(hint);
+        }
+        let mut lines = vec![Line::from(typed)];
+        if let Some(error) = &self.error {
+            lines.push(Line::from(format!("error: {error}")));
+        }
+        let text = Paragraph::new(lines).wrap(Wrap { trim: false });
+        let width = frame.area().width.saturating_sub(6).max(1);
+        let height = u16::try_from(text.line_count(width)).unwrap_or(u16::MAX);
+        let area = jk_tui::surface::open_prompt(frame, height);
+        frame.render_widget(text, area);
+        let keys = "enter run   Ctrl-u clear   backspace edit   esc cancel";
+        jk_tui::surface::show_hints(frame, jk_tui::chrome::overlay_hints(keys));
     }
 }
 
@@ -684,6 +749,39 @@ mod tests {
     use ratatui::backend::TestBackend;
 
     use super::*;
+
+    #[test]
+    fn a_prompt_takes_only_the_rows_it_needs() {
+        let rows = |input: &str, error: Option<&str>| {
+            let mode = InputMode::JjCommand {
+                input: input.to_owned(),
+                error: error.map(str::to_owned),
+            };
+            let prompt = Prompt::new(&mode).expect("a prompt");
+            let mut terminal = Terminal::new(TestBackend::new(40, 10)).expect("a terminal");
+            let mut above = 0;
+            terminal
+                .draw(|frame| {
+                    let area = frame.area();
+                    let screen = vec![Line::from("x".repeat(40)); 10];
+                    frame.render_widget(Paragraph::new(screen), area);
+                    prompt.render(frame);
+                    let buffer = frame.buffer_mut();
+                    above = (0..10)
+                        .take_while(|y| buffer[(0, *y)].symbol() == "x")
+                        .count();
+                })
+                .expect("a frame");
+            // The last row is for the keys.
+            (9 - above, terminal.backend().to_string())
+        };
+        let (height, screen) = rows("bookmark list", None);
+        assert_eq!(height, 1);
+        assert!(screen.contains(": bookmark list▏"));
+        assert!(rows("", None).1.contains("a jj command"));
+        assert_eq!(rows("nope", Some("unclosed quote")).0, 2);
+        assert_eq!(rows(&"log ".repeat(12), None).0, 2);
+    }
 
     #[test]
     fn preview_owns_controls_until_closed_in_log_and_bookmarks() {

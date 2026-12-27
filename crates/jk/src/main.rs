@@ -91,7 +91,7 @@ use bookmark_routes::{
     apply_bookmark_action, bookmark_mutation_from_prompt, open_bookmark_preview, open_bookmarks,
     open_remote_preview,
 };
-use cli::{Args, Command};
+use cli::Args;
 use clipboard::copy_command_line;
 use command_history::{apply_command_history_action, open_command_history};
 #[cfg(test)]
@@ -129,9 +129,7 @@ use refresh::{
 };
 use refresh_runner::{LogRefreshRunner, RefreshCompletion};
 use rendering::render_app;
-use root_views::{
-    root_diff_view, root_log_view, root_show_view, root_status_view, root_workspaces_view,
-};
+use root_views::root_view;
 pub(crate) use runner::recording_runner;
 use squash::open_squash_preview;
 #[cfg(test)]
@@ -174,22 +172,7 @@ fn main() -> Result<()> {
     let bookmarks_source = args.bookmarks_source();
     let remotes_source = args.git_remote_source();
     let mut history = CommandHistory::default();
-    let app = match &args.command {
-        Some(Command::Diff(diff_args)) => {
-            let query = diff_args.query();
-            root_diff_view(&diff_source, query, &mut history)
-        }
-        Some(Command::Show(show_args)) => {
-            let query = show_args.query();
-            root_show_view(&show_source, query, &mut history)
-        }
-        Some(Command::Status(status_args)) => {
-            let query = status_args.query();
-            root_status_view(&status_source, query, &mut history)
-        }
-        Some(Command::Workspaces) => root_workspaces_view(&workspaces_source, &mut history),
-        Some(Command::Log(_)) | None => root_log_view(&source, &mut history)?,
-    };
+    let app = root_view(&args, root_views::Asked::InShell, &mut history)?;
 
     initialize_dialog_theme(args.dialog_theme);
     if let Some(name) = repository_name(args.repository.as_deref()) {
@@ -1207,6 +1190,13 @@ fn submit_jj_command_mode(state: &mut AppState, repository: Option<&Path>) {
         _ => return,
     };
 
+    // A command that has a view opens it, just as it would after `jk` in a shell.
+    if let Some(view) = root_views::view_for_input(&input, repository, &mut state.history) {
+        state.modes.pop();
+        state.cancel_log_refresh();
+        state.views.push(view);
+        return;
+    }
     match run_jj_command_mode_with_runner(state, repository, &input, crate::runner::system_runner())
     {
         Ok(()) => {
@@ -1241,7 +1231,7 @@ fn run_jj_command_mode_with_runner<R: JjCommandRunner>(
     validate_command_mode_args(&argv)?;
 
     let spec = command_mode_spec(argv, repository);
-    let command_line = spec.command_preview().command_line;
+    let command_line = command_mode::shown_command(&spec);
     state.cancel_log_refresh();
     let mut runner = RecordingJjCommandRunner::new(
         runner,
@@ -2673,6 +2663,7 @@ mod tests {
     use ratatui::backend::TestBackend;
 
     use super::*;
+    use crate::cli::Command;
     use crate::test_support::*;
 
     #[test]
@@ -5255,8 +5246,24 @@ mod tests {
     }
 
     #[test]
-    fn evolog_is_not_a_root_cli_command() {
-        assert!(Args::try_parse_from(["jk", "evolog", "-r", "abc123"]).is_err());
+    fn every_title_is_a_command() {
+        // What the title row shows after the `jk` badge.
+        for title in [
+            "log",
+            "log -r abc123",
+            "show abc123",
+            "diff -r abc123",
+            "status",
+            "evolog -r abc123",
+            "op log",
+            "op show abc123",
+            "op diff --operation abc123",
+            "bookmark list",
+            "workspace list",
+        ] {
+            let argv = std::iter::once("jk").chain(title.split(' '));
+            assert!(Args::try_parse_from(argv).is_ok(), "jk {title}");
+        }
     }
 
     #[test]

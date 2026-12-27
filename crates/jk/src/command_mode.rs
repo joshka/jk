@@ -19,6 +19,13 @@ pub fn command_mode_spec(argv: Vec<String>, repository: Option<&Path>) -> JjComm
     spec.with_title(title)
 }
 
+/// A command as the user would type it here. The title row already names the repository, and a long
+/// path would push the rest out of view.
+pub fn shown_command(spec: &JjCommandSpec) -> String {
+    let shown = spec.clone().without_repository().command_preview();
+    jk_tui::chrome::typed_command(&shown.command_line)
+}
+
 pub fn external_command_spec(
     argv: Vec<String>,
     working_directory: Option<&Path>,
@@ -204,8 +211,7 @@ pub fn command_mode_snapshot(
     command_line: &str,
     result: std::result::Result<&Output, &io::Error>,
 ) -> InspectionSnapshot {
-    let rendered =
-        command_mode_rendered_with_action(command_line, result, ": run another jj command");
+    let rendered = command_mode_rendered_with_action(command_line, result);
     InspectionSnapshot::new(command_line, rendered).with_title(command_line)
 }
 
@@ -213,8 +219,7 @@ pub fn external_command_snapshot(
     command_line: &str,
     result: std::result::Result<&Output, &io::Error>,
 ) -> InspectionSnapshot {
-    let rendered =
-        command_mode_rendered_with_action(command_line, result, "! run another external command");
+    let rendered = command_mode_rendered_with_action(command_line, result);
     InspectionSnapshot::new(command_line, rendered).with_title(command_line)
 }
 
@@ -223,33 +228,25 @@ pub fn command_mode_rendered(
     command_line: &str,
     result: std::result::Result<&Output, &io::Error>,
 ) -> String {
-    command_mode_rendered_with_action(command_line, result, ": run another jj command")
+    command_mode_rendered_with_action(command_line, result)
 }
 
+/// The command and what it printed, as a shell would leave them on screen.
 fn command_mode_rendered_with_action(
     command_line: &str,
     result: std::result::Result<&Output, &io::Error>,
-    next_action: &str,
 ) -> String {
-    let mut rendered = String::new();
-    rendered.push_str(&format!("Command: {command_line}\n"));
+    let mut rendered = format!("$ {}\n", jk_tui::chrome::typed_command(command_line));
     match result {
         Ok(output) => {
-            rendered.push_str(&format!("Status: {}\n", exit_status_label(output)));
-            push_command_stream(&mut rendered, "Stdout", &output.stdout);
-            push_command_stream(&mut rendered, "Stderr", &output.stderr);
+            if !output.status.success() {
+                rendered.push_str(&format!("{}\n", exit_status_label(output)));
+            }
+            push_command_stream(&mut rendered, &output.stdout);
+            push_command_stream(&mut rendered, &output.stderr);
         }
-        Err(error) => {
-            rendered.push_str("Status: spawn error\n");
-            let summary = StreamSummary::from_bytes(error.to_string().as_bytes(), usize::MAX);
-            rendered.push_str(&format!("Spawn error: {}\n", summary.snippet));
-            push_command_stream(&mut rendered, "Stdout", &[]);
-            push_command_stream(&mut rendered, "Stderr", &[]);
-        }
+        Err(error) => push_command_stream(&mut rendered, error.to_string().as_bytes()),
     }
-    rendered.push_str(&format!(
-        "\nActions: e edit/retry command   {next_action}\n"
-    ));
     rendered
 }
 
@@ -272,23 +269,36 @@ fn exit_status_label(output: &Output) -> String {
     "failed".to_owned()
 }
 
-fn push_command_stream(rendered: &mut String, label: &str, bytes: &[u8]) {
-    rendered.push_str(&format!("\n{label}:\n"));
-    let summary = StreamSummary::from_bytes(bytes, usize::MAX);
-    let text = summary.snippet;
+fn push_command_stream(rendered: &mut String, bytes: &[u8]) {
+    let text = StreamSummary::from_bytes(bytes, usize::MAX).snippet;
     if text.is_empty() {
-        rendered.push_str("<empty>\n");
-    } else {
-        rendered.push_str(&text);
-        if !text.ends_with('\n') {
-            rendered.push('\n');
-        }
+        return;
+    }
+    rendered.push('\n');
+    rendered.push_str(&text);
+    if !text.ends_with('\n') {
+        rendered.push('\n');
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_command_is_shown_as_it_was_typed() {
+        let typed = vec!["evolog".to_owned(), "-r".to_owned(), "@".to_owned()];
+        let spec = command_mode_spec(typed, Some(Path::new("/a/long/path/to/a/repo")));
+        assert_eq!(shown_command(&spec), "jj evolog -r @");
+
+        let fetch = jk_cli::JjGitRemote::default()
+            .with_repository("/a/long/path/to/a/repo")
+            .fetch_spec("origin");
+        assert_eq!(
+            shown_command(&fetch),
+            "jj git fetch --remote 'exact:\"origin\"'"
+        );
+    }
 
     fn output(code: i32, stdout: &str, stderr: &str) -> Output {
         Output {
@@ -428,11 +438,11 @@ mod tests {
     }
 
     #[test]
-    fn rendered_output_shows_edit_retry_hint() {
+    fn rendered_output_reads_like_the_shell() {
         let result = output(0, "clean\n", "");
         let rendered = command_mode_rendered("jj status", Ok(&result));
 
-        assert!(rendered.contains("Actions: e edit/retry command"));
+        assert_eq!(rendered, "$ jj status\n\nclean\n");
     }
 
     #[test]
@@ -440,10 +450,9 @@ mod tests {
         let result = output(1, "", "bad revset\n");
         let rendered = command_mode_rendered("jj log -r bad", Ok(&result));
 
-        assert!(rendered.contains("Command: jj log -r bad"));
-        assert!(rendered.contains("Status: exit 1"));
-        assert!(rendered.contains("Stdout:\n<empty>"));
-        assert!(rendered.contains("Stderr:\nbad revset"));
+        assert!(rendered.contains("$ jj log -r bad"));
+        assert!(rendered.contains("exit 1"));
+        assert!(rendered.contains("bad revset"));
     }
 
     #[test]
@@ -456,7 +465,6 @@ mod tests {
         assert!(rendered.contains("token=<redacted>"));
         assert!(rendered.contains("password=<redacted>"));
         assert!(!rendered.contains("secret"));
-        assert!(rendered.contains("! run another external command"));
     }
 
     #[cfg(unix)]
@@ -471,7 +479,7 @@ mod tests {
         };
         let snapshot = external_command_snapshot("worker", Ok(&result));
 
-        assert!(snapshot.rendered().contains("Status: signal 9"));
-        assert!(snapshot.rendered().contains("Stderr:\nterminated"));
+        assert!(snapshot.rendered().contains("signal 9"));
+        assert!(snapshot.rendered().contains("terminated"));
     }
 }

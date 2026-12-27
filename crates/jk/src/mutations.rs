@@ -175,7 +175,7 @@ fn confirm_remote_command_preview_with_runner(
     let command_source = CommandSource::new(SourceView::Bookmarks, pending.source_action.clone())
         .with_key(pending.source_key);
     let mut runner = RecordingJjCommandRunner::new(runner, &mut state.history, command_source);
-    let command_line = pending.preview.command_line.clone();
+    let command_line = crate::command_mode::shown_command(&pending.preview.spec);
     let result = runner.run_confirmed_mutation(&pending.preview.spec);
     let snapshot = match &result {
         Ok(output) => crate::command_mode::command_mode_snapshot(&command_line, Ok(output)),

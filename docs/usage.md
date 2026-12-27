@@ -177,6 +177,8 @@ Press `:` to run a direct `jj` command without leaving the TUI:
 :describe -m "new message" @
 ```
 
+A command that has a screen, such as `:status` or `:op log`, opens it. Any other shows what it printed.
+
 Command mode accepts an optional `jj` prefix. It parses argv-like input, does not invoke a shell,
 captures stdout and stderr, and records the result in Command History.
 
@@ -217,7 +219,7 @@ other rendered inspection views: search, page, refresh, and return work the same
 
 ## Inspect Workspaces
 
-Press `W` to list jj workspaces, or start there with `jk workspaces`. From there:
+Press `W` to list jj workspaces, or start there with `jk workspace list`. From there:
 
 - `l` opens log for the selected workspace.
 - `Enter` shows the selected workspace's changes since trunk on the whole screen.
@@ -261,7 +263,7 @@ Command-line entry points include:
 
 ```sh
 jk
-jk log [-n <limit>] [-T <template>]
+jk log [-r <revset>] [-n <limit>] [-T <template>]
 jk diff -r <revision>
 jk diff --from <from> --to <to>
 jk diff --stat
@@ -270,12 +272,17 @@ jk diff --git
 jk diff --color-words
 jk show <revision>...
 jk status [fileset]...
-jk workspaces
+jk evolog [-r <revision>]
+jk op log
+jk op show [<operation>]
+jk op diff [--operation <operation>]
+jk bookmark list
+jk workspace list
 jk -R /path/to/repo -n 20
 ```
 
-`jk` also has in-app paths for evolog, bookmarks, operation views, command previews, and command
-history.
+These are the commands in the title row of each screen. At the `:` prompt, one that has a screen opens
+it, except `log`, which prints its output.
 
 ## Current Limits
 

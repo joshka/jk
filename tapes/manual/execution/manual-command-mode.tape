@@ -34,7 +34,7 @@ Sleep 2s
 Ctrl+u
 Type "status"
 Enter
-Wait+Screen "Status: success"
+Wait+Screen "jk  status"
 Sleep 1s
 Screenshot target/manual/manual-command-mode-jj-success.png
 State target/manual/manual-command-mode-jj-success.json
@@ -51,12 +51,12 @@ Type "!"
 Type "printf '%s\\n' 'Cache verification complete'"
 Enter
 Wait+Screen "Cache verification complete"
-Wait+Screen "Status: success"
+Wait+Screen "$ printf"
 Sleep 3s
 Type "!"
 Type "sh -c 'printf \"cache check failed\\n\" >&2; exit 7'"
 Enter
-Wait+Screen "Status: exit 7"
+Wait+Screen "exit 7"
 Wait+Screen "cache check failed"
 Sleep 1s
 Screenshot target/manual/manual-command-mode-failure.png
