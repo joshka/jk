@@ -32,7 +32,7 @@ Show
 Caption "Wide terminal around 200x50 cells: Help uses aligned columns."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 800ms
 Type "?"
 Wait+Screen "Open and inspect:"

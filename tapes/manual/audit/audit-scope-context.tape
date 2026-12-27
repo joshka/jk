@@ -27,7 +27,7 @@ Type@0ms "clear; \"$bin\" -R \"$repo\" -n 8"
 Enter
 Wait+Screen "Workspace lifecycle demo"
 Type "B"
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Wait+Screen "audit-context"
 Show
 Caption "UX audit: the bookmark action-menu key enters a mode whose overlay is currently invisible."
@@ -35,22 +35,22 @@ Sleep 3s
 Screenshot target/manual/audit-scope-context-bookmarks.png
 State target/manual/audit-scope-context-bookmarks.json
 Type "a"
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Sleep 3s
 Screenshot target/manual/audit-scope-context-hidden-help.png
 State target/manual/audit-scope-context-hidden-help.json
 Escape
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Caption "Escape restores direct bookmark keys. The ordinary help key still displays useful bookmark controls."
 Type "?"
 Wait+Screen "Bookmarks keys"
 Sleep 3s
 Escape
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Type "H"
 Wait+Screen "Workspace lifecycle demo"
 Type "W"
-Wait+Screen "jj workspace list"
+Wait+Screen "jk workspace list"
 Wait+Screen "scratch"
 Type "j"
 Enter

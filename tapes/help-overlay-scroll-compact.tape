@@ -32,7 +32,7 @@ Show
 Caption "Compact terminal: Help remains a scrolling reference."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 800ms
 Type "?"
 Wait+Screen "Open and inspect:"

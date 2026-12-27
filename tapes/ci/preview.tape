@@ -36,7 +36,7 @@ Escape
 Sleep 300ms
 
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Wait+Screen "Review changes from your terminal."
 Sleep 1200ms
 Screenshot target/betamax-preview/diff.png

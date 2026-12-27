@@ -223,6 +223,7 @@ pub struct ViewChrome<'a> {
     title: &'a str,
     status: &'a str,
     status_tone: StatusTone,
+    literal_title: bool,
 }
 
 impl<'a> ViewChrome<'a> {
@@ -232,6 +233,7 @@ impl<'a> ViewChrome<'a> {
             title,
             status,
             status_tone: StatusTone::Neutral,
+            literal_title: false,
         }
     }
 
@@ -239,6 +241,26 @@ impl<'a> ViewChrome<'a> {
     pub const fn with_status_tone(mut self, status_tone: StatusTone) -> Self {
         self.status_tone = status_tone;
         self
+    }
+
+    /// Shows the title exactly as given, for commands that `jk` did not run through `jj`.
+    pub const fn with_literal_title(mut self, literal_title: bool) -> Self {
+        self.literal_title = literal_title;
+        self
+    }
+
+    /// Returns the title text that follows the `jk` label.
+    ///
+    /// The label stands in for the `jj` program name, so `jj log` reads as `jk log`.
+    fn displayed_title(&self) -> &'a str {
+        if self.literal_title {
+            return self.title;
+        }
+        match self.title.strip_prefix("jj") {
+            Some("") => "",
+            Some(arguments) => arguments.strip_prefix(' ').unwrap_or(self.title),
+            None => self.title,
+        }
     }
 
     /// Splits the terminal into title, content, and status rows.
@@ -261,7 +283,7 @@ impl<'a> ViewChrome<'a> {
     pub fn render(&self, frame: &mut Frame<'_>, areas: ChromeAreas) {
         let title = Paragraph::new(Line::from(vec![
             Span::styled("jk ", SUPPORTING),
-            Span::styled(self.title, TITLE),
+            Span::styled(self.displayed_title(), TITLE),
         ]))
         .style(CANVAS);
         frame.render_widget(title, areas.title);
@@ -294,6 +316,25 @@ mod tests {
     use ratatui::prelude::Color;
 
     use super::*;
+
+    #[test]
+    fn title_replaces_only_the_jj_program_name() {
+        for (title, expected) in [
+            ("jj", ""),
+            ("jj log -n 3", "log -n 3"),
+            ("jj -R /repo status", "-R /repo status"),
+            ("Command History", "Command History"),
+            ("jjui --version", "jjui --version"),
+        ] {
+            assert_eq!(ViewChrome::new(title, "").displayed_title(), expected);
+        }
+    }
+
+    #[test]
+    fn literal_title_keeps_the_program_name() {
+        let chrome = ViewChrome::new("jj log", "").with_literal_title(true);
+        assert_eq!(chrome.displayed_title(), "jj log");
+    }
 
     #[test]
     fn overlay_clears_panel_text_and_preserves_surrounding_canvas() {

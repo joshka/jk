@@ -511,7 +511,7 @@ mod tests {
                 .draw(|frame| {
                     frame.render_widget(
                         Paragraph::new(Text::from(vec![
-                            Line::raw("jk jj log"),
+                            Line::raw("jk log"),
                             Line::styled(
                                 "@ source  keep this repository context",
                                 Style::new().fg(Color::Green),

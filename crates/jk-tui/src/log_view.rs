@@ -716,7 +716,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let buffer = terminal.backend().buffer();
-        assert!(buffer_line(buffer, 0).contains("jk jj log"));
+        assert!(buffer_line(buffer, 0).contains("jk log"));
         assert!(buffer_line(buffer, 3).contains("r refresh"));
         for point in [(0, 0), (3, 0), (47, 0), (0, 3), (47, 3)] {
             assert_eq!(buffer[point].fg, Color::Reset);
@@ -801,10 +801,10 @@ mod tests {
 
         let buffer = terminal.backend().buffer();
         let rendered = buffer_to_string(buffer);
-        assert!(buffer_line(buffer, 0).contains("jk jj log -n 3"));
+        assert!(buffer_line(buffer, 0).contains("jk log -n 3"));
         assert!(buffer_line(buffer, 1).contains("@  aaaabbbb summary"));
         assert!(buffer_line(buffer, 5).contains("r refresh"));
-        assert!(rendered.contains("jk jj log -n 3"));
+        assert!(rendered.contains("jk log -n 3"));
         assert!(rendered.contains("@  aaaabbbb summary"));
         assert!(rendered.contains("│  body"));
         assert!(rendered.contains('~'));
@@ -1089,7 +1089,7 @@ mod tests {
         let buffer = terminal.backend().buffer();
         assert_eq!(buffer_line(buffer, 0).chars().count(), 16);
         assert_eq!(buffer_line(buffer, 3).chars().count(), 16);
-        assert!(buffer_line(buffer, 0).contains("jk jj"));
+        assert!(buffer_line(buffer, 0).starts_with("jk log"));
         assert!(buffer_line(buffer, 3).contains("refresh"));
     }
 

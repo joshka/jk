@@ -34,7 +34,7 @@ Screenshot target/manual/command-filesets-split-output.png
 State target/manual/command-filesets-split-output.json
 Caption "Refresh the log: the selected path and remaining work are now separate changes."
 Backspace
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Type "r"
 Wait+Screen "Separate cache policy"
 Sleep 3s
@@ -68,7 +68,7 @@ Sleep 3s
 Screenshot target/manual/command-filesets-restore-output.png
 State target/manual/command-filesets-restore-output.json
 Backspace
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Type "r"
 Wait+Screen "Experiment with forecast caching"
 Sleep 2s

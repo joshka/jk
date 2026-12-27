@@ -32,7 +32,7 @@ Show
 Caption "Narrow but tall terminal: Help keeps a stable scrolling viewport."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 800ms
 Type "?"
 Wait+Screen "Open and inspect:"

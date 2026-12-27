@@ -22,7 +22,7 @@ Enter
 Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" workspaces"
 Enter
-Wait+Screen "jj workspace list"
+Wait+Screen "jk workspace list"
 Wait+Screen "scratch"
 Show
 Caption "Another workspace removed scratch's old README. Synchronize scratch's working directory."
@@ -36,7 +36,7 @@ Screenshot target/manual/workspaces-stale-preview.png
 State target/manual/workspaces-stale-preview.json
 Caption "Cancel first: the preview has not updated the selected working copy."
 Type "n"
-Wait+Screen "jj workspace list"
+Wait+Screen "jk workspace list"
 Sleep 2s
 Caption "Confirm the update to synchronize scratch while retaining its local work."
 Type "u"
@@ -51,7 +51,7 @@ State target/manual/workspaces-stale-updated.json
 
 Caption "Verify the result: README was removed, and the local KEEP-ME file survives."
 Enter
-Wait+Screen "jj -R"
+Wait+Screen "jk -R"
 Wait+Screen "KEEP-ME.txt"
 Wait+Screen "D ../scratch/README.md"
 Wait+Screen "Refresh scratch description"
@@ -59,7 +59,7 @@ Sleep 3s
 Screenshot target/manual/workspaces-stale-status.png
 State target/manual/workspaces-stale-status.json
 Backspace
-Wait+Screen "jj workspace list"
+Wait+Screen "jk workspace list"
 
 Caption "Running update-stale again reports the already-current state."
 Type "a"

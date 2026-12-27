@@ -30,7 +30,7 @@ Wait+Screen "Prepare remote workflow"
 Show
 Caption "Inspect bookmarks, then choose a named remote and confirm fetch."
 Type "B"
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-bookmarks.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-bookmarks.json

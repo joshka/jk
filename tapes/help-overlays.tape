@@ -32,7 +32,7 @@ Show
 Caption "Press ? to open contextual help for the current screen."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 800ms
 Type "?"
 Wait+Screen "Open and inspect:"
@@ -42,7 +42,7 @@ State target/dogfood-artifacts/betamax/help-overlays-log.json
 
 Caption "Diff help groups file movement, folding, search, and return controls."
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Sleep 600ms
 Type "?"
 Wait+Screen "Move and find:"
@@ -54,7 +54,7 @@ Sleep 300ms
 
 Caption "Workspace help keeps workspace-specific actions together."
 Type "W"
-Wait+Screen "jk jj workspace"
+Wait+Screen "jk workspace"
 Sleep 600ms
 Type "?"
 Wait+Screen "Open log"
@@ -78,7 +78,7 @@ Sleep 300ms
 Escape
 Sleep 300ms
 Type "L"
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk( log.*)? *$/"
 Sleep 300ms
 
 Caption "Operation log help keeps recovery and operation inspection visible."

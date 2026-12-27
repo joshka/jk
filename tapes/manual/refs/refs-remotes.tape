@@ -26,7 +26,7 @@ Wait+Screen "Prepare remote workflow"
 Show
 Caption "Inspect the configured remote before bringing its bookmarks into this repository."
 Type "B"
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Sleep 2s
 Type "F"
 Wait+Screen "Fetch from remote"
@@ -42,7 +42,7 @@ Screenshot target/manual/refs-remotes-fetch-preview.png
 State target/manual/refs-remotes-fetch-preview.json
 Caption "Cancel the preview without contacting the remote, then reopen and confirm."
 Escape
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Sleep 2s
 Type "F"
 Wait+Screen "Fetch from remote"
@@ -55,7 +55,7 @@ Sleep 3s
 Screenshot target/manual/refs-remotes-fetched.png
 State target/manual/refs-remotes-fetched.json
 Backspace
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Wait+Screen "incoming"
 Sleep 2s
 

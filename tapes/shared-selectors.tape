@@ -31,7 +31,7 @@ Show
 
 Caption "Filesets resolve one visible file target without changing diff navigation state."
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Sleep 800ms
 Type "f"
 Wait+Screen "src/timeout.js"
@@ -45,7 +45,7 @@ Sleep 1200ms
 
 Caption "Revision marks preserve the order used for parent roles."
 Type "L"
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 600ms
 Type " "
 Sleep 500ms
@@ -63,12 +63,12 @@ Sleep 1800ms
 
 Caption "Operation actions resolve the selected full operation ID before opening details."
 Type "o"
-Wait+Screen "jj op log"
+Wait+Screen "jk op log"
 Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/shared-selectors-operations-review-20260920.png
 State target/dogfood-artifacts/betamax/shared-selectors-operations-review-20260920.json
 Enter
-Wait+Screen "jj op show"
+Wait+Screen "jk op show"
 Sleep 2200ms
 Screenshot target/dogfood-artifacts/betamax/shared-selectors-operation-show-review-20260920.png
 State target/dogfood-artifacts/betamax/shared-selectors-operation-show-review-20260920.json

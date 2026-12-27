@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "e58233d782e84699786ccf766153d16c60adfb354f06e33a6138168a3fe3ad80",
+      "tape_sha256": "da5730c128a5c3540a1ac5e2ca08cd2a0f35ad2b595d98ca3ca685e9fc8fcc5d",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -279,7 +279,7 @@
         "command-mode"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/audit-scope-context.mp4",
         "checkpoints": [
           {
@@ -307,19 +307,7 @@
             "png": "target/manual/audit-scope-context-recovered.png",
             "state": "target/manual/audit-scope-context-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "audit-scope-context",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "audit-scope-context",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -553,7 +541,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/command-alternatives.mp4",
         "checkpoints": [
           {
@@ -576,34 +564,22 @@
             "png": "target/manual/command-alternatives-absorb.png",
             "state": "target/manual/command-alternatives-absorb.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "command-alternatives",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "command-alternatives",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "cc08504436fd2e6eecab88d62bb41db4405748f20050f56d4f56f7f65b8604e1"
+      "tape_sha256": "edf5634b91801cbe0df08393c6b9ec810cffd2045b9c8275572025515faf8e91"
     },
     {
       "id": "command-filesets",
       "title": "Split and restore selected files",
       "group": "changes",
       "tape": "tapes/manual/changes/command-filesets.tape",
-      "tape_sha256": "ac336f838b37bcf387401558e1c1e9255eb5ab9195e0932b682af9103105d433",
+      "tape_sha256": "bf19aab60980672864bb50ec4e9f103d2ae59dcc18fe43d38e2220790a28f576",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/command-filesets.mp4",
         "checkpoints": [
           {
@@ -626,19 +602,7 @@
             "png": "target/manual/command-filesets-retained.png",
             "state": "target/manual/command-filesets-retained.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "command-filesets",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "command-filesets",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -789,14 +753,14 @@
       "title": "Use the native confirmation for bookmarks and remotes",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-restrictions.tape",
-      "tape_sha256": "ec1cd19886c7bd11b5ecc90c0ac45f1484804b216337acca32e90bd93946ace7",
+      "tape_sha256": "f00c3d8d16cdee1ed95eedd36942924fea0a28c8f34eb8b6c2011adaeeef5f3a",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
         "command-mode"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-command-restrictions.mp4",
         "checkpoints": [
           {
@@ -814,19 +778,7 @@
             "png": "target/manual/manual-command-restrictions-native-path.png",
             "state": "target/manual/manual-command-restrictions-native-path.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-command-restrictions",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-command-restrictions",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1016,7 +968,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-diff-compare.mp4",
         "checkpoints": [
           {
@@ -1039,21 +991,9 @@
             "png": "target/manual/inspect-diff-compare-root-color-words.png",
             "state": "target/manual/inspect-diff-compare-root-color-words.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-compare",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-compare",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "8bb02c118cf2785bebf1b22f4310858dcc203162bd4cdb3fc92173e2640d9083"
+      "tape_sha256": "4c47d702e1cd83b3f0c60a9030c2240a4978b3fb42863e0c57b6454b17b841d9"
     },
     {
       "id": "inspect-diff-formats",
@@ -1065,7 +1005,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-diff-formats.mp4",
         "checkpoints": [
           {
@@ -1088,21 +1028,9 @@
             "png": "target/manual/inspect-diff-formats-names.png",
             "state": "target/manual/inspect-diff-formats-names.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-formats",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-formats",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "cee204b85c5c1e4c0631d8d06b7cbd8bc179ddbb38ac11ef1bf1ce1c3cef8430"
+      "tape_sha256": "42f7512dfaf602829b6c7da1dbb9826c942a01ffacc50054724eb80040aa83a6"
     },
     {
       "id": "inspect-diff-navigate",
@@ -1114,7 +1042,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-diff-navigate.mp4",
         "checkpoints": [
           {
@@ -1137,21 +1065,9 @@
             "png": "target/manual/inspect-diff-navigate-refreshed.png",
             "state": "target/manual/inspect-diff-navigate-refreshed.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-navigate",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-diff-navigate",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "9ba686fea6bb7e41dbd312288b14657ee7222f9209c64add1e533bf08919d4fd"
+      "tape_sha256": "b72f078176c2320b71827ead1df49192ce6ed4554053e5d8892de7025f4ecba8"
     },
     {
       "id": "inspect-elision",
@@ -1208,7 +1124,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-history.mp4",
         "checkpoints": [
           {
@@ -1231,21 +1147,9 @@
             "png": "target/manual/inspect-history-history.png",
             "state": "target/manual/inspect-history-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-history",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-history",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "4f01bf7873f11f562a9b2f3237c60b8fa5272ead631d27d56dddb1787fa90566"
+      "tape_sha256": "4da0907836e23e4ac88cb37e666eb62236bd62967d5284b2f9ae04f62cda9f0c"
     },
     {
       "id": "inspect-log-options",
@@ -1306,7 +1210,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-operations.mp4",
         "checkpoints": [
           {
@@ -1329,21 +1233,9 @@
             "png": "target/manual/inspect-operations-returned.png",
             "state": "target/manual/inspect-operations-returned.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-operations",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-operations",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "dacfc13dde36583e660e94729f453c21f83311d2854d6bda3984ae6e6c362dee"
+      "tape_sha256": "fd54f6ff844b3a8d648596bc2c838b9f8f1945601f0973cc27e7c48402cbffe1"
     },
     {
       "id": "inspect-orient",
@@ -1355,7 +1247,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-orient.mp4",
         "checkpoints": [
           {
@@ -1378,21 +1270,9 @@
             "png": "target/manual/inspect-orient-returned.png",
             "state": "target/manual/inspect-orient-returned.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-orient",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-orient",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "7341758090cb19782fa625406e1e553a5cfc840f25feb94cdb48f9b65e626dbe"
+      "tape_sha256": "fd165e06e0fbefe20b457fe336fac082aadfaebe863a2f88016b0e2fbe2a54cc"
     },
     {
       "id": "inspect-root-forms",
@@ -1405,7 +1285,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/inspect-root-forms.mp4",
         "checkpoints": [
           {
@@ -1428,34 +1308,22 @@
             "png": "target/manual/inspect-root-forms-full-status.png",
             "state": "target/manual/inspect-root-forms-full-status.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-root-forms",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "inspect-root-forms",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "5b4d7f6c6266dd2b2acc04193b703b1521f14bb4807bbb9b180a446b326ee393"
+      "tape_sha256": "274565d139e3c20b632a98b56dec8cbbb50e5eaf92936e7bf17012b58a9808f9"
     },
     {
       "id": "command-bookmarks",
       "title": "Manage remote bookmark tracking",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
-      "tape_sha256": "4520f5a67729419e091c8c92677c2b463a41a2d5e09a6e8c25fb0a280c7cc6d9",
+      "tape_sha256": "2f2c001fcfd24270fd629d7f35d9d5e9f19cece402c6e74101d87b5280f61df7",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/command-bookmarks.mp4",
         "checkpoints": [
           {
@@ -1478,19 +1346,7 @@
             "png": "target/manual/command-bookmarks-forgotten.png",
             "state": "target/manual/command-bookmarks-forgotten.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "command-bookmarks",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "command-bookmarks",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1503,7 +1359,7 @@
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/refs-bookmarks.mp4",
         "checkpoints": [
           {
@@ -1526,21 +1382,9 @@
             "png": "target/manual/refs-bookmarks-recovered.png",
             "state": "target/manual/refs-bookmarks-recovered.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "refs-bookmarks",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "refs-bookmarks",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "39e6b92b0f3c75b37afc550d33ccc5695f63ab35f979a86830de9b9360cc7574"
+      "tape_sha256": "0c228e9a7a669f4a7c88b36de4ea22aee9b588f118191f31f05eb491b3df1936"
     },
     {
       "id": "refs-remotes",
@@ -1552,7 +1396,7 @@
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/refs-remotes.mp4",
         "checkpoints": [
           {
@@ -1575,21 +1419,9 @@
             "png": "target/manual/refs-remotes-push-result.png",
             "state": "target/manual/refs-remotes-push-result.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "refs-remotes",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "refs-remotes",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "813a1dd089e1b5f7e29dc7cb913465293368abb73a90ce549912b94e6f6e43d2"
+      "tape_sha256": "d6d9ed7d1ecb4460cef745ef438458c6b31b29075dd12ff7bbb2c82649012f02"
     },
     {
       "id": "manual-rebase-branch-after",
@@ -2380,13 +2212,13 @@
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "8821321f675bd97c206d06a2c0021e21ee6bce1919da9a699a8da89170a5d4d0",
+      "tape_sha256": "51381b2f2f32fb96dbe23c9c691779f51359029d421539c40fdce7834a05ce6b",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/startup-container.mp4",
         "checkpoints": [
           {
@@ -2409,19 +2241,7 @@
             "png": "target/manual/startup-container-workspace.png",
             "state": "target/manual/startup-container-workspace.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "startup-container",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "startup-container",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -2434,7 +2254,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/workspaces-inspect.mp4",
         "checkpoints": [
           {
@@ -2457,21 +2277,9 @@
             "png": "target/manual/workspaces-inspect-evolog.png",
             "state": "target/manual/workspaces-inspect-evolog.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-inspect",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-inspect",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "26872ff4bbb95aee997048315c23d2b8ac0a7e306e4994017cc149f0e8379a53"
+      "tape_sha256": "f5be1e39be4f36def1efd21f86d51a889d13f83fa1118030a9a31b53ff72d003"
     },
     {
       "id": "workspaces-lifecycle",
@@ -2483,7 +2291,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/workspaces-lifecycle.mp4",
         "checkpoints": [
           {
@@ -2506,21 +2314,9 @@
             "png": "target/manual/workspaces-lifecycle-finished.png",
             "state": "target/manual/workspaces-lifecycle-finished.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-lifecycle",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-lifecycle",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "32a742847bf45fa041273b634cd4a6adcbc46536e1eaa9285cb3bf3805f73a44"
+      "tape_sha256": "ca9c8ae96a0920a8d8de162df490f7ca1f9e29ab13d4187b5514787a062b4406"
     },
     {
       "id": "workspaces-stale",
@@ -2532,7 +2328,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/workspaces-stale.mp4",
         "checkpoints": [
           {
@@ -2555,21 +2351,9 @@
             "png": "target/manual/workspaces-stale-current.png",
             "state": "target/manual/workspaces-stale-current.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "5bb033c17ca3c684a995a39e8248a94454302e2d",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-stale",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "workspaces-stale",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "b2e62fb25517cb9776782acefc6f5e80f0481a77cec043c81d14612fdb478559"
+      "tape_sha256": "f635aa3f5c7c2b49141758e312e148193e309e629f6acd43cd76e1a303418de7"
     }
   ],
   "commands": [
