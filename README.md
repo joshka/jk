@@ -42,7 +42,7 @@ In this source checkout, you can:
 - navigate, search, fold, and compare diffs without losing the selected revision;
 - use `:` for captured jj commands and `!` for shell-free captured external commands;
 - describe inline and use the action menu for New, Edit, Undo, Redo, and Abandon;
-- use `R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
+- use `a R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
   restore all paths from the selected commit into the working copy;
 - review rebase, squash, and restore commands before confirmation, adjust their Run Options, and
   inspect recorded results and links to the resulting operation;
@@ -88,7 +88,7 @@ Start with `jk` or `jk log`, then use:
 - `a`, then `m` to edit and save a description inline; choose New, Edit, Undo, or Redo from `a`
   to run them immediately;
 - `C` and `o` to inspect Command History and Operation Log;
-- `R` to select a rebase destination and review the command;
+- `a R` to select a rebase destination and review the command;
 - `o` inside a supported mutation preview to edit its Run Options;
 - `B` for bookmarks and remote workflows;
 - `W` for workspace inspection and lifecycle actions.

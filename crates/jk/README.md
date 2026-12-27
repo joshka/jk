@@ -40,7 +40,7 @@ In this source checkout, you can:
 - navigate, search, fold, and compare diffs without losing the selected revision;
 - use `:` for captured jj commands and `!` for shell-free captured external commands;
 - describe inline and use the action menu for New, Edit, Undo, Redo, and Abandon;
-- use `R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
+- use `a R` to choose rebase roles and a destination, `a s` for whole-change squash, and `a r` to
   restore all paths from the selected commit into the working copy;
 - review rebase, squash, and restore commands before confirmation, adjust their Run Options, and
   inspect recorded results and links to the resulting operation;

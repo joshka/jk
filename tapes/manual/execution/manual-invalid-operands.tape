@@ -26,7 +26,7 @@ Caption "Rebase moves both marked changes together, but some commands refuse mar
 Type " "
 Type "j"
 Type " "
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-rebase.png

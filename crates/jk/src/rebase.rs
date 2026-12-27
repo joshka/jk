@@ -815,7 +815,7 @@ mod tests {
         let records = state.command_history().records().collect::<Vec<_>>();
         assert_eq!(records.len(), 3);
         assert_eq!(records[0].source.action, SourceAction::RebaseRevision);
-        assert_eq!(records[0].source.key.as_deref(), Some("R"));
+        assert_eq!(records[0].source.key.as_deref(), Some("a R"));
         assert_eq!(records[0].operation_id.as_deref(), Some("222222222222"));
         assert_eq!(records[1].source.action, SourceAction::Refresh);
         assert_eq!(records[2].source.action, SourceAction::Refresh);

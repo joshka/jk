@@ -81,6 +81,7 @@ the command runs immediately or opens a confirmation:
 - `e` edits the selected revision.
 - `a` checks whether the selected revision is empty before abandoning it.
 - `s` squashes the marked changes, or the selected one, into another.
+- `R` rebases the marked changes, or the selected one, onto another.
 - `r` previews copying all paths from the selected revision into `@`.
 - `u` shows what `jj undo` would bring back, then runs it on Enter.
 - `U` does the same for `jj redo`.
@@ -131,9 +132,9 @@ abandoning, open the normal diff view with `d` from the log.
 
 ## Rebase A Revision
 
-Press `R` from the log. The marked changes move, or else the selected one. Choose the destination with
-`j`/`k` or `/`, and add more with `space` to make a merge. The graph shows where everything would end
-up: dotted lines are not real yet, and new conflicts are labeled.
+Press `a`, then `R` from the log. The marked changes move, or else the selected one. Choose the
+destination with `j`/`k` or `/`, and add more with `space` to make a merge. The graph shows where
+everything would end up: dotted lines are not real yet, and new conflicts are labeled.
 
 The default moves the selected revision onto the destination (`-r`, `-o`), reconnecting its
 descendants to its old parents. Choose `b` for a branch relative to the destination, including
@@ -290,5 +291,5 @@ it, except `log`, which prints its output.
 - Split, file/hunk restore, and real remote pushes remain planned workflows.
 - Squash is whole-change only; file and hunk selection remain planned.
 - The action menu covers log revision changes, recovery, and workspace lifecycle actions.
-  Rebase has a direct `R` entry; bookmark actions use the bookmark screen.
+  Bookmark actions use the bookmark screen.
 - Public README, crates.io, and website media still need a release-media refresh.

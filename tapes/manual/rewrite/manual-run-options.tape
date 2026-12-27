@@ -26,7 +26,7 @@ Enter
 Wait+Screen "Rebase source"
 Space
 Type "j"
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "/destination"
 Enter

@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Move branch scope before the destination; review the affected descendants."
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "bB"
 Type "/Rebase destination"

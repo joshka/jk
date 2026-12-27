@@ -3416,7 +3416,7 @@ mod tests {
         let mut state = AppState::new(AppView::Log(LogView::default()));
         state.modes.push(InputMode::ActionMenu {
             context: BindingContext::Log,
-            selected: 4,
+            selected: 5,
         });
 
         assert_eq!(
@@ -3462,7 +3462,7 @@ mod tests {
         let mut state = AppState::new(AppView::Log(LogView::default()));
         state.modes.push(InputMode::ActionMenu {
             context: BindingContext::Log,
-            selected: 4,
+            selected: 5,
         });
 
         terminal

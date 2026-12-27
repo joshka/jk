@@ -28,7 +28,7 @@ impl PendingCommandPreview {
             preview,
             details,
             source_action: SourceAction::RebaseRevision,
-            source_key: "R",
+            source_key: "a R",
             failure_label: "jj rebase",
             success_message: "Rebased revisions · a u undo · C history · o operations",
             reselect_change_id: None,

@@ -25,7 +25,7 @@ remain available; integration uses new change IDs and does not insert before unr
 
 ## Foundation interaction contracts
 
-- `R` opens rebase selection. One source is resolved to a full commit ID; multiple marks are rejected.
+- `a R` opens rebase selection. Every source is resolved to a full commit ID.
 - Rebase defaults to revision-only onto. Broader branch, descendant, and insertion modes are explicit.
 - `a s` uses ordered source marks and a distinct cursor destination for whole-change squash.
 - `a r` previews all-path copying from the selected exact commit into the working copy.

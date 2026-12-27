@@ -554,7 +554,7 @@ Good examples:
 Log / graph screen
   -> Enter gives the change the whole screen
   -> d opens diff screen
-  -> R opens rebase destination-pick mode
+  -> a R opens rebase destination-pick mode
   -> a opens action menu overlay
   -> : opens command mode overlay
 
@@ -745,7 +745,6 @@ inspection views rather than competing with the log action menu.
 | `a e`   | Edit selected revision: `jj edit <rev>`; runs immediately from menu.                     |
 | `a m`   | Inline describe/message: `jj describe -m ... <rev>`.                                     |
 | `M`     | Describe in editor: `jj describe <rev>`.                                                 |
-| `R`     | Rebase wizard/destination-pick mode.                                                     |
 | `a`     | Action menu for rewrite/content/destructive commands.                                    |
 | `o`     | Operation log.                                                                           |
 | `B`     | Bookmarks screen.                                                                        |
@@ -789,7 +788,7 @@ still reopens the command prompt when a command-output view is active.
 | `D`   | `jj duplicate`                  | Confirm duplicates/targets.                                |
 | `p`   | `jj parallelize`                | Preview.                                                   |
 | `P`   | `jj simplify-parents`           | Preview.                                                   |
-| `R`   | `jj resolve`                    | Conflict resolver/tool flow.                               |
+| `c`   | `jj resolve`                    | Conflict resolver/tool flow.                               |
 | `E`   | `jj edit --ignore-immutable`    | Confirm strongly.                                          |
 
 ### 5.5 Diff/show/details screen
@@ -1008,7 +1007,7 @@ Navigation contract:
 | `jj new`              | `a n`                       | P0       | From cursor/marks as parents; with/without message. |
 | `jj commit`           | `c` where `@`/status valid  | P0       | Working-copy flow.                                  |
 | `jj edit`             | `a e`                       | P0/P1    | Menu action; `a E` for ignore immutable.            |
-| `jj rebase`           | `R`                         | P0       | Visual role picker.                                 |
+| `jj rebase`           | `a R`                       | P0       | Visual role picker.                                 |
 | `jj abandon`          | `a a`                       | P0/P1    | Check emptiness; preview non-empty revisions.       |
 | `jj revert`           | `a v`                       | P2       | Destination picker.                                 |
 | `jj duplicate`        | `a D`                       | P2       | Preserve command preview.                           |
@@ -1026,7 +1025,7 @@ Navigation contract:
 | `jj diffedit`                 | `a d`                    | P1       | External diff editor flow.                                    |
 | `jj absorb`                   | `a b`                    | P1       | Post-op `jj op show -p` review.                               |
 | `jj fix`                      | `a f`                    | P1       | Integrate with config-defined fix tools.                      |
-| `jj resolve`                  | `a R`                    | P1       | Conflict list and external merge-tool flow.                   |
+| `jj resolve`                  | `a c`                    | P1       | Conflict list and external merge-tool flow.                   |
 | `jj file track/untrack/chmod` | status/files action menu | P1       | Scoped to file screens.                                       |
 
 ### 7.4 Operation log commands
@@ -1334,7 +1333,7 @@ Show view should include:
 
 ### 9.3 Rebase workflow
 
-`R` opens rebase mode.
+`a R` opens rebase mode.
 
 Default role inference:
 
@@ -1919,7 +1918,7 @@ Ctrl-j/Ctrl-k scroll without changing selection.
 d opens the expected diff.
 S opens stat mode.
 : opens command mode.
-R opens rebase with a forecast in the graph. Enter runs it.
+a R opens rebase with a forecast in the graph. Enter runs it.
 Enter on a command preview runs the command.
 Esc cancels previews and clears marks in the expected order.
 u/U show undo/redo confirmation or run safely according to policy.
