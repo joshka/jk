@@ -240,9 +240,46 @@ impl Change {
         scroll
     }
 
+    /// The row where the files start, after the description.
+    #[must_use]
+    pub fn files_start(&self) -> usize {
+        self.intro().len()
+    }
+
+    /// The path of each file, as it is now, or as it was if it is gone.
+    #[must_use]
+    pub fn file_paths(&self) -> Vec<&str> {
+        let files = self.diff.files().iter();
+        files
+            .map(|file| file.new_path.as_deref().or(file.old_path.as_deref()))
+            .map(Option::unwrap_or_default)
+            .collect()
+    }
+
+    /// The row to scroll to for a file, by its place in [`Self::file_paths`].
+    pub fn file_start(&mut self, file: usize) -> usize {
+        self.state.start();
+        for _ in 0..file {
+            self.state.next_file();
+        }
+        self.files_start() + self.state.offset()
+    }
+
+    /// The file at a row.
+    pub fn file_at(&mut self, scroll: usize) -> usize {
+        // Rows are only known once the change is drawn.
+        if self.state.row_count() == 0 {
+            return 0;
+        }
+        (1..self.diff.files().len())
+            .take_while(|file| self.file_start(*file) <= scroll)
+            .last()
+            .unwrap_or_default()
+    }
+
     /// The row to scroll to for the next or previous hunk (`}`, `{`) or file (`]`, `[`).
     pub fn jump(&mut self, scroll: usize, key: char) -> usize {
-        let intro = self.intro().len();
+        let intro = self.files_start();
         if scroll < intro {
             // The first file starts right after the description.
             return match key {
@@ -407,6 +444,34 @@ mod tests {
         assert_eq!(change.search("header"), 1);
         assert_eq!(change.intro()[0].to_string(), "header");
         assert_eq!(change.jump(0, ']'), 4);
+    }
+
+    #[test]
+    fn files_can_be_gone_to_by_number() {
+        use ratatui::Terminal;
+        use ratatui::backend::TestBackend;
+
+        let added = "+line\n".repeat(20);
+        let file = |name: &str| {
+            format!(
+                "diff --git a/{name} b/{name}\n--- a/{name}\n+++ b/{name}\n@@ -0,0 +1,20 @@\n{added}"
+            )
+        };
+        let patch = [file("a"), file("b"), file("c")].concat();
+        let output = format!("id\0header\0Why.\n\0{patch}");
+        let mut change = Change::parse(&output).expect("change");
+        assert_eq!(change.file_paths(), ["a", "b", "c"]);
+        let mut terminal = Terminal::new(TestBackend::new(60, 12)).expect("terminal");
+        terminal
+            .draw(|frame| {
+                change.render(frame, frame.area(), 0, false);
+            })
+            .expect("draw");
+        assert_eq!(change.file_at(0), 0);
+        let second = change.file_start(1);
+        assert_eq!(change.file_at(second - 1), 0);
+        assert_eq!(change.file_at(second), 1);
+        assert_eq!(change.file_at(second + 1), 1);
     }
 
     #[test]

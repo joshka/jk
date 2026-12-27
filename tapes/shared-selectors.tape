@@ -30,7 +30,7 @@ Wait+Screen "Configure request timeouts"
 Show
 
 Caption "Filesets resolve one visible file target without changing diff navigation state."
-Type "d"
+Type "dd"
 Wait+Screen "jk  diff"
 Sleep 800ms
 Type "f"

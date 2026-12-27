@@ -58,7 +58,7 @@ Sleep 700ms
 Screenshot target/dogfood-artifacts/readme-media/jk-log-expanded-v3.png
 State target/dogfood-artifacts/readme-media/jk-log-expanded-v3.json
 
-Type "d"
+Type "dd"
 Wait+Screen "jk  diff"
 Sleep 1200ms
 Type "}"

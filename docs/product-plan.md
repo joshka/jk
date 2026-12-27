@@ -734,7 +734,7 @@ inspection views rather than competing with the log action menu.
 | ------- | ---------------------------------------------------------------------------------------- |
 | `Enter` | Read the selected change full screen.                                                    |
 | `p`     | Open/toggle temporary preview or detail view for selected object.                        |
-| `d`     | Diff selected/marked revisions.                                                          |
+| `d`     | Read the selected change from its first file; `d` again shows `jj diff`.                 |
 | `S`     | Stat view for selected/marked revisions.                                                 |
 | `v`     | Evolution log for selected revision: `jj evolog`.                                        |
 | `s`     | Status screen.                                                                           |

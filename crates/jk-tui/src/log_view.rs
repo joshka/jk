@@ -901,7 +901,7 @@ mod tests {
         assert!(rendered.contains("Log keys"));
         assert!(rendered.contains("Contextual help for the current screen."));
         assert!(rendered.contains("Open and inspect:"));
-        assert!(rendered.contains("open selected-change diff"));
+        assert!(rendered.contains("open the change at its files"));
         assert!(rendered.contains("Change actions:"));
         assert!(rendered.contains("describe selected revision"));
         assert!(rendered.contains("preview jj abandon"));

@@ -41,7 +41,7 @@ Screenshot target/dogfood-artifacts/betamax/help-overlays-log.png
 State target/dogfood-artifacts/betamax/help-overlays-log.json
 
 Caption "Diff help groups file movement, folding, search, and return controls."
-Type "d"
+Type "dd"
 Wait+Screen "jk  diff"
 Sleep 600ms
 Type "?"

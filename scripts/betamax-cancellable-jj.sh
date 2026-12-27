@@ -5,9 +5,10 @@ state_dir=${JK_FAKE_JJ_STATE:?JK_FAKE_JJ_STATE must name the fixture state direc
 real_jj=${JK_REAL_JJ:?JK_REAL_JJ must name the real jj binary}
 mkdir -p "$state_dir"
 
-# Only the log's own loads count. The lower pane also asks for the selected change.
+# Only the log's own loads count. The lower pane also asks for the selected change, and jk reads the
+# diff settings when it starts.
 case " $* " in
-    *" show "*) exec "$real_jj" "$@" ;;
+    *" show "* | *" config list "*) exec "$real_jj" "$@" ;;
 esac
 
 while ! mkdir "$state_dir/count.lock" 2>/dev/null; do

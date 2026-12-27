@@ -1,13 +1,15 @@
 //! The answer beside or below a list: what jj says about the selected row.
 
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
 use jk_tui::change::{Change, SIDE_BY_SIDE, TEMPLATE};
-use jk_tui::chrome::ViewChrome;
+use jk_tui::chrome::{ViewChrome, render_help_overlay};
 use jk_tui::split::{self, ListSize};
 use jk_tui::styles::TITLE;
 use jk_tui::surface;
@@ -16,6 +18,7 @@ use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
+use crate::menus::file_list_lines;
 use crate::state::AppView;
 
 /// What a list asks about its selected row.
@@ -63,6 +66,12 @@ pub struct Reader {
     body: Body,
     scroll: usize,
     zoomed: bool,
+    /// Whether each change opens at its files, as `d` asked, and not at its description.
+    at_files: bool,
+    /// Whether jj is set up to draw diffs with another program, which `d` then shows.
+    diff_tool: Arc<AtomicBool>,
+    /// The highlighted file while the list of files is open.
+    picking: Option<usize>,
     side_by_side: bool,
     search: Option<Search>,
     sender: Sender<(Question, Body)>,
@@ -80,6 +89,9 @@ impl Default for Reader {
             body: Body::Text(String::new()),
             scroll: 0,
             zoomed: false,
+            at_files: false,
+            diff_tool: Arc::default(),
+            picking: None,
             side_by_side: false,
             search: None,
             sender,
@@ -91,6 +103,20 @@ impl Default for Reader {
 impl Reader {
     pub fn set_repository(&mut self, repository: Option<PathBuf>) {
         self.repository = repository;
+        let mut spec = JjCommandSpec::render_read_only(
+            ["config", "list", "ui.diff-formatter", "ui.diff.tool"].map(str::to_owned),
+        );
+        if let Some(repository) = &self.repository {
+            spec = spec.with_repository(repository);
+        }
+        let diff_tool = Arc::clone(&self.diff_tool);
+        std::thread::spawn(move || {
+            if let Ok(output) = SystemJjCommandRunner.run(&spec) {
+                let config =
+                    jk_tui::ansi_text::strip_ansi(&String::from_utf8_lossy(&output.stdout));
+                diff_tool.store(names_diff_tool(&config), Ordering::Relaxed);
+            }
+        });
     }
 
     /// Whether this list has an answer that `p` hid.
@@ -165,7 +191,8 @@ impl Reader {
                     change.set_full(self.zoomed);
                 }
                 self.shown = Some(question);
-                self.scroll = 0;
+                self.picking = None;
+                self.scroll = self.first_row();
                 self.find(false);
                 changed = true;
             }
@@ -188,10 +215,50 @@ impl Reader {
         }
         match key.code {
             KeyCode::Enter => self.zoomed = true,
+            KeyCode::Char('d') if self.reads_diff(view) => {
+                self.zoomed = true;
+                self.at_files = true;
+                if let Body::Change(change) = &mut self.body {
+                    change.set_full(true);
+                }
+                self.scroll = self.first_row();
+            }
             KeyCode::Char('p') => self.hidden = !self.hidden,
             KeyCode::Char('J') => self.scroll_by(3),
             KeyCode::Char('K') => self.scroll_by(-3),
             _ => return false,
+        }
+        true
+    }
+
+    /// Whether `d` opens the change here, and not as another program draws it.
+    fn reads_diff(&self, view: &AppView) -> bool {
+        matches!(view, AppView::Log(_)) && !self.diff_tool.load(Ordering::Relaxed)
+    }
+
+    /// Where a new answer opens.
+    fn first_row(&self) -> usize {
+        match &self.body {
+            Body::Change(change) if self.at_files => change.files_start(),
+            _ => 0,
+        }
+    }
+
+    /// Handles keys while the list of files is open. Returns whether it was.
+    fn pick_input(&mut self, key: KeyEvent) -> bool {
+        let (Some(file), Body::Change(change)) = (self.picking, &mut self.body) else {
+            return false;
+        };
+        let count = change.file_paths().len();
+        match key.code {
+            KeyCode::Char('j') | KeyCode::Down => self.picking = Some((file + 1) % count),
+            KeyCode::Char('k') | KeyCode::Up => self.picking = Some((file + count - 1) % count),
+            KeyCode::Enter => {
+                self.scroll = change.file_start(file);
+                self.picking = None;
+            }
+            KeyCode::Esc | KeyCode::Char('f' | 'q') => self.picking = None,
+            _ => {}
         }
         true
     }
@@ -201,7 +268,7 @@ impl Reader {
     /// Beside a list, `j` moves the list and `J` the answer. Full screen, it is the reverse.
     pub fn list_key(&self, view: &AppView, key: KeyEvent) -> Option<KeyEvent> {
         let typing = self.search.as_ref().is_some_and(|search| search.typing);
-        if !self.zoomed(view) || typing {
+        if !self.zoomed(view) || typing || self.picking.is_some() {
             return None;
         }
         let code = match key.code {
@@ -316,6 +383,9 @@ impl Reader {
         if !(control && key.code == KeyCode::Char('c')) && self.search_input(key) {
             return true;
         }
+        if !(control && key.code == KeyCode::Char('c')) && self.pick_input(key) {
+            return true;
+        }
         match (key.code, &mut self.body) {
             (KeyCode::Char('c'), _) if control => return false,
             (KeyCode::Char(':' | 'q'), _) => return false,
@@ -340,8 +410,11 @@ impl Reader {
                 self.close();
                 return false;
             }
-            // The diff opens on top, so closing it comes back here.
+            // jj's own diff opens on top, so closing it comes back here.
             (KeyCode::Char('d'), _) => return false,
+            (KeyCode::Char('f'), Body::Change(change)) if !change.file_paths().is_empty() => {
+                self.picking = Some(change.file_at(self.scroll));
+            }
             (KeyCode::Char('j') | KeyCode::Down, _) => self.scroll_by(1),
             (KeyCode::Char('k') | KeyCode::Up, _) => self.scroll_by(-1),
             (KeyCode::Char(' ') | KeyCode::PageDown, _) => self.scroll_by(20),
@@ -361,6 +434,7 @@ impl Reader {
     fn close(&mut self) {
         self.clear_search();
         self.zoomed = false;
+        self.at_files = false;
         self.scroll = 0;
     }
 
@@ -388,10 +462,12 @@ impl Reader {
         let has_two_sides = answer_text(frame.area()).width >= SIDE_BY_SIDE;
         let hints = match &self.body {
             Body::Change(_) if has_two_sides => {
-                "j/k scroll  J/K next change  / search  {/} hunk  [/] file  s side by side  Esc back"
+                "j/k scroll  J/K next change  / search  [/] file  f files  {/} hunk  s side by side  \
+                 d jj diff  Esc back"
             }
             Body::Change(_) => {
-                "j/k scroll  J/K next change  / search  {/} hunk  [/] file  Esc back"
+                "j/k scroll  J/K next change  / search  [/] file  f files  {/} hunk  d jj diff  \
+                 Esc back"
             }
             Body::Text(_) => "j/k scroll  J/K next row  / search  space page  g/G ends  Esc back",
         };
@@ -401,6 +477,10 @@ impl Reader {
             .with_literal_title(true)
             .render(frame, areas);
         self.render_answer(frame, areas.content, false);
+        if let (Some(picked), Body::Change(change)) = (self.picking, &self.body) {
+            let lines = file_list_lines(&change.file_paths(), picked);
+            render_help_overlay(frame, areas.content, "Files", &lines);
+        }
     }
 
     fn render_answer(&mut self, frame: &mut Frame<'_>, area: Rect, docked: bool) {
@@ -478,6 +558,14 @@ impl Reader {
 /// The part of an answer's area that holds its text.
 fn answer_text(area: Rect) -> Rect {
     area.inner(Margin::new(3, 1))
+}
+
+/// Whether `jj config list` names a program for diffs. Names of jj's own formats start with `:`.
+fn names_diff_tool(config: &str) -> bool {
+    config
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .any(|(_, value)| !value.trim().trim_matches(['"', '\'']).starts_with(':'))
 }
 
 /// The lines that contain a query, as they look without color.
@@ -597,6 +685,64 @@ mod tests {
         assert_eq!(reader.scroll, 37);
         press(&mut reader, "NN");
         assert_eq!(reader.scroll, 46);
+    }
+
+    #[test]
+    fn only_a_program_counts_as_a_diff_tool() {
+        assert!(!names_diff_tool(""));
+        assert!(!names_diff_tool("ui.diff-formatter = \":git\"\n"));
+        assert!(names_diff_tool(
+            "ui.diff-formatter = [\"difft\", \"$left\"]\n"
+        ));
+        assert!(names_diff_tool("ui.diff.tool = 'delta'\n"));
+    }
+
+    #[test]
+    fn d_opens_a_change_at_its_files() {
+        let patch = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+one\n";
+        let change = Change::parse(&format!("id\0header\0Why.\n\0{patch}")).expect("a change");
+        let mut reader = Reader {
+            body: Body::Change(Box::new(change)),
+            ..Reader::default()
+        };
+        let log = log("a");
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        assert!(reader.input(&log, key(KeyCode::Char('d'))));
+        // The heading and the description come first, each with an empty row.
+        assert!(reader.zoomed && reader.scroll == 4);
+        reader.input(&log, key(KeyCode::Esc));
+        reader.input(&log, key(KeyCode::Enter));
+        assert!(reader.zoomed && reader.scroll == 0);
+
+        reader.input(&log, key(KeyCode::Esc));
+        reader.diff_tool.store(true, Ordering::Relaxed);
+        assert!(!reader.input(&log, key(KeyCode::Char('d'))) && !reader.zoomed);
+    }
+
+    #[test]
+    fn the_file_list_takes_keys_until_it_closes() {
+        let patch = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -0,0 +1 @@\n+one\n\
+            diff --git a/b b/b\n--- a/b\n+++ b/b\n@@ -0,0 +1 @@\n+two\n";
+        let change = Change::parse(&format!("id\0header\0\0{patch}"));
+        let Some(change) = change else {
+            unreachable!("the output is a change");
+        };
+        let mut reader = Reader {
+            zoomed: true,
+            body: Body::Change(Box::new(change)),
+            ..Reader::default()
+        };
+        press(&mut reader, "f");
+        assert_eq!(reader.picking, Some(0));
+        press(&mut reader, "jj");
+        assert_eq!(reader.picking, Some(0));
+        press(&mut reader, "k");
+        assert_eq!(reader.picking, Some(1));
+        press(&mut reader, "\u{1b}");
+        assert!(reader.picking.is_none() && reader.zoomed);
+        // `d` goes on to jj's own diff.
+        let key = KeyEvent::new(KeyCode::Char('d'), KeyModifiers::NONE);
+        assert!(!reader.zoomed_input(key));
     }
 
     #[test]

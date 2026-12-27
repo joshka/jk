@@ -34,7 +34,7 @@ Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
 Wait+Screen "/(?m)^ *jk( +\S+)? *$/"
 Sleep 500ms
-Type "d"
+Type "dd"
 Wait+Screen "jk  diff"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/jk-diff-open.png
