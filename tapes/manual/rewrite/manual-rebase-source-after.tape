@@ -47,7 +47,7 @@ Screenshot target/manual/manual-rebase-source-after-success.png
 State target/manual/manual-rebase-source-after-success.json
 Sleep 2s
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-rebase-source-after-history.png
 State target/manual/manual-rebase-source-after-history.json

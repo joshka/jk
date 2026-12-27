@@ -66,7 +66,7 @@ Sleep 300ms
 
 Caption "Command history help centers the retained command workflow."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 600ms
 Type "?"
 Wait+Screen "Open command details"

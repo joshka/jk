@@ -87,7 +87,7 @@ Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-success.png
 State target/dogfood-artifacts/betamax/workflows-rebase-success.json
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-history.png
 State target/dogfood-artifacts/betamax/workflows-rebase-history.json
@@ -139,7 +139,7 @@ Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-squash-success.png
 State target/dogfood-artifacts/betamax/workflows-squash-success.json
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-squash-history.png
 State target/dogfood-artifacts/betamax/workflows-squash-history.json
@@ -190,7 +190,7 @@ Sleep 900ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-success.png
 State target/dogfood-artifacts/betamax/workflows-restore-success.json
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-restore-history.png
 State target/dogfood-artifacts/betamax/workflows-restore-history.json
@@ -284,7 +284,7 @@ Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-forgotten.png
 State target/dogfood-artifacts/betamax/workflows-workspace-forgotten.json
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-workspace-history.png
 State target/dogfood-artifacts/betamax/workflows-workspace-history.json

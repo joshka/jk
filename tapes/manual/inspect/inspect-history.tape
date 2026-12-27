@@ -69,7 +69,7 @@ Caption "C keeps both the failure and the successful retry available during this
 Type "C"
 
 Caption "Inspect command history to verify the command, exit status, output, and operation metadata."
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 2500ms
 Screenshot target/manual/inspect-history-history.png
 State target/manual/inspect-history-history.json

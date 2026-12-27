@@ -49,12 +49,11 @@ Screenshot target/manual/manual-run-options-ignore-completed.png
 State target/manual/manual-run-options-ignore-completed.json
 Sleep 2s
 Type "C"
-Wait+Screen "Command History"
-Caption "Select the rebase record to inspect the command that left the working copy unchanged."
-Type "jj"
+Wait+Screen "command history"
+Caption "The rebase comes first: it is the last command you ran."
 Enter
-Wait+Screen "Source: log rebase"
-Wait+Screen "Status: success"
+Wait+Screen "rebase "
+Wait+Screen "success, "
 Caption "Command History retains the successful command and its exact execution options."
 Sleep 1s
 Screenshot target/manual/manual-run-options-ignore-operation-result.png

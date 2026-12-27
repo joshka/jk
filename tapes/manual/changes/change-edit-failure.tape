@@ -37,17 +37,17 @@ Screenshot target/manual/change-edit-failure-error.png
 State target/manual/change-edit-failure-error.json
 Caption "Command History retains the failed command and the complete jj diagnostic."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 2s
 Home
 Enter
-Wait+Screen "Status: exit 1"
+Wait+Screen "exit 1, "
 Sleep 3s
 Screenshot target/manual/change-edit-failure-history.png
 State target/manual/change-edit-failure-history.json
 Caption "Return to the log and choose an editable change to continue."
 Backspace
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1s
 Backspace
 Wait+Screen "Experiment with forecast caching"
