@@ -30,7 +30,7 @@ Type "B"
 Wait+Screen "jk  bookmark list"
 Wait+Screen "audit-context"
 Show
-Caption "UX audit: the bookmark action-menu key enters a mode whose overlay is currently invisible."
+Caption "UX audit: bookmarks have no action menu yet, so its key does nothing here."
 Sleep 3s
 Screenshot target/manual/audit-scope-context-bookmarks.png
 State target/manual/audit-scope-context-bookmarks.json
@@ -39,9 +39,7 @@ Wait+Screen "jk  bookmark list"
 Sleep 3s
 Screenshot target/manual/audit-scope-context-hidden-help.png
 State target/manual/audit-scope-context-hidden-help.json
-Escape
-Wait+Screen "jk  bookmark list"
-Caption "Escape restores direct bookmark keys. The ordinary help key still displays useful bookmark controls."
+Caption "Direct bookmark keys keep working. The ordinary help key displays them."
 Type "?"
 Wait+Screen "Bookmarks keys"
 Sleep 3s

@@ -66,6 +66,7 @@ mod menus;
 mod mutation_preview;
 mod mutations;
 mod operation_log;
+mod reader;
 mod rebase;
 mod refresh;
 pub mod refresh_runner;
@@ -254,8 +255,12 @@ fn run_terminal(
     let _terminal_restore = TerminalRestore;
     let mut needs_redraw = true;
     let mut state = AppState::with_history(app, history);
+    state.reader.set_repository(command_repository.clone());
 
     loop {
+        if state.reader.receive() {
+            needs_redraw = true;
+        }
         if apply_log_refresh_completions(&mut state, &source) {
             needs_redraw = true;
         }
@@ -271,6 +276,7 @@ fn run_terminal(
             .map_or(refresh_poll, |toast| toast.min(refresh_poll));
         if !event::poll(timeout)? {
             needs_redraw = state.toast_redraw_due();
+            state.reader.ask(state.views.active());
             continue;
         }
         let event = event::read()?;
@@ -351,6 +357,13 @@ fn handle_key(
     );
     let app_key = match mode_result {
         InputModeResult::Handled => return DispatchResult::Continue,
+        InputModeResult::Unhandled if state.reader.input(state.views.active(), key) => {
+            return DispatchResult::Continue;
+        }
+        // Escape leaves what was opened last. Only the first screen has nothing to go back to.
+        InputModeResult::Unhandled if key.code == KeyCode::Esc && state.views.has_parent() => {
+            AppKey::Back
+        }
         InputModeResult::Unhandled => AppKey::from_crossterm(key),
         InputModeResult::Action(action) => AppKey::from_action_menu(action),
     };
@@ -1641,6 +1654,10 @@ fn open_command_discovery(state: &mut AppState) {
 }
 
 fn open_action_menu(state: &mut AppState) {
+    // Bookmarks shares the Workspaces keys, but none of the workspace actions apply to it.
+    if matches!(state.views.active(), AppView::Bookmarks { .. }) {
+        return;
+    }
     let context = active_binding_context(state);
     if action_menu_rows(context).is_empty() {
         return;
@@ -3312,6 +3329,14 @@ mod tests {
         let mut inspection_state = AppState::new(diff_app_view("aaa"));
         open_action_menu(&mut inspection_state);
         assert_eq!(inspection_state.modes.active(), None);
+
+        let mut bookmarks_state = AppState::new(AppView::Bookmarks {
+            view: jk_tui::bookmark_view::BookmarkView::new(
+                jk_tui::bookmark_view::BookmarkViewSnapshot::new(Vec::new()),
+            ),
+        });
+        open_action_menu(&mut bookmarks_state);
+        assert_eq!(bookmarks_state.modes.active(), None);
     }
 
     #[test]
@@ -3421,9 +3446,9 @@ mod tests {
 
         assert!(rendered.contains("Actions"));
         assert!(rendered.contains("Change actions:"));
-        assert!(rendered.contains("local rewrite · enter saves"));
+        assert!(rendered.contains("enter saves"));
         assert!(rendered.contains("> a  Abandon revision"));
-        assert!(rendered.contains("destructive · checks first"));
+        assert!(rendered.contains("checks first"));
         assert!(rendered.contains("History and recovery:"));
         assert!(!rendered.contains("a abandon"));
     }

@@ -189,7 +189,7 @@ impl WorkspaceLifecycleDialog {
             width,
             height,
         );
-        jk_tui::surface::open_panel(frame, panel);
+        let panel = jk_tui::surface::open_panel(frame, panel);
         frame.render_widget(
             Paragraph::new(Line::from(Span::styled(
                 format!("  {}", self.kind.title()),
@@ -276,6 +276,9 @@ impl WorkspaceLifecycleDialog {
         let max_scroll = content_height.saturating_sub(usize::from(inner.height));
         self.scroll = self.scroll.min(max_scroll.try_into().unwrap_or(u16::MAX));
         frame.render_widget(paragraph.scroll((self.scroll, 0)), inner);
+        if jk_tui::surface::show_hints(frame, self.footer(area.width < 56)) {
+            return;
+        }
         frame.render_widget(
             Paragraph::new(self.footer(area.width < 56)).style(styles::dialog()),
             Rect::new(

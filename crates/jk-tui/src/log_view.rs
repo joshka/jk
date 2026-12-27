@@ -403,6 +403,36 @@ impl LogView {
         }
     }
 
+    /// The space the whole list needs.
+    #[must_use]
+    pub fn list_size(&self) -> crate::split::ListSize {
+        crate::split::ListSize {
+            lines: self.state.rendered().lines().count(),
+            columns: rendered_text(self.state.rendered()).width(),
+        }
+    }
+
+    /// The short change ID and first description line of a visible commit.
+    #[must_use]
+    pub fn commit_label(&self, commit: &str) -> Option<(String, String)> {
+        let entry = self
+            .state
+            .entries()
+            .iter()
+            .find(|entry| entry.commit_id() == commit)?;
+        let change = entry.change_id();
+        let summary = entry.description().lines().next().unwrap_or_default();
+        let summary = if summary.is_empty() {
+            "(no description set)"
+        } else {
+            summary
+        };
+        Some((
+            change.get(..8).unwrap_or(change).to_owned(),
+            summary.to_owned(),
+        ))
+    }
+
     /// Renders the log view.
     pub fn render(&mut self, frame: &mut Frame<'_>) {
         let area = frame.area();
@@ -642,7 +672,7 @@ mod tests {
 
         let rendered = buffer_to_string(terminal.backend().buffer());
         assert!(rendered.contains("bbb summary"));
-        assert!(buffer_line(terminal.backend().buffer(), 3).contains("r refresh"));
+        assert!(buffer_line(terminal.backend().buffer(), 3).contains("q quit"));
     }
 
     #[test]
@@ -700,7 +730,7 @@ mod tests {
         assert!(draw_result.is_ok());
         let status = buffer_line(terminal.backend().buffer(), 3);
         assert!(!status.contains("Created new change"));
-        assert!(status.contains("r refresh"));
+        assert!(status.contains("q quit"));
     }
 
     #[test]
@@ -717,7 +747,7 @@ mod tests {
 
         let buffer = terminal.backend().buffer();
         assert!(buffer_line(buffer, 0).contains("jk  log"));
-        assert!(buffer_line(buffer, 3).contains("r refresh"));
+        assert!(buffer_line(buffer, 3).contains("q quit"));
         for point in [(47, 0), (0, 3), (47, 3)] {
             assert_eq!(buffer[point].fg, Color::Reset);
             assert_eq!(buffer[point].bg, Color::Reset);
@@ -803,12 +833,12 @@ mod tests {
         let rendered = buffer_to_string(buffer);
         assert!(buffer_line(buffer, 0).contains("jk  log -n 3"));
         assert!(buffer_line(buffer, 1).contains("@  aaaabbbb summary"));
-        assert!(buffer_line(buffer, 5).contains("r refresh"));
+        assert!(buffer_line(buffer, 5).contains("q quit"));
         assert!(rendered.contains("jk  log -n 3"));
         assert!(rendered.contains("@  aaaabbbb summary"));
         assert!(rendered.contains("│  body"));
         assert!(rendered.contains('~'));
-        assert!(rendered.contains("r refresh"));
+        assert!(rendered.contains("q quit"));
         assert!(!rendered.contains("┌"));
     }
 

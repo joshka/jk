@@ -250,6 +250,15 @@ impl OperationLogView {
         self.selected_row().map(|row| row.operation_id.as_str())
     }
 
+    /// The space the whole list needs.
+    #[must_use]
+    pub fn list_size(&self) -> crate::split::ListSize {
+        crate::split::ListSize {
+            lines: self.snapshot.rendered_lines.len(),
+            columns: self.visible_text().width(),
+        }
+    }
+
     /// Applies a single input action.
     #[must_use]
     pub fn apply(&mut self, action: OperationLogAction) -> OperationLogActionResult {

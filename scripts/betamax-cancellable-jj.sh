@@ -5,6 +5,11 @@ state_dir=${JK_FAKE_JJ_STATE:?JK_FAKE_JJ_STATE must name the fixture state direc
 real_jj=${JK_REAL_JJ:?JK_REAL_JJ must name the real jj binary}
 mkdir -p "$state_dir"
 
+# Only the log's own loads count. The lower pane also asks for the selected change.
+case " $* " in
+    *" show "*) exec "$real_jj" "$@" ;;
+esac
+
 while ! mkdir "$state_dir/count.lock" 2>/dev/null; do
     sleep 0.01
 done

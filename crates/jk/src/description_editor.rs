@@ -262,17 +262,34 @@ impl DescriptionEditor {
             width,
             height,
         );
-        jk_tui::surface::open_panel(frame, panel);
+        let mut panel = jk_tui::surface::open_panel(frame, panel);
+        let docked = jk_tui::surface::has_tints();
+        if docked && panel.right() < screen.right() {
+            // Line up with the list's text, as every docked panel does.
+            panel.x += 1;
+        }
         frame.render_widget(
-            Paragraph::new("Describe revision").style(dialog_accent()),
+            Paragraph::new(if docked {
+                format!("Describe {rev}")
+            } else {
+                "Describe revision".to_owned()
+            })
+            .style(dialog_accent()),
             Rect::new(panel.x + 1, panel.y, width - 2, 1),
         );
-        frame.render_widget(
-            Paragraph::new(format!("Revision: {rev}")),
-            Rect::new(panel.x + 1, panel.y + 1, width - 2, 1),
-        );
+        if !docked {
+            frame.render_widget(
+                Paragraph::new(format!("Revision: {rev}")),
+                Rect::new(panel.x + 1, panel.y + 1, width - 2, 1),
+            );
+        }
         // Reserve an insertion cell at the right edge, including at exact-width line endings.
-        let editor = Rect::new(panel.x + 1, panel.y + 3, width - 3, height - 5);
+        let editor = Rect::new(
+            panel.x + 1,
+            panel.y + if docked { 2 } else { 3 },
+            width - 3,
+            height - 5,
+        );
 
         self.page_height = usize::from(editor.height);
         self.scroll_top = self.scroll_top.min(cursor_row);
@@ -315,6 +332,9 @@ impl DescriptionEditor {
                 .flat_map(|(key, label)| [Span::styled(*key, dialog_accent()), Span::raw(*label)])
                 .collect::<Vec<_>>(),
         );
+        if jk_tui::surface::show_hints(frame, hint.clone()) {
+            return;
+        }
         frame.render_widget(
             Paragraph::new(hint).style(dialog_supporting()),
             Rect::new(panel.x + 1, panel.bottom() - 2, width - 2, 1),

@@ -155,8 +155,41 @@ transparent terminal background.
 
 ## 4. Shared screen structure
 
-Use a focused view stack, not a permanent pane grid. The main content is borderless unless a border
-communicates a real independent interaction region.
+A shell session is a list, a question about one line of it, and the answer printed underneath:
+`jj log`, then `jj show X`. Every list in jk has the same two parts.
+
+- The **list** is what jj printed. Moving through it changes the answer.
+- The **answer** is what jj says about the selected row. Its heading is the command that produced it,
+  without `jj`, so the same words work in a shell.
+
+| List            | Answer                               |
+| --------------- | ------------------------------------ |
+| Log             | `show`: description, then the diff   |
+| Operation log   | `op show`: what the operation did    |
+| Bookmarks       | `log` from trunk to the bookmark     |
+| Workspaces      | `log` from trunk to its working copy |
+| Command history | The command and what it printed      |
+
+Tints separate the parts. There are no boxes or borders, and nothing floats over the list. The answer
+sits on a deeper background, so its text gains contrast.
+
+- The answer goes below the list, which takes only the rows it needs, up to half the screen. It goes
+  beside the list from about 180 columns.
+- Text starts in column 3 everywhere: lists, answers, menus, dialogs, and the title and hint rows. The
+  columns before it hold the selection's edge, marks, and fold arrows. Items line up with their group
+  heading instead of being indented under it. Bars and selected rows run from edge to edge.
+- From 22 rows, an empty row ends the list, so the answer's heading doesn't read as one more list row.
+- The answer keeps its height while the selection moves. A menu or dialog may fit its content, since
+  it stays open on one thing.
+- `Enter` opens the selected row on the whole screen and `Esc` returns. `p` hides the answer. `J`
+  and `K` scroll it, so focus never leaves the list.
+- A menu, prompt, or confirmation takes the answer's place, and its keys take the bottom row. If it
+  needs more rows, the list gets shorter and scrolls to keep the selected row in view.
+- With fewer than 18 rows there is no answer until `Enter`, and the title row says so. When `p` hides
+  the answer, the title row shows the key that brings it back. Menus still open at the bottom.
+- If the terminal doesn't report its colors, use markers instead of tints, and centered dialogs.
+
+Other views use the whole screen:
 
 - Header: view name and enough repository/workspace/filter context to establish scope.
 - Body: the task's primary content, using most of the available area.
@@ -169,12 +202,8 @@ Reserve persistent chrome space so a transient status does not make the content 
 Use a one-cell horizontal inset for jk-owned prose and controls where space permits. Use one blank
 line between logical groups, not between every item. Do not indent or pad jj output inconsistently.
 Align keys, labels, values, and status columns across the entire surface. Prefer whitespace to
-nested boxes. Prefer a flat surface color for floating overlays. Use a simple Unicode border only
-when color and spacing do not adequately distinguish ownership.
-
-Optional preview panes must earn their space. Show them only when both content regions remain
-readable. Label their target and focus state. On constrained terminals use a full view with a stable
-return path, rather than squeezing both panes into unreadable columns.
+nested boxes. Use a simple Unicode border only when color and spacing do not adequately distinguish
+ownership.
 
 ## 5. Items, selection, marks, and focus
 

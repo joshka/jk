@@ -114,7 +114,11 @@ impl CommandPreviewView {
             .height
             .saturating_sub(self.chrome_height(content_width));
         let max_scroll = text_height(&body, content_width).saturating_sub(body_height);
-        surface::open_panel(frame, panel);
+        let mut panel = surface::open_panel(frame, panel);
+        if surface::has_tints() && panel.right() < frame.area().right() {
+            // Line up with the list's text, as every docked panel does.
+            panel.x += 1;
+        }
 
         let header_area = Rect::new(panel.x + 1, panel.y, content_width, 1);
         let body_area = Rect::new(
@@ -140,11 +144,14 @@ impl CommandPreviewView {
                 .scroll((self.scroll.min(max_scroll), 0)),
             body_area,
         );
-        frame.render_widget(
-            Paragraph::new(footer_text(self.run_options, max_scroll > 0, content_width))
-                .style(dialog()),
-            footer_area,
-        );
+        let footer = footer_text(self.run_options, max_scroll > 0, content_width);
+        let docked = match footer.lines.as_slice() {
+            [hints] => surface::show_hints(frame, hints.clone()),
+            _ => false,
+        };
+        if !docked {
+            frame.render_widget(Paragraph::new(footer).style(dialog()), footer_area);
+        }
     }
 
     fn body(&self) -> Text<'_> {
@@ -162,7 +169,9 @@ impl CommandPreviewView {
         }
 
         lines.push(Line::from(Span::styled("Command", TITLE)));
-        lines.push(Line::raw(self.preview.command_line.as_str()));
+        lines.push(Line::raw(crate::chrome::typed_command(
+            &self.preview.command_line,
+        )));
         lines.push(Line::default());
         lines.push(Line::from(Span::styled(
             self.status.as_deref().unwrap_or_default(),
@@ -308,7 +317,7 @@ mod tests {
         let title = rendered.find("Describe workspace");
         let operand = rendered.find("Revision: @");
         let consequence = rendered.find("Rewrites local history.");
-        let command = rendered.find("jj --no-pager --color always --ignore-working-copy describe");
+        let command = rendered.find("jj --ignore-working-copy describe");
         assert!(matches!(
             (title, operand, consequence, command),
             (Some(title), Some(operand), Some(consequence), Some(command))
@@ -332,7 +341,7 @@ mod tests {
         let buffer = render(&view, 80, 14);
         let rendered = buffer_to_string(&buffer);
 
-        assert!(rendered.contains("jj --no-pager --color always log"));
+        assert!(rendered.contains("jj log"));
         assert!(!rendered.contains("warnings"));
         assert!(!rendered.contains("Effect:"));
         assert!(rendered.contains("enter run  y copy  esc cancel"));
@@ -434,14 +443,17 @@ mod tests {
         let rendered = buffer_to_string(&buffer);
         assert!(rendered.contains("Source: abc123"));
         assert!(rendered.contains("Rewrites local history."));
-        assert!(rendered.contains("enter run  y copy  esc cancel  ↑↓ scroll"));
+        assert!(
+            rendered.contains("enter run  y copy  esc cancel  ↑↓"),
+            "{rendered}"
+        );
 
         let scroll = view.max_scroll(area);
         let scrolled = view.with_scroll(scroll);
         assert_eq!(panel, scrolled.panel(area, &scrolled.body()));
         let buffer = render(&scrolled, area.width, area.height);
         let rendered = buffer_to_string(&buffer);
-        assert!(rendered.contains("jj --no-pager --color always squash --from abc123 --into @"));
+        assert!(rendered.contains("jj squash --from abc123 --into @"));
         assert!(rendered.contains("enter run  y copy  esc cancel"));
     }
 
@@ -454,7 +466,7 @@ mod tests {
         )
         .with_title("Describe change")
         .command_preview();
-        let expected = without_whitespace(&preview.command_line);
+        let expected = without_whitespace(&crate::chrome::typed_command(&preview.command_line));
         let view = CommandPreviewView::new(preview);
         for (width, height) in [(40, 8), (60, 16), (80, 24)] {
             let area = Rect::new(0, 0, width, height);

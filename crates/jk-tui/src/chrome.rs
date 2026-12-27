@@ -45,6 +45,14 @@ pub fn render_help_overlay(frame: &mut Frame<'_>, area: Rect, title: &str, lines
     } else {
         title
     };
+    let hints = lines
+        .last()
+        .filter(|line| surface::has_tints() && line.ends_with("esc close"));
+    let lines = if hints.is_some() {
+        &lines[..lines.len() - 1]
+    } else {
+        lines
+    };
     let text = overlay_text(title, lines);
     let width = u16::try_from(text.width().saturating_add(4))
         .unwrap_or(u16::MAX)
@@ -54,12 +62,17 @@ pub fn render_help_overlay(frame: &mut Frame<'_>, area: Rect, title: &str, lines
         .line_count(width.saturating_sub(4).max(1))
         .saturating_add(1);
     let overlay = centered_rect(area, usize::from(width), height);
-    surface::open_panel(frame, overlay);
+    let overlay = surface::open_panel(frame, overlay);
     frame.render_widget(
         paragraph.block(Block::default().padding(Padding::new(2, 2, 0, 1))),
         overlay,
     );
     surface::fill_candidate(frame, overlay);
+    if let Some(hints) = hints {
+        surface::show_hints(frame, overlay_hints(hints));
+    } else if title == "Help" {
+        surface::show_hints(frame, overlay_hints("esc close"));
+    }
 }
 
 fn overlay_text<'a>(title: &'a str, lines: &'a [String]) -> Text<'a> {
@@ -99,7 +112,7 @@ pub fn overlay_line(line: &str) -> Line<'_> {
 }
 
 /// A dialog's hint row: each part ends with what its key does.
-fn overlay_hints(line: &str) -> Line<'_> {
+pub fn overlay_hints(line: &str) -> Line<'_> {
     let mut spans = Vec::new();
     for part in line.split("   ").map(str::trim) {
         if !spans.is_empty() {
@@ -229,6 +242,7 @@ fn centered_rect(area: Rect, preferred_width: usize, preferred_height: usize) ->
 const DEFAULT_TITLE: &str = "jj log";
 
 /// Returns the command title shown in the title bar.
+#[must_use]
 pub fn title_or_default(title: String) -> String {
     if title.is_empty() {
         DEFAULT_TITLE.to_owned()
@@ -248,6 +262,7 @@ pub struct ViewChrome<'a> {
 
 impl<'a> ViewChrome<'a> {
     /// Creates chrome for a command title and status message.
+    #[must_use]
     pub const fn new(title: &'a str, status: &'a str) -> Self {
         Self {
             title,
@@ -258,12 +273,14 @@ impl<'a> ViewChrome<'a> {
     }
 
     /// Emphasizes the status row according to its current semantic state.
+    #[must_use]
     pub const fn with_status_tone(mut self, status_tone: StatusTone) -> Self {
         self.status_tone = status_tone;
         self
     }
 
     /// Shows the title exactly as given, for commands that `jk` did not run through `jj`.
+    #[must_use]
     pub const fn with_literal_title(mut self, literal_title: bool) -> Self {
         self.literal_title = literal_title;
         self
@@ -276,14 +293,11 @@ impl<'a> ViewChrome<'a> {
         if self.literal_title {
             return self.title;
         }
-        match self.title.strip_prefix("jj") {
-            Some("") => "",
-            Some(arguments) => arguments.strip_prefix(' ').unwrap_or(self.title),
-            None => self.title,
-        }
+        command_title(self.title)
     }
 
     /// Splits the terminal into title, content, and status rows.
+    #[must_use]
     pub fn layout(area: Rect) -> ChromeAreas {
         let chunks = Layout::vertical([
             Constraint::Length(1),
@@ -294,7 +308,7 @@ impl<'a> ViewChrome<'a> {
 
         ChromeAreas {
             title: chunks[0],
-            content: chunks[1],
+            content: crate::split::list_area(chunks[1]),
             status: chunks[2],
         }
     }
@@ -315,9 +329,21 @@ impl<'a> ViewChrome<'a> {
         let title_width = title.width();
         let title = Paragraph::new(title).style(CANVAS.patch(surface::bar()));
         frame.render_widget(title, areas.title);
-        // The left side is what to type to get here. The repository's name goes on the right.
-        let scope = surface::scope().map_or_else(String::new, |scope| format!("{scope} "));
-        let aside = Line::from(Span::styled(scope, surface::supporting()));
+        // The left side is what to type to get here. Anything else goes on the right.
+        let mut aside = Vec::new();
+        if let Some(note) = crate::split::note() {
+            match note.split_once(' ') {
+                Some((key, label)) if is_key(key) => aside.extend([
+                    Span::styled(key, surface::accent()),
+                    Span::styled(format!(" {label}   "), surface::supporting()),
+                ]),
+                _ => aside.push(Span::styled(format!("{note}   "), surface::supporting())),
+            }
+        }
+        if let Some(scope) = surface::scope() {
+            aside.push(Span::styled(format!("{scope} "), surface::supporting()));
+        }
+        let aside = Line::from(aside);
         let room = usize::from(areas.title.width).saturating_sub(title_width + 2);
         if aside.width() <= room {
             frame.render_widget(aside.right_aligned(), areas.title);
@@ -331,6 +357,24 @@ impl<'a> ViewChrome<'a> {
         let status = Paragraph::new(status).style(style);
         frame.render_widget(status, areas.status);
     }
+}
+
+/// A jj command as `jk` shows it: jk stands in for jj, so naming both says nothing.
+#[must_use]
+pub fn command_title(title: &str) -> &str {
+    if title == "jj" {
+        return "";
+    }
+    let title = title.strip_prefix("jj ").unwrap_or(title);
+    title
+        .strip_prefix("--no-pager --color always ")
+        .unwrap_or(title)
+}
+
+/// A command as someone would type it, without the flags jk adds so it can show the output.
+#[must_use]
+pub fn typed_command(command: &str) -> String {
+    command.replacen(" --no-pager --color always", "", 1)
 }
 
 /// Sets the keys of a hint row apart from what they do. Other text keeps its plain style.

@@ -217,12 +217,20 @@ impl RenderedView {
     }
 
     fn render_area(&mut self, frame: &mut Frame<'_>, area: Rect, status_override: Option<&str>) {
-        let areas = ViewChrome::layout(area);
+        let mut areas = ViewChrome::layout(area);
+        let whole = areas.content;
+        if crate::surface::has_tints() {
+            // Text starts in the same column on every screen.
+            areas.content = crate::selected_row::interaction_areas(whole).1;
+        }
         self.state
             .set_viewport_height(usize::from(areas.content.height));
 
         let search_status = self.state.search_status();
-        let fallback_status = adaptive_hotbar(BindingContext::Inspection, areas.status_width());
+        let mut fallback_status = adaptive_hotbar(BindingContext::Inspection, areas.status_width());
+        if self.body_style == RenderedBodyStyle::CommandOutput {
+            fallback_status = format!("e edit  : command  {fallback_status}");
+        }
         let status = status_override
             .or(self.status_message.as_deref())
             .or(search_status.as_deref())
@@ -233,7 +241,7 @@ impl RenderedView {
 
         let body = self.state.visible_body(self.status_message.as_deref());
         if self.body_style == RenderedBodyStyle::CommandOutput {
-            render_command_output_regions(frame, areas.content, &body, self.state.scroll_offset());
+            render_command_output_regions(frame, whole, &body, self.state.scroll_offset());
         }
         let paragraph = Paragraph::new(rendered_text(&body)).scroll((
             u16::try_from(self.state.scroll_offset()).unwrap_or(u16::MAX),
@@ -260,7 +268,11 @@ fn render_command_output_regions(
     scroll_offset: usize,
 ) {
     frame.render_widget(
-        Block::default().style(Style::new().fg(Color::White).bg(COMMAND_OUTPUT_BACKGROUND)),
+        Block::default().style(if crate::surface::has_tints() {
+            Style::new()
+        } else {
+            Style::new().fg(Color::White).bg(COMMAND_OUTPUT_BACKGROUND)
+        }),
         area,
     );
 
@@ -270,7 +282,15 @@ fn render_command_output_regions(
         .take(usize::from(area.height))
         .enumerate()
     {
-        let Some(style) = command_output_region_style(line) else {
+        let index = scroll_offset + row;
+        let style = if index == 0 && line.starts_with("$ ") {
+            Some(crate::surface::band())
+        } else if index == 1 && (line.starts_with("exit ") || line.starts_with("signal ")) {
+            Some(Style::new().fg(Color::White).bg(COMMAND_FAILURE_BACKGROUND))
+        } else {
+            command_output_region_style(line)
+        };
+        let Some(style) = style else {
             continue;
         };
         let y = area

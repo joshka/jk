@@ -10,14 +10,20 @@ Start `jk` in a jj repository:
 jk
 ```
 
+Below the log, `jk` shows what `jj show` says about the selected change. In a window about 180 columns
+wide or more, it goes beside the log. The lists of bookmarks, workspaces, operations, and past
+commands work the same way.
+
 From the log:
 
-- `Enter` opens `jj show` for the selected change.
+- `J` and `K` scroll the change below the log, and `p` hides it or brings it back. In a window with
+  fewer than 18 rows, it's left out.
+- `Enter` opens `jj show` for the selected change on the whole screen.
 - `d` opens `jj diff` for the selected change.
 - `v` opens the selected change's evolog.
 - `s` opens repository status.
-- `Backspace` returns to the previous view. `Esc` quits from ordinary rendered inspection or command
-  output; dialogs and list views handle it separately.
+- `Backspace` or `Esc` returns to the previous view. On the first screen, `Esc` quits if it's a rendered
+  view such as `jk show`; dialogs and list views handle it separately.
 - `r` refreshes the active view.
 
 `jk log -T <template>` changes the rendered log template, but the navigation pass still uses `jk`'s
@@ -149,8 +155,8 @@ Press `:` to run a direct `jj` command without leaving the TUI:
 Command mode accepts an optional `jj` prefix. It parses argv-like input, does not invoke a shell,
 captures stdout and stderr, and records the result in Command History.
 
-From command output, press `e` to reopen command mode with the previous input. `Backspace` returns to
-the preceding view; `Esc` quits jk.
+From command output, press `e` to reopen command mode with the previous input. `Backspace` or
+`Esc` returns to the preceding view.
 
 Press `!` to run an external executable with explicit argv:
 

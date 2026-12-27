@@ -73,12 +73,8 @@ pub fn action_menu_lines(context: BindingContext, selected: usize, width: usize)
     lines.push(if compact {
         "enter open   key select   esc close".to_owned()
     } else {
-        "Safety cues show whether actions preview, save, or run now; inspection views stay read-only."
-            .to_owned()
+        "j/k move   enter open   esc close".to_owned()
     });
-    if !compact {
-        lines.push("j/k or arrows move   enter open   action key select   esc close".to_owned());
-    }
     lines
 }
 
@@ -90,11 +86,7 @@ fn action_menu_row_line(
     compact: bool,
 ) -> String {
     let marker = if selected { ">" } else { " " };
-    let safety = if compact {
-        row.safety.compact_label()
-    } else {
-        row.safety.label()
-    };
+    let safety = row.safety.compact_label();
     if compact {
         format!("{marker} {:<key_width$}  {}  {safety}", row.key, row.label)
     } else {
@@ -242,11 +234,6 @@ mod tests {
                     && line.contains("checks first"))
         );
         assert!(lines.iter().any(|line| line == "History and recovery:"));
-        assert!(
-            lines
-                .iter()
-                .any(|line| line.contains("inspection views stay read-only"))
-        );
     }
 
     #[test]

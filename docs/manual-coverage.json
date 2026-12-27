@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "5a47d3f88d2ddf46de5cba435e1a2b14b754cf4d92d7e4aa1cbf5fde2324c639"
+      "sha256": "b732b021ebf0b1a67d3fc8c99bc6fe7a101631e3202bbe0cdd175a1b16c3e0b1"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -261,7 +261,7 @@
     },
     {
       "path": "crates/jk/src/run_options.rs",
-      "sha256": "8c81251414c0edef3cd5e94dd3148dc4a2eba6e4741c9901ea97ed81d11ecc95"
+      "sha256": "31e4166433cc851d8c7daac28ea39158425c1fbbce9e4e1308ab72d8b638d01e"
     }
   ],
   "scenarios": [
@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "c853fe14e909a6f28ddfd3798f125e297459b1248776b33a424a695119b2d3ed",
+      "tape_sha256": "6475195e79bc4a14323a771021f3705ca9b5c1c535f59339ca63a9dd138b1940",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -2212,7 +2212,7 @@
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "dc2594b68e1b2e5f133372023980d7e3b85363ffe3a16552358858d4767c0623",
+      "tape_sha256": "57fe5758677e88ffb7015c2b04adae7eb41c6a295a71915175e907218ad81ab7",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -3872,7 +3872,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1324
+          "line": 1337
         }
       ],
       "scenario_ids": [
