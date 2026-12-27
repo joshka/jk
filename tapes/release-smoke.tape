@@ -99,7 +99,7 @@ Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-after-describe.json
 Caption "Command History records the mutation, output, and captured operation."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1200ms
 State target/dogfood-artifacts/betamax/release-smoke-command-history.json
 Caption "The captured operation opens directly for recovery and audit context."

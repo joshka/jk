@@ -47,7 +47,7 @@ Screenshot target/manual/manual-rebase-branch-before-success.png
 State target/manual/manual-rebase-branch-before-success.json
 Sleep 2s
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-rebase-branch-before-history.png
 State target/manual/manual-rebase-branch-before-history.json

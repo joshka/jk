@@ -63,7 +63,7 @@ State target/dogfood-artifacts/betamax/restore-preview-02-success.json
 
 Caption "Command History retains the exact restore and resulting operation."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/restore-preview-03-history.png
 State target/dogfood-artifacts/betamax/restore-preview-03-history.json

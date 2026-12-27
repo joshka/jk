@@ -3,10 +3,12 @@
 //! Callers map retained command records into [`CommandHistorySnapshot`]. The view only owns
 //! selection, scrolling, and rendering for a read-only first history surface.
 
+use std::fmt::Write as _;
 use std::time::Duration;
 
 use jk_core::{
-    CommandRecord, ExitStatusSummary, InspectionSnapshot, SourceAction, SourceView, StreamSummary,
+    CommandRecord, ExitStatusSummary, InspectionSnapshot, SafetyClass, SourceAction, SourceView,
+    StreamSummary,
 };
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -17,8 +19,9 @@ use crate::ansi_text::strip_ansi;
 use crate::chrome::{ViewChrome, render_help_overlay};
 use crate::keymap::{BindingContext, adaptive_hotbar, help_lines, help_title};
 use crate::selected_row::{interaction_areas, paint_cursor};
+use crate::surface;
 
-const DEFAULT_TITLE: &str = "Command History";
+const DEFAULT_TITLE: &str = "command history";
 const DEFAULT_ROW_LIMIT: usize = 128;
 const SUMMARY_LIMIT: usize = 96;
 
@@ -90,6 +93,8 @@ pub struct CommandHistoryRow {
     pub summary: String,
     /// Full retained details for the command-history details view.
     pub details: CommandHistoryDetails,
+    /// Whether jk ran this for itself, to draw a screen, and it worked.
+    pub quiet: bool,
 }
 
 impl CommandHistoryRow {
@@ -113,6 +118,7 @@ impl CommandHistoryRow {
             command_line: String::new(),
             summary: summary.clone(),
             details: CommandHistoryDetails::from_display_parts(id, command, String::new(), summary),
+            quiet: false,
         }
     }
 
@@ -134,7 +140,12 @@ impl CommandHistoryRow {
     /// Maps a retained command record into a display row.
     #[must_use]
     pub fn from_record(record: &CommandRecord) -> Self {
-        Self::new(
+        let asked_for = record.safety != SafetyClass::ReadOnly
+            || matches!(
+                record.source.action,
+                SourceAction::UserJjCommand | SourceAction::UserExternalCommand
+            );
+        let mut row = Self::new(
             record.id.get(),
             status_marker(record),
             source_label(record.source.view.clone(), record.source.action.clone()),
@@ -143,7 +154,9 @@ impl CommandHistoryRow {
         )
         .with_command_line(record.command.process_preview())
         .with_details(CommandHistoryDetails::from_record(record))
-        .with_operation_id(record.operation_id.clone())
+        .with_operation_id(record.operation_id.clone());
+        row.quiet = !asked_for && row.status == "ok";
+        row
     }
 
     /// Attaches retained command details for the details view.
@@ -219,29 +232,36 @@ impl CommandHistoryDetails {
             .with_title(format!("Command {}", self.record_id))
     }
 
+    /// The command and its output, as the shell would have shown them.
     fn rendered(&self) -> String {
-        let mut rendered = String::new();
-        push_field(
-            &mut rendered,
-            "Command",
-            command_or_title(&self.command_line, &self.title),
-        );
-        push_field(&mut rendered, "Source", fallback(&self.source, "unknown"));
-        push_field(&mut rendered, "Status", self.status_label());
-        push_field(&mut rendered, "Duration", duration_label(self.duration));
-        push_field(
-            &mut rendered,
-            "Operation",
-            self.operation_id.as_deref().unwrap_or("none"),
-        );
-        if !self.summary.is_empty() {
-            push_field(&mut rendered, "Summary", &self.summary);
-        }
+        let command = command_or_title(&self.command_line, &self.title);
+        let mut rendered = format!("$ {}\n", typed(command));
         if let Some(error) = &self.spawn_error {
-            push_section(&mut rendered, "Spawn error", error);
+            rendered.push_str(error);
+            rendered.push('\n');
         }
-        push_stream_section(&mut rendered, "Stdout", &self.stdout);
-        push_stream_section(&mut rendered, "Stderr", &self.stderr);
+        for stream in [&self.stdout, &self.stderr] {
+            rendered.push_str(&stream.snippet);
+            if !stream.snippet.is_empty() && !stream.snippet.ends_with('\n') {
+                rendered.push('\n');
+            }
+            if stream.truncated {
+                let _ = writeln!(rendered, "… cut short: {} lines in all", stream.line_count);
+            }
+            if stream.redacted {
+                rendered.push_str("Secrets were removed from this output.\n");
+            }
+        }
+        rendered.push('\n');
+        let mut facts = vec![self.status_label(), duration_label(self.duration)];
+        if let Some(operation) = &self.operation_id {
+            facts.push(format!(
+                "operation {}",
+                operation.get(..12).unwrap_or(operation)
+            ));
+        }
+        rendered.push_str(&facts.join(", "));
+        rendered.push('\n');
         rendered
     }
 
@@ -337,18 +357,24 @@ pub struct CommandHistoryView {
     scroll_offset: usize,
     help_visible: bool,
     status_message: Option<String>,
+    /// Rows left out of the list: jk's own reads.
+    quiet: Vec<CommandHistoryRow>,
+    show_quiet: bool,
 }
 
 impl CommandHistoryView {
     /// Creates a command-history view with the initial snapshot loaded.
     #[must_use]
     pub fn new(snapshot: CommandHistorySnapshot) -> Self {
-        let selected = clamp_index(Some(0), snapshot.rows.len());
+        let (snapshot, quiet) = set_aside(snapshot, false);
+        let selected = (!snapshot.rows.is_empty()).then_some(0);
         Self {
             snapshot,
             selected,
             scroll_offset: 0,
             help_visible: false,
+            quiet,
+            show_quiet: false,
             status_message: None,
         }
     }
@@ -375,10 +401,26 @@ impl CommandHistoryView {
     /// Replaces rows after a refresh.
     pub fn refresh(&mut self, snapshot: CommandHistorySnapshot) {
         let previous_selected = self.selected;
-        self.snapshot = snapshot;
+        (self.snapshot, self.quiet) = set_aside(snapshot, self.show_quiet);
         self.selected = clamp_index(previous_selected.or(Some(0)), self.snapshot.rows.len());
         self.scroll_offset = clamp_scroll(self.scroll_offset, self.snapshot.rows.len());
         self.status_message = None;
+    }
+
+    /// Shows or hides the commands jk ran for itself.
+    pub fn toggle_quiet(&mut self) {
+        self.show_quiet = !self.show_quiet;
+        let selected = self.selected_row().map(|row| row.id);
+        let mut all = std::mem::take(&mut self.snapshot);
+        all.rows.append(&mut self.quiet);
+        all.rows.sort_by_key(|row| std::cmp::Reverse(row.id));
+        (self.snapshot, self.quiet) = set_aside(all, self.show_quiet);
+        let position = self
+            .snapshot
+            .rows
+            .iter()
+            .position(|row| Some(row.id) == selected);
+        self.selected = position.or_else(|| clamp_index(Some(0), self.snapshot.rows.len()));
     }
 
     /// Returns the selected row, if any.
@@ -583,11 +625,14 @@ impl CommandHistoryView {
         if self.snapshot.rows.is_empty() {
             return Text::from(vec![
                 Line::from(Span::styled(
-                    "No command history yet.",
-                    Style::new().fg(Color::Yellow).add_modifier(Modifier::BOLD),
+                    "You haven't run anything yet.",
+                    Style::new().add_modifier(Modifier::BOLD),
                 )),
                 Line::from(""),
-                Line::from("Commands run by jk will appear here."),
+                Line::from(format!(
+                    "Commands you run appear here. a shows the {} jk ran to draw its screens.",
+                    self.quiet.len()
+                )),
             ]);
         }
 
@@ -602,18 +647,59 @@ impl CommandHistoryView {
     }
 }
 
+fn set_aside(
+    mut snapshot: CommandHistorySnapshot,
+    show_quiet: bool,
+) -> (CommandHistorySnapshot, Vec<CommandHistoryRow>) {
+    if show_quiet {
+        return (snapshot, Vec::new());
+    }
+    let (quiet, rows) = std::mem::take(&mut snapshot.rows)
+        .into_iter()
+        .partition(|row| row.quiet);
+    snapshot.rows = rows;
+    (snapshot, quiet)
+}
+
 fn history_line(row: &CommandHistoryRow) -> Line<'_> {
-    Line::from(vec![
+    let command = if row.command_line.is_empty() {
+        row.command.clone()
+    } else {
+        typed(&row.command_line)
+    };
+    let mut spans = vec![
+        Span::styled("$ ", surface::supporting()),
         Span::styled(
-            format!("{:<4}", row.status),
-            Style::new().fg(status_color(&row.status)),
+            command,
+            if row.quiet {
+                surface::supporting()
+            } else {
+                Style::new()
+            },
         ),
-        Span::raw(" "),
-        Span::styled(format!("{:<22}", row.source), Style::new().fg(Color::Cyan)),
-        Span::raw(" "),
-        Span::styled(&row.command, Style::new().add_modifier(Modifier::BOLD)),
-        Span::raw(summary_suffix(&row.summary)),
-    ])
+    ];
+    if row.status != "ok" {
+        let summary = row.summary.replacen("error: Error: ", "", 1);
+        spans.push(Span::styled(
+            format!("  {summary}"),
+            Style::new().fg(status_color(&row.status)),
+        ));
+    }
+    Line::from(spans)
+}
+
+/// A command as someone would type it: without jk's own flags, and with short commit IDs.
+fn typed(command: &str) -> String {
+    let command =
+        crate::chrome::typed_command(command).replacen(" --no-pager --color never", "", 1);
+    command
+        .split(' ')
+        .map(|word| {
+            let is_id = word.len() == 40 && word.bytes().all(|byte| byte.is_ascii_hexdigit());
+            if is_id { &word[..8] } else { word }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn status_color(status: &str) -> Color {
@@ -744,14 +830,6 @@ fn stream_snippet(stream: &StreamSummary) -> Option<String> {
     Some(plain.lines().next().unwrap_or("").trim().to_owned())
 }
 
-fn summary_suffix(summary: &str) -> String {
-    if summary.is_empty() {
-        String::new()
-    } else {
-        format!("  {summary}")
-    }
-}
-
 fn compact(text: impl AsRef<str>) -> String {
     let text = text.as_ref().trim();
     if text.chars().count() <= SUMMARY_LIMIT {
@@ -761,44 +839,6 @@ fn compact(text: impl AsRef<str>) -> String {
     let mut truncated = text.chars().take(SUMMARY_LIMIT - 3).collect::<String>();
     truncated.push_str("...");
     truncated
-}
-
-fn push_field(rendered: &mut String, label: &str, value: impl AsRef<str>) {
-    rendered.push_str(label);
-    rendered.push_str(": ");
-    rendered.push_str(value.as_ref());
-    rendered.push('\n');
-}
-
-fn push_section(rendered: &mut String, label: &str, body: &str) {
-    rendered.push('\n');
-    rendered.push_str(label);
-    rendered.push_str(":\n");
-    rendered.push_str(body);
-    if !body.ends_with('\n') {
-        rendered.push('\n');
-    }
-}
-
-fn push_stream_section(rendered: &mut String, label: &str, stream: &StreamSummary) {
-    rendered.push('\n');
-    rendered.push_str(label);
-    rendered.push_str(":\n");
-    push_field(rendered, "  bytes", stream.byte_len.to_string());
-    push_field(rendered, "  lines", stream.line_count.to_string());
-    push_field(rendered, "  truncated", bool_label(stream.truncated));
-    push_field(rendered, "  redacted", bool_label(stream.redacted));
-
-    if stream.snippet.is_empty() {
-        rendered.push_str("  <empty>\n");
-        return;
-    }
-
-    rendered.push('\n');
-    rendered.push_str(&stream.snippet);
-    if !stream.snippet.ends_with('\n') {
-        rendered.push('\n');
-    }
 }
 
 const fn command_or_title<'a>(command_line: &'a str, title: &'a str) -> &'a str {
@@ -825,10 +865,6 @@ fn duration_label(duration: Option<Duration>) -> String {
             }
         },
     )
-}
-
-const fn bool_label(value: bool) -> &'static str {
-    if value { "yes" } else { "no" }
 }
 
 fn clamp_index(index: Option<usize>, len: usize) -> Option<usize> {
@@ -896,6 +932,36 @@ mod tests {
             Some("op-status")
         );
         assert_eq!(snapshot.rows()[1].operation_id, None);
+    }
+
+    #[test]
+    fn reads_jk_makes_for_itself_are_hidden_unless_they_failed() {
+        let snapshot = CommandHistorySnapshot::from_records(history_with_records().records());
+        let mut view = CommandHistoryView::new(snapshot);
+        let commands = |view: &CommandHistoryView| {
+            let rows = view.snapshot.rows().iter();
+            rows.map(|row| row.command.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(commands(&view), ["jj status"]);
+        view.toggle_quiet();
+        assert_eq!(commands(&view), ["jj status", "jj log"]);
+        assert_eq!(view.selected_row().map(|row| row.id), Some(2));
+        view.toggle_quiet();
+        assert_eq!(commands(&view), ["jj status"]);
+    }
+
+    #[test]
+    fn output_reads_as_it_would_in_a_shell() {
+        let snapshot = CommandHistorySnapshot::from_records(history_with_records().records());
+        let output = snapshot.rows()[0].details.rendered();
+        assert!(
+            output.starts_with("$ jj status\nworkspace is stale\nmore detail\n\nexit 1, "),
+            "{output}"
+        );
+        assert!(output.ends_with(", operation op-status\n"), "{output}");
+        // An option the user chose stays.
+        let chosen = "jj --no-pager --color always --ignore-working-copy rebase -r abc";
+        assert_eq!(typed(chosen), "jj --ignore-working-copy rebase -r abc");
     }
 
     #[test]
@@ -1022,23 +1088,12 @@ mod tests {
 
         assert_eq!(details.title(), "Command 2");
         assert_eq!(details.target(), "command 2");
+        assert!(details.rendered().contains("$ jj status"));
         assert!(
             details
                 .rendered()
-                .contains("Command: jj --no-pager --color always status")
+                .contains("exit 1, 1 ms, operation op-status")
         );
-        assert!(details.rendered().contains("Source: log status"));
-        assert!(details.rendered().contains("Status: exit 1"));
-        assert!(details.rendered().contains("Duration: 1 ms"));
-        assert!(details.rendered().contains("Operation: op-status"));
-        assert!(
-            details
-                .rendered()
-                .contains("Summary: exit 1: workspace is stale")
-        );
-        assert!(details.rendered().contains("Stdout:"));
-        assert!(details.rendered().contains("<empty>"));
-        assert!(details.rendered().contains("Stderr:"));
         assert!(details.rendered().contains("workspace is stale"));
     }
 
@@ -1057,12 +1112,9 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("jk  Command History"));
-        assert!(rendered.contains("fail log status"));
-        assert!(rendered.contains("jj status"));
-        assert!(rendered.contains("exit 1: workspace is stale"));
-        assert!(rendered.contains("ok   log load"));
-        assert!(rendered.contains("jj log"));
+        assert!(rendered.contains("jk  command history"), "{rendered}");
+        assert!(rendered.contains("$ jj status"), "{rendered}");
+        assert!(rendered.contains("exit 1"), "{rendered}");
         assert!(rendered.contains("Esc back"));
     }
 
@@ -1099,8 +1151,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("No command history yet."));
-        assert!(rendered.contains("Commands run by jk will appear here."));
+        assert!(rendered.contains("You haven't run anything yet."));
     }
 
     #[test]

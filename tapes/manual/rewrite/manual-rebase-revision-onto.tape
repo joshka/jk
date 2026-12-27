@@ -68,7 +68,7 @@ Screenshot target/manual/manual-rebase-revision-onto-success.png
 State target/manual/manual-rebase-revision-onto-success.json
 Sleep 2s
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1s
 Screenshot target/manual/manual-rebase-revision-onto-history.png
 State target/manual/manual-rebase-revision-onto-history.json

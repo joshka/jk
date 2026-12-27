@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "b732b021ebf0b1a67d3fc8c99bc6fe7a101631e3202bbe0cdd175a1b16c3e0b1"
+      "sha256": "d803c882e4da6d541f4e8f472cf97e0e5577342d3d536fd9a239cf146be6fa49"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -452,7 +452,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/change-edit-failure.mp4",
         "checkpoints": [
           {
@@ -465,21 +465,9 @@
             "png": "target/manual/change-edit-failure-history.png",
             "state": "target/manual/change-edit-failure-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "change-edit-failure",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "change-edit-failure",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
-      "tape_sha256": "765ea7777c0189f4070a703e3b5d7d8045fe13026c991fe7c7a1636779a0fb8d"
+      "tape_sha256": "63f52a271bb13af831c75f0338ef25d125cc89eae51b0b355d4208d09820b46b"
     },
     {
       "id": "change-lifecycle",
@@ -654,13 +642,13 @@
       "title": "Replace a slow refresh and inspect a failure",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-cancel-refresh.tape",
-      "tape_sha256": "d4f981ef715d73cf259cac7df327d352fc3e69138cd05b22c546c6b9a978f61c",
+      "tape_sha256": "cd9df07699e9e02770df950d87a6bdf22fbe84f948d0428e751562dca0df4e0b",
       "manual_slug": "inspect",
       "manual_slugs": [
         "inspect"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-cancel-refresh.mp4",
         "checkpoints": [
           {
@@ -683,19 +671,7 @@
             "png": "target/manual/manual-cancel-refresh-details.png",
             "state": "target/manual/manual-cancel-refresh-details.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "770b8802a4fe3ef42e3b80160985bcbddc76b049",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-cancel-refresh",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-cancel-refresh",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -703,14 +679,14 @@
       "title": "Correct command input and inspect failures",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-mode.tape",
-      "tape_sha256": "d72f0e0ee3f5d6d8eeee6e63f6c81fc07ebcc5563d8da2afd50459c17a8dfdbf",
+      "tape_sha256": "06fc79f19ce99c2ed15190c1ec5ff87b02956b3472d06cf3ca500642f4622afe",
       "manual_slug": "recovery",
       "manual_slugs": [
         "recovery",
         "command-mode"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-command-mode.mp4",
         "checkpoints": [
           {
@@ -733,19 +709,7 @@
             "png": "target/manual/manual-command-mode-history.png",
             "state": "target/manual/manual-command-mode-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-command-mode",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-command-mode",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1137,7 +1101,7 @@
           }
         ]
       },
-      "tape_sha256": "56246156430cb40e4585ce7d32adbb6b06a70fc72dd8da0fddf42f2321f7ece2"
+      "tape_sha256": "e6a87884b1f8974aae0dfa6b4bee02e487cceaa5b3ce530536ea19d6b5ae2075"
     },
     {
       "id": "inspect-log-options",
@@ -1446,7 +1410,7 @@
           }
         ]
       },
-      "tape_sha256": "9366c5b6f27cca605357ee516cbcadcfcb8cc63fb8917d0cedb5b2d31a08b65a"
+      "tape_sha256": "2b9eedaecb7b5699800274034f1407eb78649168cc07a9debb2516b9e8f93b4d"
     },
     {
       "id": "manual-rebase-branch-before",
@@ -1483,7 +1447,7 @@
           }
         ]
       },
-      "tape_sha256": "7498ef204e1fb0f8a6928eac0268d2df419760f7197b510e1bfe4ea166134b0f"
+      "tape_sha256": "3f2cc0c6e2c926435c1f3bfd73baca72fc9dc889fe96ce303e87ae4d642a71b3"
     },
     {
       "id": "manual-rebase-branch-onto",
@@ -1520,7 +1484,7 @@
           }
         ]
       },
-      "tape_sha256": "684ee521b5cb8cf16c8c4bde4c24b7f1879838f385ae0090043753bae69f44c9"
+      "tape_sha256": "b605c9224e78972fdd84350e2bdd397a50fc63e80f7d4c3946c42eb6392400fa"
     },
     {
       "id": "manual-rebase-revision-after",
@@ -1557,7 +1521,7 @@
           }
         ]
       },
-      "tape_sha256": "e78403bc043b53bee047abe9f435fc1be757b25a8fb507e636621313c7b8f98f"
+      "tape_sha256": "1d57ef98666f10081f9e729b7bc6d0d33030284108a96784ec0687afc407bd10"
     },
     {
       "id": "manual-rebase-revision-before",
@@ -1594,7 +1558,7 @@
           }
         ]
       },
-      "tape_sha256": "359a88b5ff6f49c864bd2ac0a96a5413a997ebfd18833acc22a7701e7a80a697"
+      "tape_sha256": "1df31c543aba91a877d0f29b3cbcc88e504d539c5164946a946308f2f6fc892d"
     },
     {
       "id": "manual-rebase-revision-onto",
@@ -1631,7 +1595,7 @@
           }
         ]
       },
-      "tape_sha256": "28aa22b043e04dc3a31be03c3fa22509648f68511c31febb6b13f8e08692b104"
+      "tape_sha256": "51b65d6a11eddf511e5ff391e7b6581c34faba558487b6bc595d5435b79db174"
     },
     {
       "id": "manual-rebase-source-after",
@@ -1668,7 +1632,7 @@
           }
         ]
       },
-      "tape_sha256": "5a14e1df8a7f0276c3e9b0891b99eb17647dc2e903c4584e36ff395defd5a1ec"
+      "tape_sha256": "0f0daebf59ba5b4b409d12f5ad88f76e7216cbbd05df2376fd439ce24ca55dbe"
     },
     {
       "id": "manual-rebase-source-before",
@@ -1705,7 +1669,7 @@
           }
         ]
       },
-      "tape_sha256": "461fe6ca247f7992175ca6962151d75950680bb1deff9151be78f4afb17096b6"
+      "tape_sha256": "6933a1fa569be83527825da404678838f229f6e0c05188f665af391995a5a480"
     },
     {
       "id": "manual-rebase-source-onto",
@@ -1742,7 +1706,7 @@
           }
         ]
       },
-      "tape_sha256": "b2a42a56d6ec37f027d894801ec7b201d08a7c5abbd0130521151135810290d1"
+      "tape_sha256": "ad2a9c98b68cf8a8a2aa50eec5e4de0189d8a64da390ea7e963d79d5abb461be"
     },
     {
       "id": "manual-restore",
@@ -1793,7 +1757,7 @@
       "title": "Rebase from an earlier operation while preserving working-copy files",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-historical.tape",
-      "tape_sha256": "6ec7ea723878349985e3ef55f2e6ce6e70c7445cd6cc88c8a3d76de872c79f96",
+      "tape_sha256": "12fa72620661481008bade2bdb65fe12e3cdbe5cbd0a54728c34d387225c1d3a",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1830,7 +1794,7 @@
       "title": "Rebase history while leaving working-copy files unchanged",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-ignore.tape",
-      "tape_sha256": "eed046b7e759fdad05c3c680d1e9a73f89ac9ea13b1bd10839a1de81d38f4fe1",
+      "tape_sha256": "62415e9717b9c1ce340ff43f73d9a9b0fc99133566bec5daee7fe29d0c382eba",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1867,7 +1831,7 @@
       "title": "Review immutable protection before overriding it",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-immutable.tape",
-      "tape_sha256": "07eee3cc6c0084287708b3a28f116de038b73856efb072e272198d9c1f35dc90",
+      "tape_sha256": "c1e3863856c2c77962025ef02ca64fa405c660946730e3db40358380cfb7d6b8",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -2148,7 +2112,7 @@
           }
         ]
       },
-      "tape_sha256": "ecd0206433a0e0eed7acb5f285fd9f8f39d4a80fe2d645175bd6207cd520de22"
+      "tape_sha256": "9d461be718c7fb4c29a2eb673975f730013ae3c78b819d5272fdd987479b9485"
     },
     {
       "id": "workspaces-stale",
@@ -3704,7 +3668,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1351
+          "line": 1359
         }
       ],
       "scenario_ids": [

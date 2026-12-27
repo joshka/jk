@@ -49,7 +49,7 @@ Screenshot target/manual/manual-cancel-refresh-failure.png
 State target/manual/manual-cancel-refresh-failure.json
 Sleep 2s
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Enter
 Wait+Screen "fixture refresh failed"
 Sleep 1s

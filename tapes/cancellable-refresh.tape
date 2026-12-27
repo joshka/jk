@@ -78,7 +78,7 @@ State target/dogfood-artifacts/betamax/cancellable-refresh-03-failure.json
 
 Caption "Command History retains the complete failure reason."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Enter
 Wait+Screen "fixture refresh failed"
 Sleep 700ms

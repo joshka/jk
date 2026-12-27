@@ -65,7 +65,7 @@ State target/dogfood-artifacts/betamax/external-command-failure-20260919.json
 
 Caption "Failures remain available in Command History with external identity and status."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Wait+Screen "external command"
 Sleep 2s
 Screenshot target/dogfood-artifacts/betamax/external-command-history-20260919.png

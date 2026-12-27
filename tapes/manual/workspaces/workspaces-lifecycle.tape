@@ -90,14 +90,14 @@ State target/manual/workspaces-lifecycle-collision.json
 
 Caption "Command History opens on the last successful operation. Home selects the newest failed command."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Home
 Sleep 2s
 Enter
-Wait+Screen "Status: exit 1"
+Wait+Screen "exit 1, "
 Sleep 3s
 Backspace
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Backspace
 Wait+Screen "jk  workspace list"
 

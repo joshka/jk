@@ -194,6 +194,9 @@ sits on a deeper background, so its text gains contrast.
 
 Rows are jj's own line for the thing, so a bookmark looks as it does in `jj bookmark list`.
 
+Command history reads like a shell's: what the user ran, newest first. The reads jk makes to draw its
+screens stay hidden until `a`, unless they failed.
+
 ### Graphs and forecasts
 
 - Join graph lines with the branch-drawing characters (U+F5D0 to U+F60D) where the terminal is known

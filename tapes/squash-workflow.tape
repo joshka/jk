@@ -69,7 +69,7 @@ State target/dogfood-artifacts/betamax/squash-workflow-complete.json
 
 Caption "Command History records the squash and its resulting operation."
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/squash-workflow-history.png
 State target/dogfood-artifacts/betamax/squash-workflow-history.json

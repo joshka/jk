@@ -63,7 +63,7 @@ Sleep 2s
 Enter
 Wait+Screen "jj rebase failed"
 Type "C"
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Enter
 Wait+Screen "immutable"
 Caption "Command history retains the full explanation: this source is immutable."
@@ -72,7 +72,7 @@ Screenshot target/manual/manual-run-options-immutable-rejected.png
 State target/manual/manual-run-options-immutable-rejected.json
 Sleep 2s
 Backspace
-Wait+Screen "Command History"
+Wait+Screen "command history"
 Backspace
 Wait+Screen "Rebase source"
 Type "R"

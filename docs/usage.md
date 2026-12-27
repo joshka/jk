@@ -187,7 +187,9 @@ stdout, and stderr using the same rules as `jj` commands.
 
 ## Inspect History And Operations
 
-1. Press `C`.
+1. Press `C`. It lists the commands you ran, newest first, as a shell's history would, and shows the
+   selected one's output below.
+1. Press `a` to include the reads `jk` makes to draw its screens. One that failed is always listed.
 1. Press `Enter` to inspect argv, output, status, duration, and operation metadata.
 1. Press `o` to open the recorded operation. If the selected record has no operation id, `jk` opens
    Operation Log instead.

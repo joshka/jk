@@ -240,7 +240,7 @@ fn question(view: &AppView) -> Option<Question> {
             let row = view.selected_row()?;
             let snapshot = row.details.clone().into_snapshot();
             Some(Question {
-                command: snapshot.title().to_lowercase(),
+                command: "output".to_owned(),
                 subject: String::new(),
                 ask: Ask::Text(snapshot.rendered().to_owned()),
             })

@@ -363,6 +363,14 @@ fn handle_key(
         InputModeResult::Unhandled if state.reader.input(state.views.active(), key) => {
             return DispatchResult::Continue;
         }
+        InputModeResult::Unhandled if key.code == KeyCode::Char('a') => {
+            // Help lists this from the shared key table.
+            if let AppView::CommandHistory { view } = state.views.active_mut() {
+                view.toggle_quiet();
+                return DispatchResult::Continue;
+            }
+            AppKey::from_crossterm(key)
+        }
         // Escape leaves what was opened last. Only the first screen has nothing to go back to.
         InputModeResult::Unhandled if key.code == KeyCode::Esc && state.views.has_parent() => {
             AppKey::Back
@@ -2786,6 +2794,7 @@ mod tests {
             SourceAction::InitialLoad,
         );
         let mut view = CommandHistoryView::new(CommandHistorySnapshot::new(Vec::new()));
+        view.toggle_quiet();
 
         let transition =
             apply_command_history_action(&mut view, &history, jk_tui::log_view::LogAction::Refresh);
@@ -2822,12 +2831,9 @@ mod tests {
             SourceAction::OpenStatus,
             Some("op-status"),
         );
-        let mut state = AppState::with_history(
-            AppView::CommandHistory {
-                view: CommandHistoryView::new(command_history_snapshot(&history)),
-            },
-            history,
-        );
+        let mut view = CommandHistoryView::new(command_history_snapshot(&history));
+        view.toggle_quiet();
+        let mut state = AppState::with_history(AppView::CommandHistory { view }, history);
 
         push_selected_command_history_details(&mut state);
 
@@ -2879,12 +2885,9 @@ mod tests {
             SourceAction::DescribeRevision,
             Some("abc123op"),
         );
-        let mut state = AppState::with_history(
-            AppView::CommandHistory {
-                view: CommandHistoryView::new(command_history_snapshot(&history)),
-            },
-            history,
-        );
+        let mut view = CommandHistoryView::new(command_history_snapshot(&history));
+        view.toggle_quiet();
+        let mut state = AppState::with_history(AppView::CommandHistory { view }, history);
         let source = JjOperation::default();
 
         open_command_history_operation_with_runner(
@@ -2915,12 +2918,9 @@ mod tests {
             SourceView::Log,
             SourceAction::InitialLoad,
         );
-        let mut state = AppState::with_history(
-            AppView::CommandHistory {
-                view: CommandHistoryView::new(command_history_snapshot(&history)),
-            },
-            history,
-        );
+        let mut view = CommandHistoryView::new(command_history_snapshot(&history));
+        view.toggle_quiet();
+        let mut state = AppState::with_history(AppView::CommandHistory { view }, history);
         let source = JjOperation::default();
 
         open_command_history_operation_with_runner(

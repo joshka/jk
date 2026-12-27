@@ -154,6 +154,7 @@ enum ActionId {
     Collapse,
     ScrollAnswer,
     HideAnswer,
+    QuietCommands,
     OpenShow,
     OpenDiff,
     OpenLog,
@@ -219,6 +220,7 @@ const fn default_help_group(action: ActionId) -> HelpGroup {
         | ActionId::SwitchLogCommand
         | ActionId::ViewOptions
         | ActionId::HideAnswer
+        | ActionId::QuietCommands
         | ActionId::OpenFileList
         | ActionId::File
         | ActionId::Hunk
@@ -291,6 +293,7 @@ impl ActionId {
             Self::Collapse => "Collapse change",
             Self::ScrollAnswer => "Scroll the lower pane",
             Self::HideAnswer => "Hide the lower pane",
+            Self::QuietCommands => "Show background commands",
             Self::OpenShow => "Open show",
             Self::OpenDiff => "Open diff",
             Self::OpenLog => "Open log",
@@ -990,6 +993,13 @@ const COMMAND_HISTORY_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::Navigation),
     SCROLL_ANSWER,
     HIDE_ANSWER,
+    KeyBinding::new(
+        ActionId::QuietCommands,
+        "a",
+        "show or hide background commands",
+    )
+    .with_family(CommandFamily::History)
+    .with_aliases(&["all", "quiet", "reads", "hidden"]),
     KeyBinding::new(
         ActionId::ReturnBack,
         "Backspace, Esc",
@@ -1746,6 +1756,12 @@ mod tests {
         assert!(status.contains("a actions"));
         assert!(!status.contains("e edit"));
         assert!(!status.contains("j/k move"));
+    }
+
+    #[test]
+    fn command_history_help_lists_the_key_for_background_commands() {
+        let row = discovery_row_for_key(&discovery_rows(BindingContext::CommandHistory), "a");
+        assert_eq!(row.action, "Show background commands");
     }
 
     #[test]
