@@ -381,6 +381,12 @@ impl RunOptionsDialog {
             .saturating_sub(body_area.height);
         self.scroll = self.scroll.min(self.max_scroll);
         frame.render_widget(paragraph.scroll((self.scroll, 0)), body_area);
+        jk_tui::scrollbar::in_panel(
+            frame,
+            body_area,
+            usize::from(self.max_scroll) + usize::from(body_area.height),
+            usize::from(self.scroll),
+        );
         self.render_footer(frame, inner);
     }
 

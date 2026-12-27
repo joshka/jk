@@ -240,6 +240,17 @@ impl Change {
         scroll
     }
 
+    /// The rows of the whole change, once it is drawn.
+    #[must_use]
+    pub fn row_count(&self) -> usize {
+        let rows = if self.diff.files().is_empty() {
+            0
+        } else {
+            self.state.row_count()
+        };
+        self.files_start() + rows
+    }
+
     /// The row where the files start, after the description.
     #[must_use]
     pub fn files_start(&self) -> usize {

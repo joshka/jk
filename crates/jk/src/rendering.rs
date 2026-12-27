@@ -384,7 +384,20 @@ fn render_help(frame: &mut ratatui::Frame<'_>, context: BindingContext, offset: 
     *offset = first;
     // Sized from all of it, so that it stays put while different rows scroll into view.
     let (all, _) = help_page(context, 0, width, usize::MAX);
-    render_mode_overlay_with_sizing(frame, HELP, &lines, &all);
+    let overlay = render_mode_overlay_with_sizing(frame, HELP, &lines, &all);
+    if let Some(overlay) = overlay
+        && lines.len() < all.len()
+    {
+        // The title and a gap come before the keys, and the count of rows after them.
+        let shown = u16::try_from(lines.len() - 1).unwrap_or(u16::MAX);
+        let body = Rect {
+            y: overlay.y + 2,
+            width: overlay.width.saturating_sub(2),
+            height: shown.min(overlay.height.saturating_sub(2)),
+            ..overlay
+        };
+        jk_tui::scrollbar::in_panel(frame, body, all.len(), first);
+    }
 }
 
 fn clear_overlay_status_row(frame: &mut ratatui::Frame<'_>) {

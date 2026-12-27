@@ -12,7 +12,7 @@ use jk_tui::command_discovery::{BindingContext, MenuAction, hints};
 use jk_tui::log_view::LogAction;
 use jk_tui::split::{self, ListSize};
 use jk_tui::styles::TITLE;
-use jk_tui::surface;
+use jk_tui::{scrollbar, surface};
 use ratatui::Frame;
 use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Line, Span};
@@ -532,12 +532,19 @@ impl Reader {
             height: area.height.saturating_sub(top),
             ..area
         };
+        // The answer's last column is free on every row, so the scrollbar goes there.
         let body = answer_text(body);
+        let beside_bar = Rect {
+            x: area.x,
+            width: area.width.saturating_sub(1),
+            ..body
+        };
         let height = usize::from(body.height);
         self.page = height;
-        match &mut self.body {
+        let rows = match &mut self.body {
             Body::Text(text) => {
-                let last = text.lines().count().saturating_sub(height);
+                let rows = text.lines().count();
+                let last = rows.saturating_sub(height);
                 self.scroll = self.scroll.min(last);
                 let offset = u16::try_from(self.scroll).unwrap_or(u16::MAX);
                 let paragraph = Paragraph::new(jk_tui::rendered_text(text)).scroll((offset, 0));
@@ -552,12 +559,15 @@ impl Reader {
                         .and_then(|line| line.checked_sub(self.scroll));
                     surface::mark_matches(frame, body, &search.query, current);
                 }
+                rows
             }
             Body::Change(change) => {
                 change.set_full(!docked);
                 self.scroll = change.render(frame, body, self.scroll, self.side_by_side);
+                change.row_count()
             }
-        }
+        };
+        scrollbar::beside(frame, beside_bar, rows, self.scroll);
     }
 }
 

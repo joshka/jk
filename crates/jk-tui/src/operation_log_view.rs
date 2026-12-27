@@ -16,6 +16,7 @@ use ratatui::widgets::Paragraph;
 use crate::chrome::ViewChrome;
 use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::rendered_log::rendered_text;
+use crate::scrollbar;
 use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor, paint_extent};
 
 const DEFAULT_TITLE: &str = "jj op log";
@@ -393,6 +394,12 @@ impl OperationLogView {
             }
             paint_cursor(frame, gutter, selected_line, self.scroll_offset, true);
         }
+        scrollbar::beside(
+            frame,
+            content,
+            self.snapshot.rendered_lines.len(),
+            self.scroll_offset,
+        );
     }
 
     fn visible_text(&self) -> Text<'_> {

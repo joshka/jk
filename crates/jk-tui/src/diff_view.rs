@@ -9,6 +9,7 @@ use crate::chrome::{ViewChrome, render_help_overlay};
 use crate::diff_state::DiffState;
 use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::rendered_log::rendered_text;
+use crate::scrollbar;
 use crate::selected_row::{interaction_areas, paint_cursor};
 use crate::surface::band_file_headings;
 
@@ -331,6 +332,7 @@ impl DiffView {
 
         let rendered = self.visible_body();
         let text = rendered_text(&rendered);
+        let rows = text.lines.len();
         let scroll = u16::try_from(self.state.scroll_offset()).unwrap_or(u16::MAX);
         let horizontal_scroll = u16::try_from(self.state.horizontal_offset()).unwrap_or(u16::MAX);
         let paragraph = Paragraph::new(text).scroll((scroll, horizontal_scroll));
@@ -352,7 +354,12 @@ impl DiffView {
             );
         }
 
-        band_file_headings(frame, content);
+        // Bands run to the edge, behind the scrollbar.
+        let banded = Rect {
+            width: areas.content.right().saturating_sub(content.x),
+            ..content
+        };
+        band_file_headings(frame, banded);
         if let Some(line) = self.state.selected_visible_line() {
             let cursor_area = Rect {
                 y: body_area.y,
@@ -367,6 +374,7 @@ impl DiffView {
                 focused,
             );
         }
+        scrollbar::beside(frame, body_area, rows, self.state.scroll_offset());
     }
 
     fn visible_body(&self) -> String {

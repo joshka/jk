@@ -374,8 +374,10 @@ Multiple columns are allowed only when they reduce scrolling, remain readable, a
 obvious top-to-bottom reading order. Do not spread short entries across the entire terminal.
 
 Size help from the full document, bounded by the terminal, and keep its rectangle stable while
-scrolling. Show scroll indicators only when content is hidden. Keep close/navigation instructions
-available without duplicating the entire underlying hotbar. Closing help restores exact context.
+scrolling. Show scroll indicators only when content is hidden. Every scrolling region uses the same
+thin scrollbar at its right edge, in a column that stays free so text never moves. Keep
+close/navigation instructions available without duplicating the entire underlying hotbar. Closing
+help restores exact context.
 
 The hotbar prioritizes the next useful actions and a route to help. Drop lower-priority hints before
 wrapping or truncating key labels. It is not a catalog of every binding. Error/progress text must

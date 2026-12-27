@@ -27,6 +27,7 @@ mod keymap;
 mod log_state;
 mod rendered_log;
 mod rendered_state;
+pub mod scrollbar;
 mod selected_row;
 pub mod split;
 pub mod styles;

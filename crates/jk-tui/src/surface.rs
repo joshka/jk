@@ -245,6 +245,18 @@ pub fn supporting() -> Style {
     })
 }
 
+/// A scrollbar's thumb: easy to find, but fainter than any text.
+#[must_use]
+pub fn thumb() -> Style {
+    PALETTE.get().map_or_else(
+        || Style::new().fg(Color::DarkGray),
+        |palette| {
+            let faint = tint::mix(palette.foreground, palette.background, 0.6);
+            Style::new().fg(color(faint))
+        },
+    )
+}
+
 /// The dialog surface, when the terminal's colors are known.
 #[must_use]
 pub fn dialog_surface() -> Option<Style> {

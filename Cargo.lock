@@ -928,6 +928,7 @@ dependencies = [
  "ratatui",
  "ratatui-diff",
  "textwrap",
+ "tui-scrollbar",
 ]
 
 [[package]]
@@ -2161,6 +2162,16 @@ dependencies = [
  "thread_local",
  "tracing",
  "tracing-core",
+]
+
+[[package]]
+name = "tui-scrollbar"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c9ab2280aad13c3c49227037f2eb19c9274c0669327dfbc188280458ede6a72"
+dependencies = [
+ "document-features",
+ "ratatui-core",
 ]
 
 [[package]]
