@@ -212,9 +212,9 @@ If a workspace directory is missing, `jk` displays an error and keeps the worksp
 
 ## Inspect Bookmarks And Remote Safety
 
-Press `B` from the log to inspect local and remote bookmark rows. The bookmark view keeps remote,
-tracking, deleted, and conflicted rows visible while limiting local mutations to unambiguous local
-bookmarks.
+Press `B` from the log to list bookmarks as `jj bookmark list` prints them. A remote bookmark is left
+out when it matches its local one. Untracked, deleted, and conflicted rows stay visible, while local
+mutations are limited to unambiguous local bookmarks.
 
 - `c` opens a create-bookmark prompt, then a confirmation preview.
 - `m` edits the selected bookmark's target and opens a move preview.

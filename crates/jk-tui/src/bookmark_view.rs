@@ -61,6 +61,8 @@ pub struct BookmarkRow {
     pub conflicted: bool,
     /// Whether a tracked remote has exactly the same target as its local bookmark.
     pub synchronized: bool,
+    /// The row as jj prints it.
+    pub rendered: String,
 }
 
 impl BookmarkRow {
@@ -76,7 +78,15 @@ impl BookmarkRow {
             removed_targets: Vec::new(),
             conflicted,
             synchronized: false,
+            rendered: String::new(),
         }
+    }
+
+    /// Sets the row as jj prints it.
+    #[must_use]
+    pub fn with_rendered(mut self, rendered: impl Into<String>) -> Self {
+        self.rendered = rendered.into();
+        self
     }
 
     /// Sets the remote name.
@@ -363,9 +373,9 @@ impl BookmarkView {
         let (gutter, content) = interaction_areas(areas.content);
         self.keep_selected_in_view(usize::from(areas.content.height));
         let fallback_status = if area.width >= 90 {
-            "Enter inspect  c create  m move  x delete  F fetch  P dry-run  ? help  Esc back"
+            "enter show  c create  m move  x delete  F fetch  P dry-run  ? help  Esc back"
         } else {
-            "Enter inspect  c create  F fetch  ? help  Esc back"
+            "enter show  c create  F fetch  ? help  Esc back"
         };
         let status = self.status_message.as_deref().unwrap_or(fallback_status);
         ViewChrome::new(self.snapshot.title(), status).render(frame, areas);
@@ -435,6 +445,10 @@ impl BookmarkView {
 }
 
 fn bookmark_line(row: &BookmarkRow) -> Line<'static> {
+    if !row.rendered.is_empty() {
+        let lines = crate::rendered_text(&row.rendered).lines;
+        return lines.into_iter().next().unwrap_or_default();
+    }
     let name = row.remote.as_ref().map_or_else(
         || row.name.clone(),
         |remote| format!("{}@{remote}", row.name),
@@ -499,6 +513,20 @@ mod tests {
         assert_eq!(
             view.selected_row().map(|row| row.name.as_str()),
             Some("two")
+        );
+    }
+
+    #[test]
+    fn a_row_is_the_line_jj_printed() {
+        let printed = row("main", "abc").with_rendered("\u{1b}[35mmain\u{1b}[39m: abc Do it");
+        let line = bookmark_line(&printed);
+        assert_eq!(line.to_string(), "main: abc Do it");
+        assert_eq!(line.spans[0].style.fg, Some(ratatui::style::Color::Magenta));
+        // Without one, the row is put together from the record.
+        assert!(
+            bookmark_line(&row("main", "abc"))
+                .to_string()
+                .starts_with("main")
         );
     }
 

@@ -219,8 +219,10 @@ fn question(view: &AppView) -> Option<Question> {
         AppView::Bookmarks { view } => {
             let row = view.selected_row()?;
             let target = row.normal_target()?;
+            let remote = row.remote.iter().map(|remote| format!("@{remote}"));
+            let remote = remote.collect::<String>();
             Some(jj(
-                format!("log -r trunk()..{}", row.name),
+                format!("log -r trunk()..{}{remote}", row.name),
                 String::new(),
                 &["log", "-r", &format!("trunk()..{target} | {target}")],
             ))
@@ -280,6 +282,16 @@ mod tests {
         assert_eq!(question.command, "show one");
         assert_eq!(question.subject, "Do one");
         assert!(matches!(question.ask, Ask::Jj(argv) if argv[..2] == ["show", "commit-one"]));
+    }
+
+    #[test]
+    fn a_remote_bookmark_is_named_with_its_remote() {
+        use jk_tui::bookmark_view::{BookmarkRow, BookmarkView, BookmarkViewSnapshot};
+
+        let row = BookmarkRow::new("main", vec!["abc".to_owned()]).with_remote("origin");
+        let view = BookmarkView::new(BookmarkViewSnapshot::new(vec![row]));
+        let question = question(&AppView::Bookmarks { view }).expect("a question");
+        assert_eq!(question.command, "log -r trunk()..main@origin");
     }
 
     #[test]

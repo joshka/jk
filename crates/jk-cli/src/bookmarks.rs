@@ -8,7 +8,9 @@ use thiserror::Error;
 
 use crate::command::{JjCommandRunner, SystemJjCommandRunner};
 
-const BOOKMARK_LIST_TEMPLATE: &str = r#"json(self) ++ "\n""#;
+/// The record, then the line `jj bookmark list` would print for it.
+const BOOKMARK_LIST_TEMPLATE: &str =
+    r#"json(self) ++ "\t" ++ format_commit_ref(self, "bookmark") ++ "\n""#;
 
 /// A parsed bookmark-list snapshot.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -38,6 +40,8 @@ pub struct BookmarkRef {
     pub tracked: bool,
     /// Whether the remote and local tracking targets have identical merge terms.
     pub synchronized: bool,
+    /// The reference as jj prints it, colors included; empty if jj printed only the record.
+    pub rendered: String,
 }
 
 impl BookmarkRef {
@@ -106,6 +110,7 @@ impl TryFrom<BookmarkRecord> for BookmarkRef {
             tracking_targets: tracking_targets.into_iter().step_by(2).flatten().collect(),
             tracked,
             synchronized,
+            rendered: String::new(),
         })
     }
 }
@@ -185,7 +190,7 @@ impl JjBookmarks {
     #[must_use]
     pub fn list_spec(&self) -> JjCommandSpec {
         let output = OutputPolicy {
-            color: ColorPolicy::Never,
+            color: ColorPolicy::Always,
             ..OutputPolicy::default()
         };
         self.with_repository_if_configured(
@@ -272,23 +277,34 @@ fn exact_bookmark_pattern(name: &str) -> String {
 ///
 /// Returns an error when a non-empty line is not valid JSON or lacks a bookmark name.
 pub fn parse_bookmark_list(stdout: &str) -> Result<Vec<BookmarkRef>, BookmarkParseError> {
-    let mut bookmarks = Vec::new();
+    let mut bookmarks = Vec::<BookmarkRef>::new();
     for (index, line) in stdout.lines().enumerate() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        let record = serde_json::from_str::<BookmarkRecord>(line).map_err(|source| {
+        // A conflicted bookmark lists its targets on indented lines of their own.
+        let Some(start) = line.find('{').filter(|_| line.contains("\"name\"")) else {
+            if line.trim().is_empty() || (line.starts_with(' ') && !bookmarks.is_empty()) {
+                continue;
+            }
+            return Err(BookmarkParseError::Json {
+                line: index + 1,
+                detail: "not a bookmark record".to_owned(),
+            });
+        };
+        let (record, rendered) = line[start..]
+            .split_once('\t')
+            .unwrap_or_else(|| (&line[start..], ""));
+        let record = serde_json::from_str::<BookmarkRecord>(record).map_err(|source| {
             BookmarkParseError::Json {
                 line: index + 1,
                 detail: source.to_string(),
             }
         })?;
-        bookmarks.push(BookmarkRef::try_from(record).map_err(|error| {
-            BookmarkParseError::Record {
+        let mut bookmark =
+            BookmarkRef::try_from(record).map_err(|error| BookmarkParseError::Record {
                 line: index + 1,
                 detail: error.to_string(),
-            }
-        })?);
+            })?;
+        rendered.clone_into(&mut bookmark.rendered);
+        bookmarks.push(bookmark);
     }
     Ok(bookmarks)
 }
@@ -409,7 +425,7 @@ mod tests {
             vec![
                 "--no-pager",
                 "--color",
-                "never",
+                "always",
                 "--repository",
                 "/tmp/repo",
                 "bookmark",
@@ -438,6 +454,29 @@ mod tests {
         assert!(rows[2].tracked);
         assert_eq!(rows[3].normal_target(), None);
         assert_eq!(rows[4].normal_target(), None);
+    }
+
+    #[test]
+    fn a_record_keeps_the_line_jj_printed_after_it() {
+        let rows = parse_bookmark_list(
+            "\u{1b}[1m{\"name\":\"main\",\"target\":[\"abc\"]}\t\u{1b}[35mmain\u{1b}[39m: abc Do it\n\
+             {\"name\":\"split\",\"target\":[\"left\",\"old\",\"right\"]}\tsplit (conflicted):\n\
+             \x20 - old\n\
+             \x20 + left\n\
+             \x20 + right\n\
+             {\"name\":\"next\",\"target\":[\"def\"]}\n",
+        )
+        .expect("bookmark records with jj's own lines");
+        let rendered = rows.iter().map(|row| row.rendered.as_str());
+        assert_eq!(
+            rendered.collect::<Vec<_>>(),
+            [
+                "\u{1b}[35mmain\u{1b}[39m: abc Do it",
+                "split (conflicted):",
+                ""
+            ]
+        );
+        assert!(rows[1].conflicted);
     }
 
     #[test]

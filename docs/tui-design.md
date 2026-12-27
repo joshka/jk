@@ -192,6 +192,8 @@ sits on a deeper background, so its text gains contrast.
 - When a command needs a second object, choose it in the list. Label each row with its part, such as
   `moves` and `onto this`, and show the command as it changes.
 
+Rows are jj's own line for the thing, so a bookmark looks as it does in `jj bookmark list`.
+
 ### Graphs and forecasts
 
 - Join graph lines with the branch-drawing characters (U+F5D0 to U+F60D) where the terminal is known
