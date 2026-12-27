@@ -30,7 +30,7 @@ Enter
 Wait+Screen "Container workspace review"
 Sleep 2s
 Type "s"
-Wait+Screen "jj status"
+Wait+Screen "jk status"
 Wait+Screen "No working copy"
 Sleep 3s
 Screenshot target/manual/startup-container-missing.png
@@ -54,7 +54,7 @@ State target/manual/startup-container-recovered-log.json
 
 Caption "Status now shows the default child's working copy and its parent."
 Type "s"
-Wait+Screen "jj status"
+Wait+Screen "jk status"
 Wait+Screen "Working copy  (@)"
 Sleep 3s
 Screenshot target/manual/startup-container-status.png
@@ -62,7 +62,7 @@ State target/manual/startup-container-status.json
 Backspace
 Wait+Screen "H home"
 Type "W"
-Wait+Screen "jj workspace list"
+Wait+Screen "jk workspace list"
 Wait+Screen "default"
 Caption "The workspace list identifies default as the active repository scope."
 Sleep 3s

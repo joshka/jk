@@ -62,7 +62,7 @@ Sleep 2s
 Escape
 Caption "B opens bookmarks. F selects a remote and shows the native fetch confirmation."
 Type "B"
-Wait+Screen "jj bookmark list"
+Wait+Screen "jk bookmark list"
 Type "F"
 Wait+Screen "Fetch from remote"
 Enter

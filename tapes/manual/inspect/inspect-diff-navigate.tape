@@ -22,7 +22,7 @@ Enter
 Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" diff -r @ --color-words"
 Enter
-Wait+Screen "jk jj diff -r @ --color-words"
+Wait+Screen "jk diff -r @ --color-words"
 Show
 
 Caption "Review the working-copy patch against its parent before making a source-control decision."
@@ -78,7 +78,7 @@ Type "]"
 Type "r"
 
 Caption "Refresh rereads the same revision. Inspection and folding have changed no repository data."
-Wait+Screen "jk jj diff -r @ --color-words"
+Wait+Screen "jk diff -r @ --color-words"
 Wait+Screen "cacheLimit"
 Sleep 2500ms
 Screenshot target/manual/inspect-diff-navigate-refreshed.png

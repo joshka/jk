@@ -31,7 +31,7 @@ Sleep 200ms
 
 Type "\"$bin\" -R \"$fixture\" diff @-"
 Enter
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Sleep 1100ms
 Show
 Screenshot target/dogfood-artifacts/readme-media/jk-diff-v3.png

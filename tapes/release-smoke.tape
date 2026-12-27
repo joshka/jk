@@ -50,7 +50,7 @@ Sleep 1500ms
 Caption "Command mode accepts direct jj commands without leaving the TUI."
 Type "\"$bin\" -R \"$fixture\" -n 5"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 500ms
 Type ":"
 Sleep 200ms
@@ -65,7 +65,7 @@ Sleep 1500ms
 Caption "Failed jj commands stay visible as recoverable command output."
 Type "\"$bin\" -R \"$fixture\" -n 5"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 500ms
 Type ":"
 Sleep 200ms
@@ -80,7 +80,7 @@ Sleep 1500ms
 Caption "Inline description editing saves directly with Enter."
 Type "\"$bin\" -R \"$fixture\" -n 5"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 500ms
 Type "a"
 Wait+Screen "Actions"

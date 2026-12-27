@@ -89,6 +89,7 @@ pub struct RenderedView {
     status_message: Option<String>,
     help_visible: bool,
     body_style: RenderedBodyStyle,
+    literal_title: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -107,6 +108,7 @@ impl RenderedView {
             status_message: None,
             help_visible: false,
             body_style: RenderedBodyStyle::Plain,
+            literal_title: false,
         }
     }
 
@@ -116,6 +118,16 @@ impl RenderedView {
         Self {
             body_style: RenderedBodyStyle::CommandOutput,
             ..Self::new(snapshot)
+        }
+    }
+
+    /// Creates a command-result view for an external command, keeping its program name in the
+    /// title.
+    #[must_use]
+    pub fn external_command_output(snapshot: InspectionSnapshot) -> Self {
+        Self {
+            literal_title: true,
+            ..Self::command_output(snapshot)
         }
     }
 
@@ -215,7 +227,8 @@ impl RenderedView {
             .or(self.status_message.as_deref())
             .or(search_status.as_deref())
             .unwrap_or(&fallback_status);
-        let chrome = ViewChrome::new(self.state.title(), status);
+        let chrome =
+            ViewChrome::new(self.state.title(), status).with_literal_title(self.literal_title);
         chrome.render(frame, areas);
 
         let body = self.state.visible_body(self.status_message.as_deref());
@@ -422,6 +435,22 @@ mod tests {
         assert_eq!(buffer[(47, 4)].bg, COMMAND_SECTION_BACKGROUND);
         assert_eq!(buffer[(47, 10)].bg, COMMAND_ACTION_BACKGROUND);
         assert!(!buffer_to_string(buffer).contains('│'));
+    }
+
+    #[test]
+    fn only_external_command_output_keeps_jj_in_the_title() {
+        let snapshot = InspectionSnapshot::new("jj log", "").with_title("jj log");
+        for (mut view, expected) in [
+            (RenderedView::command_output(snapshot.clone()), "jk log "),
+            (
+                RenderedView::external_command_output(snapshot),
+                "jk jj log ",
+            ),
+        ] {
+            let mut terminal = Terminal::new(TestBackend::new(32, 8)).expect("terminal");
+            terminal.draw(|frame| view.render(frame)).expect("draw");
+            assert!(buffer_line(terminal.backend().buffer(), 0).starts_with(expected));
+        }
     }
 
     #[test]

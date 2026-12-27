@@ -622,7 +622,7 @@ mod tests {
         assert!(draw_result.is_ok());
 
         let rendered = buffer_to_string(terminal.backend().buffer());
-        assert!(rendered.contains("jk jj op log"));
+        assert!(rendered.contains("jk op log"));
         assert!(rendered.contains("@ op2"));
         assert!(rendered.contains("describe change"));
         assert!(rendered.contains("enter show"));

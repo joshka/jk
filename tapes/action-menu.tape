@@ -32,7 +32,7 @@ Show
 Caption "The action menu groups shipped change and recovery actions."
 Type "\"$bin\" -R \"$fixture\" -n 3"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 800ms
 Type "a"
 Wait+Screen "Actions"
@@ -67,7 +67,7 @@ Sleep 300ms
 Caption "Describe uses the terminal cursor and saves on Enter without a second confirmation."
 Type "\"$bin\" -R \"$fixture\" -n 3"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 500ms
 Type "a"
 Wait+Screen "Actions"

@@ -38,7 +38,7 @@ State target/dogfood-artifacts/betamax/design-proof-narrow-help.json
 
 Escape
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 State target/dogfood-artifacts/betamax/design-proof-narrow-diff-ready.json
 Wait+Screen "diff details"
 Sleep 700ms

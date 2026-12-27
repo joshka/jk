@@ -29,7 +29,7 @@ Enter
 Wait+Line
 Type "clear && exec \"$bin\" -R \"$JK_DEMO_REPO\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Wait+Screen "Experiment with forecast caching"
 Sleep 2s
 Caption "A small forecast service"

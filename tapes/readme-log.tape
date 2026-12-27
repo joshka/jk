@@ -31,7 +31,7 @@ Sleep 200ms
 
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 1s
 Show
 Screenshot target/dogfood-artifacts/readme-media/jk-log-v3.png
@@ -59,7 +59,7 @@ Screenshot target/dogfood-artifacts/readme-media/jk-log-expanded-v3.png
 State target/dogfood-artifacts/readme-media/jk-log-expanded-v3.json
 
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Sleep 1200ms
 Type "}"
 Sleep 700ms
@@ -80,7 +80,7 @@ Sleep 900ms
 Type "+"
 Sleep 800ms
 Type "H"
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 900ms
 Hide
 Type "q"

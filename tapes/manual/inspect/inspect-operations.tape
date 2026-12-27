@@ -29,7 +29,7 @@ Caption "o opens repository operations: snapshots of source-control actions, not
 Type "o"
 
 Caption "Choose an operation to understand what changed in repository metadata and history."
-Wait+Screen "jk jj op log"
+Wait+Screen "jk op log"
 Sleep 2500ms
 Screenshot target/manual/inspect-operations-log.png
 State target/manual/inspect-operations-log.json
@@ -38,7 +38,7 @@ Caption "Enter inspects the selected operation without restoring it."
 Enter
 
 Caption "Operation show records the action and affected changes. Read it before considering recovery."
-Wait+Screen "jk jj op show"
+Wait+Screen "jk op show"
 Sleep 2500ms
 Screenshot target/manual/inspect-operations-show.png
 State target/manual/inspect-operations-show.json
@@ -48,20 +48,20 @@ Type "candidate"
 Enter
 Sleep 2s
 Type "L"
-Wait+Screen "jk jj op log"
+Wait+Screen "jk op log"
 Caption "d compares the selected operation with its parent operation."
 Type "d"
 
 Caption "Operation diff makes the recorded repository transition inspectable."
-Wait+Screen "jk jj op diff"
+Wait+Screen "jk op diff"
 Sleep 2500ms
 Screenshot target/manual/inspect-operations-diff.png
 State target/manual/inspect-operations-diff.json
 
 Type "L"
-Wait+Screen "jk jj op log"
+Wait+Screen "jk op log"
 Type "r"
-Wait+Screen "jk jj op log"
+Wait+Screen "jk op log"
 Sleep 2s
 Escape
 

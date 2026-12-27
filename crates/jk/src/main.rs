@@ -1234,7 +1234,7 @@ fn run_external_command_mode_with_runner<R: ExternalCommandRunner>(
     let result = runner.run(&spec);
     let snapshot = external_command_snapshot(&command_line, result.as_ref());
     state.views.push(AppView::CommandOutput {
-        view: RenderedView::command_output(snapshot),
+        view: RenderedView::external_command_output(snapshot),
         input: input.to_owned(),
         kind: CommandInputKind::External,
     });

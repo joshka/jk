@@ -38,7 +38,7 @@ State target/dogfood-artifacts/betamax/design-proof-light-help.json
 
 Escape
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Wait+Screen "diff details"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-light-diff.png

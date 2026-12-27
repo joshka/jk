@@ -22,7 +22,7 @@ Enter
 Wait+Screen "JK_FIXTURE_READY"
 Type@0ms "clear; \"$bin\" -R \"$repo\" diff --summary"
 Enter
-Wait+Screen "jk jj diff -r @ --summary"
+Wait+Screen "jk diff -r @ --summary"
 Show
 
 Caption "Summary answers which files changed and whether each was added, modified, or removed."

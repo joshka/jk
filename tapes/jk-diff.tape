@@ -32,10 +32,10 @@ Show
 Caption "Open a diff from the log when you want to inspect the selected change."
 Type "\"$bin\" -R \"$fixture\" -n 8"
 Enter
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 500ms
 Type "d"
-Wait+Screen "jk jj diff"
+Wait+Screen "jk diff"
 Sleep 1200ms
 Screenshot target/dogfood-artifacts/betamax/jk-diff-open.png
 State target/dogfood-artifacts/betamax/jk-diff-open.json
@@ -87,7 +87,7 @@ State target/dogfood-artifacts/betamax/jk-diff-horizontal.json
 
 Caption "Return to the log when the inspection is done."
 Type "L"
-Wait+Screen "jk jj"
+Wait+Screen "/(?m)^jk *$/"
 Sleep 1000ms
 Screenshot target/dogfood-artifacts/betamax/jk-diff-return-log.png
 State target/dogfood-artifacts/betamax/jk-diff-return-log.json
