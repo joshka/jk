@@ -410,7 +410,9 @@ mod tests {
         );
         let before = jj_output(&remote, &["bookmark", "list", "--all-remotes"]);
         let wildcard_selection = run_spec(&git_remote.push_dry_run_spec("fixture", "fixture*"));
-        assert!(String::from_utf8_lossy(&wildcard_selection.stderr).contains("Nothing changed"));
+        assert!(
+            String::from_utf8_lossy(&wildcard_selection.stderr).contains("No matching bookmarks")
+        );
         let dry_run = run_spec(&git_remote.push_dry_run_spec("fixture", "fixture"));
         assert!(String::from_utf8_lossy(&dry_run.stderr).contains("Dry-run requested"));
         let after = jj_output(&remote, &["bookmark", "list", "--all-remotes"]);

@@ -4,44 +4,44 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/beta.yml':
-        - 'actions/checkout@v6.0.3'
+        - 'actions/checkout@v6.1.0'
         - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
-        - 'swatinem/rust-cache@v2.9.1'
-        - 'taiki-e/install-action@v2.81.10'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.91.5'
     '.github/workflows/betamax-report.yml':
         - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
     '.github/workflows/betamax.yml':
-        - 'actions/checkout@v6.0.3'
+        - 'actions/checkout@v6.1.0'
         - 'actions/download-artifact@v4.3.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
         - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
-        - 'swatinem/rust-cache@v2.9.1'
-        - 'taiki-e/install-action@v2.81.10'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.91.5'
     '.github/workflows/ci.yml':
-        - 'actions/checkout@v6.0.3'
+        - 'actions/checkout@v6.1.0'
         - 'actions/setup-node@v5.0.0'
         - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
-        - 'swatinem/rust-cache@v2.9.1'
-        - 'taiki-e/install-action@v2.81.10'
-        - 'zizmorcore/zizmor-action@v0.8.1'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.91.5'
+        - 'zizmorcore/zizmor-action@v0.9.2'
     '.github/workflows/pages.yml':
-        - 'actions/checkout@v6.0.3'
-        - 'actions/deploy-pages@v5.0.0'
+        - 'actions/checkout@v6.1.0'
+        - 'actions/deploy-pages@v5.0.1'
         - 'actions/setup-node@v4.4.0'
-        - 'actions/upload-pages-artifact@v5.0.0'
-        - 'pnpm/action-setup@v4.1.0'
+        - 'actions/upload-pages-artifact@v5.0.1'
+        - 'pnpm/action-setup@v4.4.0'
     '.github/workflows/release-plz.yml':
-        - 'actions/checkout@v6.0.3'
+        - 'actions/checkout@v6.1.0'
         - 'actions/create-github-app-token@v2.2.2'
         - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
-        - 'release-plz/action@v0.5.130'
-        - 'swatinem/rust-cache@v2.9.1'
-        - 'taiki-e/install-action@v2.81.10'
+        - 'release-plz/action@v0.5.149'
+        - 'swatinem/rust-cache@v2.9.3'
+        - 'taiki-e/install-action@v2.91.5'
 dependencies:
-    'actions/checkout@v6.0.3':
-        ref: 'v6.0.3'
-        commit: 'sha1-df4cb1c069e1874edd31b4311f1884172cec0e10'
+    'actions/checkout@v6.1.0':
+        ref: 'v6.1.0'
+        commit: 'sha1-d23441a48e516b6c34aea4fa41551a30e30af803'
         owner_id: 44036562
         repo_id: 197814629
     'actions/create-github-app-token@v2.2.2':
@@ -49,9 +49,9 @@ dependencies:
         commit: 'sha1-fee1f7d63c2ff003460e3d139729b119787bc349'
         owner_id: 44036562
         repo_id: 642580244
-    'actions/deploy-pages@v5.0.0':
-        ref: 'v5.0.0'
-        commit: 'sha1-cd2ce8fcbc39b97be8ca5fce6e763baed58fa128'
+    'actions/deploy-pages@v5.0.1':
+        ref: 'v5.0.1'
+        commit: 'sha1-368f82528645a54fb793d4d04e342629a3f51346'
         owner_id: 44036562
         repo_id: 438112499
     'actions/download-artifact@v4.3.0':
@@ -69,9 +69,9 @@ dependencies:
         commit: 'sha1-a0853c24544627f65ddf259abe73b1d18a591444'
         owner_id: 44036562
         repo_id: 189476904
-    'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f':
-        ref: 'v7.0.0'
-        commit: 'sha1-bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
+    'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a':
+        ref: 'v7.0.1'
+        commit: 'sha1-043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
         owner_id: 44036562
         repo_id: 192625955
     'actions/upload-artifact@v4.6.2':
@@ -79,16 +79,16 @@ dependencies:
         commit: 'sha1-ea165f8d65b6e75b540449e92b4886f43607fa02'
         owner_id: 44036562
         repo_id: 192625955
-    'actions/upload-pages-artifact@v5.0.0':
-        ref: 'v5.0.0'
-        commit: 'sha1-fc324d3547104276b827a68afc52ff2a11cc49c9'
+    'actions/upload-pages-artifact@v5.0.1':
+        ref: 'v5.0.1'
+        commit: 'sha1-184611a949513b20f61dfa428290541c8711cfdf'
         owner_id: 44036562
         repo_id: 496012378
         uses:
-            - 'actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f'
-    'cargo-bins/cargo-binstall@30b5ca8b54e1dcffd9548bc87ede1531310fdc67':
-        ref: 'v1.20.0'
-        commit: 'sha1-30b5ca8b54e1dcffd9548bc87ede1531310fdc67'
+            - 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
+    'cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536':
+        ref: 'v1.29.0'
+        commit: 'sha1-4d49f1d1ac88532b821c23d8f99c7ead3753d536'
         owner_id: 110581826
         repo_id: 321270638
     'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9':
@@ -96,9 +96,9 @@ dependencies:
         commit: 'sha1-3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
         owner_id: 1940490
         repo_id: 260749683
-    'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370':
-        ref: 'v4.39.1'
-        commit: 'sha1-9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
+    'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066':
+        ref: 'v4.39.3'
+        commit: 'sha1-33d7b85da1a04171e211befe2c739303b9a4c066'
         owner_id: 9919
         repo_id: 259445878
     'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2':
@@ -106,44 +106,44 @@ dependencies:
         commit: 'sha1-34b48d5acd439f60d3e03ccabf2539dfe93527f2'
         owner_id: 381361
         repo_id: 1376637017
-    'pnpm/action-setup@v4.1.0':
-        ref: 'v4.1.0'
-        commit: 'sha1-a7487c7e89a18df4991f7f222e4898a00d66ddda'
+    'pnpm/action-setup@v4.4.0':
+        ref: 'v4.4.0'
+        commit: 'sha1-fc06bc1257f339d1d5d8b3a19a8cae5388b55320'
         owner_id: 21320719
         repo_id: 262289747
-    'release-plz/action@v0.5.130':
-        ref: 'v0.5.130'
-        commit: 'sha1-e8792575c7f2366cf6ff3ccc33ead9ace5b691c7'
+    'release-plz/action@v0.5.149':
+        ref: 'v0.5.149'
+        commit: 'sha1-9e6a522cd311cdbedafbbb111a9aa82d2f97f90b'
         owner_id: 188756284
         repo_id: 476470908
         uses:
-            - 'cargo-bins/cargo-binstall@30b5ca8b54e1dcffd9548bc87ede1531310fdc67'
+            - 'cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536'
             - 'release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4'
-            - 'taiki-e/install-action@0631aa6515c7d545823c67cfae7ef4fc7f490154'
+            - 'taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a'
     'release-plz/git-config@59144859caf016f8b817a2ac9b051578729173c4':
         ref: 'v0.1.2'
         commit: 'sha1-59144859caf016f8b817a2ac9b051578729173c4'
         owner_id: 188756284
         repo_id: 735058483
-    'swatinem/rust-cache@v2.9.1':
-        ref: 'v2.9.1'
-        commit: 'sha1-c19371144df3bb44fab255c43d04cbc2ab54d1c4'
+    'swatinem/rust-cache@v2.9.3':
+        ref: 'v2.9.3'
+        commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
         repo_id: 298565987
-    'taiki-e/install-action@0631aa6515c7d545823c67cfae7ef4fc7f490154':
-        ref: 'v2.81.8'
-        commit: 'sha1-0631aa6515c7d545823c67cfae7ef4fc7f490154'
+    'taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a':
+        ref: 'v2.90.12'
+        commit: 'sha1-43dc658ea8a4fa76c68a84c0acd17c34169b6e2a'
         owner_id: 43724913
         repo_id: 442947557
-    'taiki-e/install-action@v2.81.10':
-        ref: 'v2.81.10'
-        commit: 'sha1-7a79fe8c3a13344501c80d99cae481c1c9085912'
+    'taiki-e/install-action@v2.91.5':
+        ref: 'v2.91.5'
+        commit: 'sha1-8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112'
         owner_id: 43724913
         repo_id: 442947557
-    'zizmorcore/zizmor-action@v0.8.1':
-        ref: 'v0.8.1'
-        commit: 'sha1-45d7276c9ca790aabd705e31ca99c6185c3e76dd'
+    'zizmorcore/zizmor-action@v0.9.2':
+        ref: 'v0.9.2'
+        commit: 'sha1-1b4550e929643b8b26a62303c6bd64814271a4f1'
         owner_id: 210636713
         repo_id: 985558803
         uses:
-            - 'github/codeql-action@9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
+            - 'github/codeql-action@33d7b85da1a04171e211befe2c739303b9a4c066'

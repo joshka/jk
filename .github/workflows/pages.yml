@@ -22,7 +22,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout site
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           repository: joshka/jk-website
           ref: main
@@ -31,9 +31,9 @@ jobs:
           path: site
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4.1.0
+        uses: pnpm/action-setup@v4.4.0
         with:
-          version: 10.33.2
+          version: 10.34.10
           run_install: false
 
       - name: Setup Node
@@ -64,7 +64,7 @@ jobs:
         working-directory: site
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site/dist
 
@@ -81,4 +81,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5.0.0
+        uses: actions/deploy-pages@v5.0.1

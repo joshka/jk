@@ -53,6 +53,10 @@ init_repo "$workspaces_repo"
 printf 'Workspace lifecycle demo files\n' > "$workspaces_repo/README.md"
 jj -R "$workspaces_repo" commit --message "Add workspace demo files" >/dev/null 2>&1
 jj -R "$workspaces_repo" describe --message "Workspace lifecycle demo" >/dev/null 2>&1
+# jj 0.48 bases new workspaces on the nearest immutable ancestor. Make the demo files immutable so
+# added workspaces contain them, as they would in a repository with a pushed trunk.
+workspace_base=$(jj -R "$workspaces_repo" log --no-graph -r @- -T commit_id)
+jj -R "$workspaces_repo" config set --repo 'revset-aliases."immutable_heads()"' "$workspace_base" >/dev/null 2>&1
 jj -R "$workspaces_repo" workspace add "$scratch_workspace" --name scratch >/dev/null 2>&1
 printf 'workspace files remain after metadata changes\n' >"$scratch_workspace/KEEP-ME.txt"
 

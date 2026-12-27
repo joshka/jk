@@ -53,7 +53,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -65,7 +65,7 @@ jobs:
 
       - name: Run release-plz
         id: release-plz
-        uses: release-plz/action@v0.5.130
+        uses: release-plz/action@v0.5.149
         with:
           command: release
         env:
@@ -163,7 +163,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare-release-assets.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           # Build from the exact release tag so the uploaded binaries match the
           # crates.io release metadata and cargo-binstall URL template.
@@ -177,12 +177,12 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Install just
-        uses: taiki-e/install-action@v2.81.10
+        uses: taiki-e/install-action@v2.91.5
         with:
           tool: just
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@v2.9.1
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Build jk
         env:
@@ -258,7 +258,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -283,7 +283,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Run release-plz
-        uses: release-plz/action@v0.5.130
+        uses: release-plz/action@v0.5.149
         with:
           command: release-pr
         env:

@@ -20,7 +20,7 @@ jobs:
       matrix: ${{ steps.collection.outputs.matrix }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -42,7 +42,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -52,7 +52,7 @@ jobs:
           toolchain: stable
 
       - name: Cache Rust builds
-        uses: Swatinem/rust-cache@v2.9.1
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Build jk and retain log
         shell: bash
@@ -87,7 +87,7 @@ jobs:
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
@@ -98,9 +98,9 @@ jobs:
           path: target/manual-build/
 
       - name: Install jj
-        uses: taiki-e/install-action@v2.81.10
+        uses: taiki-e/install-action@v2.91.5
         with:
-          tool: jj-cli@0.45.1
+          tool: jj-cli@0.48.0
 
       - name: Prepare isolated scenario and provenance
         env:
