@@ -19,7 +19,7 @@ From the log:
 - `J` and `K` scroll the change below the log, and `p` hides it or brings it back. In a window with
   fewer than 18 rows, it's left out.
 - `Enter` gives the selected change the [whole screen](#read-a-change-on-the-whole-screen).
-- `d` opens `jj diff` for the selected change.
+- `d` opens the same screen at the change's files.
 - `v` opens the selected change's evolog.
 - `s` opens repository status.
 - `Backspace` or `Esc` returns to the previous view. On the first screen, `Esc` quits if it's a rendered
@@ -32,9 +32,9 @@ Loading or refreshing the log snapshots working-copy changes, as ordinary `jj lo
 
 ## Read A Change On The Whole Screen
 
-Press `Enter` in the log. The description comes first, then the diff, with line numbers and the
-changed words marked. Lists of bookmarks, workspaces, operations, and past commands do the same with
-their own answer.
+Press `Enter` in the log to start at the description, or `d` to start at the first file. The diff
+has line numbers, and the changed words are marked. Lists of bookmarks, workspaces, operations, and
+past commands do the same with their own answer.
 
 Code is colored by language, in your terminal's own colors. If the terminal doesn't report its colors,
 or the language isn't known, added lines are green and removed ones red instead.
@@ -43,13 +43,16 @@ or the language isn't known, added lines are green and removed ones red instead.
 - `J` and `K` go to the next and previous change without returning to the log.
 - `/` searches, and `n` and `N` go to the next and previous match. Case matters.
 - `{` and `}` move between hunks, and `[` and `]` between files.
+- `f` lists the files, and `Enter` goes to the highlighted one.
 - `s` puts the old and new text side by side, or back in one column. It needs about 106 columns.
-- `d` opens `jj diff`, in your own diff format.
+- `d` shows the diff as `jj diff` prints it, in your own format. If `ui.diff-formatter` names a
+  program, such as difftastic, `d` in the log goes straight there.
 - `Esc` clears a search, then returns to the list. `Backspace` returns too.
 
 ## Review A Diff
 
-Open a diff from the log with `d`, or start from the command line:
+[Reading a change](#read-a-change-on-the-whole-screen) starts at its first file if you press `d` in
+the log. For the diff as `jj diff` prints it, press `d` again, or start from the command line:
 
 ```sh
 jk diff -r <revision>
@@ -57,7 +60,7 @@ jk diff --from <from> --to <to>
 jk diff --stat
 ```
 
-In the diff view:
+In jj's own diff:
 
 - `[` and `]` move between files.
 - `{` and `}` are hunk-navigation bindings, but normal diff formats do not produce recognized hunks.
@@ -66,7 +69,7 @@ In the diff view:
 - `h` and `l` fold or unfold the current file.
 - `V` changes diff output format, such as patch, stat, summary, name-only, git, or color-words.
 
-The diff view still renders `jj diff`; `jk` adds navigation, folding, search, current-file context,
+This view renders `jj diff`; `jk` adds navigation, folding, search, current-file context,
 and format switching around that output.
 
 Choose color-words for file navigation and folding. Git-format patches render, but the file parser
@@ -131,7 +134,7 @@ confirmation is available.
 
 The embedded patch uses Git-format output with jk's addition/deletion colors. It does not yet
 inherit configured jj diff formatting or colors. To inspect that configured output before
-abandoning, open the normal diff view with `d` from the log.
+abandoning, read it with `d` from the log.
 
 ## Rebase A Revision
 

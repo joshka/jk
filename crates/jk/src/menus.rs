@@ -165,7 +165,10 @@ pub fn view_options_lines(
 }
 
 pub fn diff_file_list_lines(view: &DiffView, selected: usize) -> Vec<String> {
-    let paths = view.file_paths();
+    file_list_lines(&view.file_paths(), selected)
+}
+
+pub fn file_list_lines(paths: &[&str], selected: usize) -> Vec<String> {
     if paths.is_empty() {
         return vec![
             "No files in this diff.".to_owned(),

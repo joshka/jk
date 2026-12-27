@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "1e436b249682c2a1b825ac83ce3fa6b655414dfa0ce51a0edc9cc6a9cf028aab"
+      "sha256": "ef18443501958621f6465b429d536f5cfe9f3a04b19388383f55ae21ff44ed20"
     },
     {
       "path": "crates/jk/src/cli.rs",

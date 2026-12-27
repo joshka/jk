@@ -537,7 +537,8 @@ const LOG_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::JjShow)
         .with_aliases(&["details", "inspect"])
         .with_hotbar(4, "enter show"),
-    KeyBinding::new(ActionId::OpenDiff, "d", "open selected-change diff")
+    KeyBinding::new(ActionId::OpenDiff, "d", "open the change at its files")
+        .with_aliases(&["patch", "files"])
         .with_family(CommandFamily::JjDiff)
         .with_hotbar(5, "d diff"),
     KeyBinding::new(ActionId::OpenEvolog, "v", "open selected-change evolog")

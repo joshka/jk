@@ -35,7 +35,7 @@ State target/betamax-preview/log-help.json
 Escape
 Sleep 300ms
 
-Type "d"
+Type "dd"
 Wait+Screen "jk  diff"
 Wait+Screen "Review changes from your terminal."
 Sleep 1200ms

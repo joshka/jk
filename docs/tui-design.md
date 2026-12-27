@@ -223,8 +223,9 @@ One widget, `jk_tui::change::Change`, shows a change wherever its contents are t
 - Without tints, or in an unknown language, lines keep plain red and green text, because that is
   then what marks them.
 
-`d` is the diff exactly as `jj diff` prints it, in the user's own format and diff tool, so it stays
-separate from `Enter`.
+There is one screen for reading a change. `Enter` opens it at the description and `d` at the files.
+From there `d` shows the diff exactly as `jj diff` prints it, in the user's own format. When jj is set
+up to draw diffs with another program, `d` goes there first.
 
 Command history reads like a shell's: what the user ran, newest first. The reads jk makes to draw its
 screens stay hidden until `a`, unless they failed.
