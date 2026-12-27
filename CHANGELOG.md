@@ -5,6 +5,28 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-27
+
+### Other
+
+- Keep panel colors behind colored command output ([#73](https://github.com/joshka/jk/pull/73))
+- Update github-actions non-major ([#80](https://github.com/joshka/jk/pull/80))
+- Show where a new workspace starts in the Add workspace confirmation ([#82](https://github.com/joshka/jk/pull/82))
+- Drop the redundant jj from the title row ([#83](https://github.com/joshka/jk/pull/83))
+- Tint jk's own surfaces with the terminal's colors ([#84](https://github.com/joshka/jk/pull/84))
+- Show the selected change under the log ([#85](https://github.com/joshka/jk/pull/85))
+- Show where a rebase would put everything ([#86](https://github.com/joshka/jk/pull/86))
+- List bookmarks the way jj does ([#87](https://github.com/joshka/jk/pull/87))
+- Show command history like a shell's ([#88](https://github.com/joshka/jk/pull/88))
+- Read a change on the whole screen ([#89](https://github.com/joshka/jk/pull/89))
+- Show what squash, abandon, undo and redo would do ([#90](https://github.com/joshka/jk/pull/90))
+- Make every title a command ([#91](https://github.com/joshka/jk/pull/91))
+- Put rebase in the action menu ([#92](https://github.com/joshka/jk/pull/92))
+- Color a change's code and heading ([#93](https://github.com/joshka/jk/pull/93))
+- Read a change on one screen ([#94](https://github.com/joshka/jk/pull/94))
+- Use one set of keys on every screen ([#95](https://github.com/joshka/jk/pull/95))
+- Show 0.4 in the README ([#96](https://github.com/joshka/jk/pull/96))
+
 ## 0.3.0 - 2026-12-24
 
 ### Other
