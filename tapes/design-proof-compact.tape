@@ -46,16 +46,10 @@ Type "j"
 Type "a"
 Wait+Screen "Act"
 Type "s"
-Wait+Screen "Source 1:"
+Wait+Screen "goes into it"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-compact-preview.png
 State target/dogfood-artifacts/betamax/design-proof-compact-preview.json
-Wait+Screen "scroll"
-PageDown
-Wait+Screen "--use-destination-message"
-Sleep 650ms
-Screenshot target/dogfood-artifacts/betamax/design-proof-compact-preview-scrolled.png
-State target/dogfood-artifacts/betamax/design-proof-compact-preview-scrolled.json
 
 Escape
 Wait+Screen "enter read"

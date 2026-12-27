@@ -17,6 +17,12 @@ case "${1:-inspection}" in
     selectors) fixture=$(bash scripts/shared-selector-demo-fixture.sh) ;;
     forecast) fixture=$(bash scripts/action-menu-demo-fixture.sh) ;;
     abandon) fixture=$(bash scripts/abandon-dialog-fixture.sh "${2:-0}") ;;
+    orchard)
+        # The README demos use the same repository that people get from try-repo.sh.
+        orchard_root=$(mktemp -d "$source_repo/target/dogfood-artifacts/orchard.XXXXXX")
+        fixture=$(bash scripts/try-repo.sh "$orchard_root/try" | head -n 1)
+        unset JJ_TIMESTAMP JJ_OP_TIMESTAMP
+        ;;
     workflows)
         fixture_root=$(bash scripts/workflows-demo-fixture.sh "$source_repo/target/dogfood-artifacts")
         fixture=$fixture_root/workspaces/repo

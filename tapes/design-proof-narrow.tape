@@ -55,7 +55,7 @@ Type "j"
 Type "a"
 Wait+Screen "Act"
 Type "s"
-Wait+Screen "Source 1:"
+Wait+Screen "goes into it"
 Sleep 700ms
 Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-preview.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-preview.json

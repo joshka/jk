@@ -221,7 +221,7 @@ Wait+Screen "scratch"
 Sleep 700ms
 Type "j"
 Type "a"
-Wait+Screen "Workspace lifecycle"
+Wait+Screen "Act"
 Type "f"
 Wait+Screen "Files are not deleted"
 Sleep 800ms

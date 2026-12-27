@@ -9,7 +9,7 @@ while an editor, shell, or coding agent works on the repository.
 The media below shows the published release. Source-checkout validation is recorded in
 [workspace coherence](docs/workspace-coherence.md).
 
-![jk log view](https://www.joshka.net/jk-screenshots/assets/jk-log-v3.gif)
+![jk log view](https://www.joshka.net/jk-screenshots/assets/jk-log-v4.gif)
 
 ## Installation
 
@@ -38,19 +38,23 @@ cargo install jk --locked
 
 In this source checkout, you can:
 
+- see the selected change's description and files under the log as you move, or read it on the whole
+  screen;
 - inspect changes with log, show, diff, evolog, and status;
 - navigate, search, fold, and compare diffs without losing the selected revision;
 - use `:` for captured jj commands and `!` for shell-free captured external commands;
 - describe inline and use the action menu for New, Edit, Undo, Redo, and Abandon;
-- use `a r` to choose rebase roles and a destination, `a s` for whole-change squash, and `a t` to
-  restore all paths from the selected commit into the working copy;
-- review rebase, squash, and restore commands before confirmation, adjust their Run Options, and
-  inspect recorded results and links to the resulting operation;
+- see in the graph what a rebase, squash, abandon, undo, or redo would do before it runs, including
+  new conflicts;
+- use `a r` to rebase one or more changes onto one or more destinations, `a s` to squash whole
+  changes, and `a t` to restore all paths from the selected commit into the working copy;
+- adjust Run Options for rebase, squash, and restore, and open the operation that a command recorded;
 - use `g w` to inspect, add, rename, forget, and update stale workspaces;
 - use `g b` for bookmarks, confirmed fetch from an explicit remote, and scoped push dry-runs.
 
-The main canvas inherits terminal colors. A separate gutter identifies the cursor and marked
-changes without replacing jj's graph symbols or semantic text colors. Explicit log refresh runs
+Colors come from your terminal's theme: jk tints its own bars and panels from the terminal's
+background, and colors code with the terminal's own palette. A separate gutter identifies the cursor
+and marked changes without replacing jj's graph symbols or text colors. Explicit log refresh runs
 in the background, can be cancelled, and preserves the view's context.
 Dialogs use a distinct opaque light or dark surface with the repository still visible around them.
 Use `--dialog-theme light` or `--dialog-theme dark` to override automatic terminal detection.
@@ -58,8 +62,8 @@ Use `--dialog-theme light` or `--dialog-theme dark` to override automatic termin
 Current limitations:
 
 - Command History lasts for the current session.
-- Rebase selects one source and one destination from the visible log; multi-parent destinations and
-  graph predictions remain planned.
+- Rebase and squash choose destinations from the visible log.
+- Search is case-sensitive.
 - Squash and restore operate on whole changes; fileset and hunk selection remain planned.
 - Native commit, split, absorb, resolve, and foreground editor/tool handoff remain planned.
   Captured command modes do not provide an interactive terminal to child processes.
@@ -90,7 +94,7 @@ Start with `jk` or `jk log`, then use:
   interpretation;
 - `?` for every key on the screen you are on.
 
-![jk diff view](https://www.joshka.net/jk-screenshots/assets/jk-diff-v3.gif)
+![jk diff view](https://www.joshka.net/jk-screenshots/assets/jk-diff-v4.gif)
 
 ## Commands
 
@@ -151,9 +155,9 @@ This task writes PNGs and GIFs to `assets/` in the sibling
 `JK_SCREENSHOTS_REPO` if that repository is elsewhere. Each recording retains its terminal-state
 JSON, tape, and binary metadata under `target/dogfood-artifacts/betamax/runs/`.
 
-Publish README, crates.io, and release-note media from `jk-screenshots`, which tracks it with Git LFS
-and serves it from `https://www.joshka.net/jk-screenshots/`. Generated media stays out of this source
-repository.
+Publish README, crates.io, and release-note media from `jk-screenshots`, which serves it from
+`https://www.joshka.net/jk-screenshots/`. Give changed media a new name, because published crates keep
+linking to the old one. Generated media stays out of this source repository.
 
 To try jk by hand, build two small sample repositories:
 

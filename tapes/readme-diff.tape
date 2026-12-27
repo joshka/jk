@@ -1,91 +1,52 @@
-Output target/dogfood-artifacts/readme-media/jk-diff-v3.gif
-Output target/dogfood-artifacts/betamax/readme-diff-final-state.json
+Output target/dogfood-artifacts/readme-media/jk-diff-v4.gif
 
-Require cargo
 Require jj
 
 Set Shell "bash"
 Set Theme "Aardvark Ink"
-Set Width 1200
-Set Height 720
-Set Padding 0
-Set Margin 20
-Set WindowBar Colorful
-Set BorderRadius 8
+Set Columns 100
+Set Rows 30
+Set FontSize 18
+Set Padding 16
 Set CursorBlink false
 Set Framerate 15
 Set KeyboardOverlay Input
 Set TypingSpeed 24ms
 Set WaitTimeout 30s
-Env NO_COLOR "1"
 
 Hide
-Type@0ms "source \"${JK_SOURCE_REPO:-$PWD}/scripts/betamax-setup.sh\" inspection"
+Type@0ms "source \"${JK_SOURCE_REPO:-$PWD}/scripts/betamax-setup.sh\" orchard"
 Enter
 Wait+Screen "JK_FIXTURE_READY"
-Type@0ms "clear"
+Type@0ms "clear; exec \"$bin\" -n 9"
 Enter
-Wait+Line
-Ctrl+L
-Sleep 200ms
-
-Type "\"$bin\" -R \"$fixture\" diff @-"
-Enter
-Wait+Screen "jk  diff"
-Sleep 1100ms
+Wait+Screen "Add an endpoint"
+Type "jj"
+Sleep 400ms
 Show
-Screenshot target/dogfood-artifacts/readme-media/jk-diff-v3.png
-State target/dogfood-artifacts/readme-media/jk-diff-v3.json
+Caption "d opens the change at its files."
+Sleep 800ms
+Type "d"
+Sleep 1800ms
+Screenshot target/dogfood-artifacts/readme-media/jk-diff-v4.png
+Type "jjjj"
+Sleep 1s
 
-Hide
-Caption "Help appears as an overlay, keeping the diff in place underneath."
-Type "?"
-Sleep 1200ms
-Screenshot target/dogfood-artifacts/readme-media/jk-diff-help-v3.png
-State target/dogfood-artifacts/readme-media/jk-diff-help-v3.json
-
-Type "?"
-Sleep 300ms
-Show
-Caption "Search jumps through rendered diff text without leaving the TUI."
-Type "/"
-Sleep 250ms
-Type "diff"
-Enter
-Sleep 1400ms
-Screenshot target/dogfood-artifacts/readme-media/jk-diff-search-v3.png
-State target/dogfood-artifacts/readme-media/jk-diff-search-v3.json
-
-Caption "Hunk and file folding keeps large diffs scannable."
-Type "}"
+Caption "f lists the files."
+Type "f"
+Sleep 1500ms
+Screenshot target/dogfood-artifacts/readme-media/jk-files-v4.png
+Type "jj"
 Sleep 700ms
-Type "-"
-Sleep 1400ms
-Screenshot target/dogfood-artifacts/readme-media/jk-diff-folded-hunk-v3.png
-State target/dogfood-artifacts/readme-media/jk-diff-folded-hunk-v3.json
-
-Type "j"
-Sleep 180ms
-Type "j"
-Sleep 180ms
-Type "j"
-Sleep 180ms
-Type "j"
-Sleep 180ms
-Type "j"
-Sleep 180ms
-Type "j"
-Sleep 900ms
-Type "+"
-Sleep 700ms
-Type "h"
-Sleep 1400ms
-Screenshot target/dogfood-artifacts/readme-media/jk-diff-folded-file-v3.png
-State target/dogfood-artifacts/readme-media/jk-diff-folded-file-v3.json
-
-Caption ""
-Hide
-Type "q"
-Sleep 500ms
-Type "exit"
 Enter
+Sleep 1500ms
+
+Caption "J and K read the next and previous change."
+Type "J"
+Sleep 2s
+Screenshot target/dogfood-artifacts/readme-media/jk-next-v4.png
+
+Caption "Esc steps back to the log."
+Escape
+Wait+Screen "Add an endpoint"
+Sleep 1500ms
