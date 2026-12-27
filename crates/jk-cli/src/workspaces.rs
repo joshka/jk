@@ -13,6 +13,14 @@ use crate::command::{JjCommandRunner, SystemJjCommandRunner};
 
 const WORKSPACE_LIST_TEMPLATE: &str = r#"name ++ "\t" ++ root ++ "\t" ++ target.change_id().short() ++ "\t" ++ target.commit_id().short() ++ "\n""#;
 
+/// Setting that names the default parents of `jj workspace add` in jj 0.48 and later.
+const WORKSPACE_ADD_BASE_CONFIG: &str = "revsets.workspace-add";
+
+/// Default parents of `jj workspace add` before jj had [`WORKSPACE_ADD_BASE_CONFIG`].
+const LEGACY_WORKSPACE_ADD_BASE: &str = "@-";
+
+const COMMIT_SUMMARY_TEMPLATE: &str = r#"format_commit_summary_with_refs(self, bookmarks) ++ "\n""#;
+
 /// A parsed snapshot of known `jj` workspaces.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WorkspaceListSnapshot {
@@ -168,6 +176,79 @@ impl JjWorkspaces {
                 spec.title().to_owned()
             },
         })
+    }
+
+    /// Loads the commits that [`Self::add_spec`] will start the new workspace from.
+    ///
+    /// The default depends on the installed jj version, the user's config, and the repository's own
+    /// working copy, so jj resolves it. Each line is one parent commit, rendered and colored by jj.
+    /// Returns `None` when jj cannot resolve the base.
+    #[must_use]
+    pub fn load_add_base(&self) -> Option<String> {
+        self.load_add_base_with_runner(&mut SystemJjCommandRunner)
+    }
+
+    /// Loads the commits that [`Self::add_spec`] will start from, using the provided runner.
+    ///
+    /// Returns `None` when jj cannot resolve the base.
+    #[must_use]
+    pub fn load_add_base_with_runner(&self, runner: &mut impl JjCommandRunner) -> Option<String> {
+        // Versions without the setting ignore a user's value, so look for jj's own default.
+        let sources = self.run_add_base_query(
+            runner,
+            ColorPolicy::Never,
+            &[
+                "config",
+                "list",
+                "--include-defaults",
+                "--include-overridden",
+                WORKSPACE_ADD_BASE_CONFIG,
+                "--template",
+                r#"source ++ "\n""#,
+            ],
+        )?;
+        let revset = if sources.lines().any(|source| source == "default") {
+            self.run_add_base_query(
+                runner,
+                ColorPolicy::Never,
+                &["config", "get", WORKSPACE_ADD_BASE_CONFIG],
+            )?
+        } else {
+            LEGACY_WORKSPACE_ADD_BASE.to_owned()
+        };
+        let revisions = format!("--revisions={}", revset.trim());
+        let commits = self.run_add_base_query(
+            runner,
+            ColorPolicy::Always,
+            &[
+                "log",
+                "--no-graph",
+                &revisions,
+                "--template",
+                COMMIT_SUMMARY_TEMPLATE,
+            ],
+        )?;
+        (!commits.trim().is_empty()).then_some(commits)
+    }
+
+    fn run_add_base_query(
+        &self,
+        runner: &mut impl JjCommandRunner,
+        color: ColorPolicy,
+        args: &[&str],
+    ) -> Option<String> {
+        let output_policy = OutputPolicy {
+            color,
+            ..OutputPolicy::default()
+        };
+        let spec = JjCommandSpec::render_read_only(args.iter().copied())
+            .with_global_options(GlobalOptions::default().with_output(output_policy))
+            .with_title("jj workspace add base");
+        let output = runner.run(&self.with_repository_if_configured(spec)).ok()?;
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
     }
 
     /// Loads rendered `jj status` output scoped to a selected workspace.
@@ -738,6 +819,125 @@ mod tests {
         assert_eq!(spec.repository(), Some(Path::new("/tmp/workspace")));
         assert_eq!(spec.mode(), ExecutionMode::ConfirmMutation);
         assert_eq!(spec.safety(), SafetyClass::LocalMetadata);
+    }
+
+    /// Runs specs against a disposable repository without the developer's own jj config.
+    struct FixtureRunner;
+
+    impl JjCommandRunner for FixtureRunner {
+        fn run(&mut self, spec: &JjCommandSpec) -> std::io::Result<std::process::Output> {
+            fixture_jj().args(spec.process_argv()).output()
+        }
+    }
+
+    /// Records argv and returns the same successful output for every command.
+    struct EchoRunner {
+        stdout: &'static str,
+        commands: Vec<Vec<String>>,
+    }
+
+    impl JjCommandRunner for EchoRunner {
+        fn run(&mut self, spec: &JjCommandSpec) -> std::io::Result<std::process::Output> {
+            self.commands.push(strings(spec.argv()));
+            Ok(std::process::Output {
+                status: std::process::ExitStatus::default(),
+                stdout: self.stdout.as_bytes().to_vec(),
+                stderr: Vec::new(),
+            })
+        }
+    }
+
+    fn fixture_jj() -> std::process::Command {
+        let mut command = std::process::Command::new("jj");
+        command
+            .env("JJ_CONFIG", "")
+            .env("JJ_USER", "Fixture Author")
+            .env("JJ_EMAIL", "fixture@example.com");
+        command
+    }
+
+    fn run_fixture_jj(repository: &Path, args: &[&str]) -> String {
+        let output = fixture_jj()
+            .arg("--repository")
+            .arg(repository)
+            .args(args)
+            .output()
+            .expect("jj is installed");
+        assert!(output.status.success(), "jj should succeed: {args:?}");
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    }
+
+    #[test]
+    fn add_base_matches_where_the_installed_jj_starts_the_workspace() {
+        let root = std::env::temp_dir().join(format!("jk-workspace-base-{}", std::process::id()));
+        let repo = root.join("repo");
+        std::fs::create_dir_all(&root).expect("create fixture root");
+        let init = fixture_jj()
+            .args(["git", "init"])
+            .arg(&repo)
+            .output()
+            .expect("jj is installed");
+        assert!(init.status.success(), "initialize fixture repository");
+        let immutable = "revset-aliases.\"immutable_heads()\"";
+        run_fixture_jj(&repo, &["describe", "-m", "trunk-commit"]);
+        run_fixture_jj(&repo, &["bookmark", "create", "trunk-mark", "-r", "@"]);
+        run_fixture_jj(&repo, &["config", "set", "--repo", immutable, "trunk-mark"]);
+        run_fixture_jj(&repo, &["new", "-m", "feature-commit"]);
+        run_fixture_jj(&repo, &["new", "-m", "working-commit"]);
+
+        let source = JjWorkspaces::default().with_repository(&repo);
+        for name in ["default-base", "configured-base"] {
+            if name == "configured-base" {
+                // Older versions ignore this setting, and the preview has to ignore it too.
+                run_fixture_jj(
+                    &repo,
+                    &["config", "set", "--repo", WORKSPACE_ADD_BASE_CONFIG, "@"],
+                );
+            }
+            let base = source
+                .load_add_base_with_runner(&mut FixtureRunner)
+                .expect("resolve base");
+            let destination = root.join(name);
+            let added = FixtureRunner
+                .run(&source.add_spec(&destination, name))
+                .expect("run workspace add");
+            assert!(added.status.success(), "add workspace {name}");
+            let parent = run_fixture_jj(
+                &destination,
+                &["log", "--no-graph", "-r", "@-", "-T", "description"],
+            );
+            assert_eq!(base.lines().count(), 1);
+            assert!(
+                base.contains(parent.trim()),
+                "{name}: {base:?} should name {parent:?}"
+            );
+        }
+
+        std::fs::remove_dir_all(root).expect("remove fixture repositories");
+    }
+
+    #[test]
+    fn add_base_without_a_jj_default_uses_the_working_copy_parents() {
+        let mut runner = EchoRunner {
+            stdout: "user\n",
+            commands: Vec::new(),
+        };
+        let base = JjWorkspaces::default().load_add_base_with_runner(&mut runner);
+
+        assert_eq!(base.as_deref(), Some("user\n"));
+        assert_eq!(runner.commands.len(), 2, "the user's value is not read");
+        assert!(runner.commands[1].contains(&"--revisions=@-".to_owned()));
+    }
+
+    #[test]
+    fn add_base_is_unknown_when_jj_reports_no_commits() {
+        let mut runner = EchoRunner {
+            stdout: "",
+            commands: Vec::new(),
+        };
+        let base = JjWorkspaces::default().load_add_base_with_runner(&mut runner);
+
+        assert_eq!(base, None);
     }
 
     #[test]

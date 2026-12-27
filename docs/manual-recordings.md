@@ -65,7 +65,7 @@ Each scenario evidence directory contains:
 
 CI builds `jk` once and distributes that exact binary to all scenarios. Each render job checks its
 hash and source hashes against `build-provenance.json`. The original binary, build log, and provenance
-remain in the `manual-source-binary` artifact. CI uses jj 0.45.1 and checksum-verified Betamax 0.1.21;
+remain in the `manual-source-binary` artifact. CI uses jj 0.48.0 and checksum-verified Betamax 0.1.21;
 local runs record the actual installed versions so differences are visible.
 
 The evidence verifier rejects missing or empty media, missing PNG/State pairs, empty terminal text,
