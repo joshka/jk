@@ -41,6 +41,8 @@ pub enum ActionMenuAction {
     Abandon,
     /// Squash marked sources into the selected destination.
     Squash,
+    /// Rebase marked or selected revisions onto a chosen destination.
+    Rebase,
     /// Restore all paths from the selected revision into the working copy.
     Restore,
     /// Undo the latest operation.
@@ -585,9 +587,6 @@ const LOG_BINDINGS: &[KeyBinding] = &[
             ActionMenuSafety::ImmediateLocal,
             30,
         ),
-    KeyBinding::new(ActionId::Rebase, "R", "choose rebase destination")
-        .with_family(CommandFamily::JjRebase)
-        .with_aliases(&["rebase", "branch", "source", "destination", "preview"]),
     KeyBinding::new(ActionId::Squash, "a s", "preview jj squash")
         .with_family(CommandFamily::JjSquash)
         .with_aliases(&[
@@ -604,6 +603,16 @@ const LOG_BINDINGS: &[KeyBinding] = &[
             ActionMenuGroup::Change,
             ActionMenuSafety::LocalRewrite,
             35,
+        ),
+    KeyBinding::new(ActionId::Rebase, "a R", "choose rebase destination")
+        .with_family(CommandFamily::JjRebase)
+        .with_aliases(&["rebase", "branch", "source", "destination", "preview"])
+        .with_action_menu(
+            ActionMenuAction::Rebase,
+            "R",
+            ActionMenuGroup::Change,
+            ActionMenuSafety::LocalRewrite,
+            37,
         ),
     KeyBinding::new(ActionId::Abandon, "a a", "preview jj abandon")
         .with_family(CommandFamily::JjOperation)
@@ -2007,6 +2016,7 @@ mod tests {
                 ActionMenuAction::NewChange,
                 ActionMenuAction::EditChange,
                 ActionMenuAction::Squash,
+                ActionMenuAction::Rebase,
                 ActionMenuAction::Abandon,
                 ActionMenuAction::Restore,
                 ActionMenuAction::Undo,
@@ -2018,14 +2028,16 @@ mod tests {
         assert_eq!(rows[1].safety, ActionMenuSafety::ImmediateLocal);
         assert_eq!(rows[2].safety, ActionMenuSafety::ImmediateLocal);
         assert_eq!(rows[3].safety, ActionMenuSafety::LocalRewrite);
-        assert_eq!(rows[4].safety, ActionMenuSafety::ConditionalDestructive);
-        assert_eq!(rows[5].safety, ActionMenuSafety::DestructiveLocal);
-        assert_eq!(rows[6].group, ActionMenuGroup::Recovery);
-        assert_eq!(rows[6].safety, ActionMenuSafety::ImmediateLocal);
+        assert_eq!(rows[5].safety, ActionMenuSafety::ConditionalDestructive);
+        assert_eq!(rows[6].safety, ActionMenuSafety::DestructiveLocal);
+        assert_eq!(rows[7].group, ActionMenuGroup::Recovery);
         assert_eq!(rows[7].safety, ActionMenuSafety::ImmediateLocal);
+        assert_eq!(rows[8].safety, ActionMenuSafety::ImmediateLocal);
+        assert_eq!(rows[4].safety, ActionMenuSafety::LocalRewrite);
         assert_eq!(rows[3].key, "s");
-        assert_eq!(rows[4].key, "a");
-        assert_eq!(rows[5].key, "r");
+        assert_eq!(rows[4].key, "R");
+        assert_eq!(rows[5].key, "a");
+        assert_eq!(rows[6].key, "r");
     }
 
     #[test]

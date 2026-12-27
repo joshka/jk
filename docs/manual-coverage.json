@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "6e9f84ff8d63493065357d71c43e0cb83c3aaa6d841587b1875fc9fdf8ebff3b"
+      "sha256": "1e436b249682c2a1b825ac83ce3fa6b655414dfa0ce51a0edc9cc6a9cf028aab"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -882,7 +882,7 @@
       "title": "Correct ambiguous source selections",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-invalid-operands.tape",
-      "tape_sha256": "215871a6a7d7cb2c292c4254e7e2b00eebef59182563d637e0810935bddf46e6",
+      "tape_sha256": "fa53606a8fbf0343ad6ca13e11996ff01b2451d7dd94fc001ea6caeed7c66924",
       "manual_slug": "rebase",
       "manual_slugs": [
         "rebase",
@@ -1398,7 +1398,7 @@
           }
         ]
       },
-      "tape_sha256": "2b9eedaecb7b5699800274034f1407eb78649168cc07a9debb2516b9e8f93b4d"
+      "tape_sha256": "6c2545241d562c73a30302bab21baefb9abeb5b0cbcc92414033eedf270d8797"
     },
     {
       "id": "manual-rebase-branch-before",
@@ -1435,7 +1435,7 @@
           }
         ]
       },
-      "tape_sha256": "3f2cc0c6e2c926435c1f3bfd73baca72fc9dc889fe96ce303e87ae4d642a71b3"
+      "tape_sha256": "9c38cbc4b8a6462f02c52ce3bd9c29e25df6165cbe81a865ba41526829751dc4"
     },
     {
       "id": "manual-rebase-branch-onto",
@@ -1472,7 +1472,7 @@
           }
         ]
       },
-      "tape_sha256": "b605c9224e78972fdd84350e2bdd397a50fc63e80f7d4c3946c42eb6392400fa"
+      "tape_sha256": "3e202b8ca196f68c66fba4531c63a06a4f04c4875a5797b5ff3f05031225a457"
     },
     {
       "id": "manual-rebase-revision-after",
@@ -1509,7 +1509,7 @@
           }
         ]
       },
-      "tape_sha256": "1d57ef98666f10081f9e729b7bc6d0d33030284108a96784ec0687afc407bd10"
+      "tape_sha256": "69a170e55226d7723092238336009696b4b2bbc9281108aabcda6812368d4752"
     },
     {
       "id": "manual-rebase-revision-before",
@@ -1546,7 +1546,7 @@
           }
         ]
       },
-      "tape_sha256": "1df31c543aba91a877d0f29b3cbcc88e504d539c5164946a946308f2f6fc892d"
+      "tape_sha256": "393d7e6181fc8757b73647ca16c37d693950f106a60d552f15c2afa230c40de7"
     },
     {
       "id": "manual-rebase-revision-onto",
@@ -1583,7 +1583,7 @@
           }
         ]
       },
-      "tape_sha256": "51b65d6a11eddf511e5ff391e7b6581c34faba558487b6bc595d5435b79db174"
+      "tape_sha256": "eed63d59c6ee06d1b849a3cf9a24604bd8f069c1b51f579126ff7d127336d1ec"
     },
     {
       "id": "manual-rebase-source-after",
@@ -1620,7 +1620,7 @@
           }
         ]
       },
-      "tape_sha256": "0f0daebf59ba5b4b409d12f5ad88f76e7216cbbd05df2376fd439ce24ca55dbe"
+      "tape_sha256": "530d6ced8fb28dad0fb520ba0cacd27103b01d6741bdf46ae857f125e373b06f"
     },
     {
       "id": "manual-rebase-source-before",
@@ -1657,7 +1657,7 @@
           }
         ]
       },
-      "tape_sha256": "6933a1fa569be83527825da404678838f229f6e0c05188f665af391995a5a480"
+      "tape_sha256": "ea0686b585fedb187b5d9fab97f9d134dc539f47ed36ea181aaff50ab3fdbcb1"
     },
     {
       "id": "manual-rebase-source-onto",
@@ -1694,7 +1694,7 @@
           }
         ]
       },
-      "tape_sha256": "ad2a9c98b68cf8a8a2aa50eec5e4de0189d8a64da390ea7e963d79d5abb461be"
+      "tape_sha256": "18c776f46594a5c2043fedf332a7da606cb4b76ad1858247c541bbe302c7a362"
     },
     {
       "id": "manual-restore",
@@ -1745,7 +1745,7 @@
       "title": "Rebase from an earlier operation while preserving working-copy files",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-historical.tape",
-      "tape_sha256": "12fa72620661481008bade2bdb65fe12e3cdbe5cbd0a54728c34d387225c1d3a",
+      "tape_sha256": "e837349cd84298c8400b16896d4ccedc78eaced2c388aba897e44e5e4bc84b6b",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1782,7 +1782,7 @@
       "title": "Rebase history while leaving working-copy files unchanged",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-ignore.tape",
-      "tape_sha256": "62415e9717b9c1ce340ff43f73d9a9b0fc99133566bec5daee7fe29d0c382eba",
+      "tape_sha256": "1895f6314c641a57e10f1c60b75e87b5d845ee813807fa52513318f8a58ad156",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1819,7 +1819,7 @@
       "title": "Review immutable protection before overriding it",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-immutable.tape",
-      "tape_sha256": "c1e3863856c2c77962025ef02ca64fa405c660946730e3db40358380cfb7d6b8",
+      "tape_sha256": "eea3475fad5bb2c5fb8df54c2c448b566987632bd20c3bcd517ce23033422bec",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1901,7 +1901,7 @@
           }
         ]
       },
-      "tape_sha256": "9bba8da45ba8b949f7d4be263738e58c7d4a0b5c0727ad7566a419474f128ff2"
+      "tape_sha256": "9361fdc52241d7dd2a095cc946d9dee90a6f120832fef767807d1c009fc53674"
     },
     {
       "id": "manual-squash-multiple",
@@ -3406,7 +3406,7 @@
         {
           "path": "crates/jk/src/key.rs",
           "symbol": "const fn action_for_character_key",
-          "line": 210
+          "line": 211
         },
         {
           "path": "crates/jk-tui/src/diff_state.rs",

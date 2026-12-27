@@ -78,7 +78,7 @@ for safety-sensitive actions.
   Abandon checks emptiness and opens destructive confirmation for non-empty revisions.
 - Preserve explicit operand roles in whole-change squash, all-path restore, and workspace lifecycle
   previews. Their implemented limits are recorded in the coverage audit.
-- Rebase destination search and exact-command confirmation are implemented through `R`.
+- Rebase destination search and exact-command confirmation are implemented through `a R`.
   The default is revision-only onto; branch, source-and-descendants, and insertion modes are explicit.
   Multi-parent destinations and ghost previews remain follow-up work.
 - Extend the implemented undo/redo, operation views, and command-history links to each new mutation

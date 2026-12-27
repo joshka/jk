@@ -23,7 +23,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Rebase at the latest operation while leaving the working-copy files on disk unchanged."
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter

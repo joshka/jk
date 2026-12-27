@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Run a rebase from a recorded operation while preserving later repository work."
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter

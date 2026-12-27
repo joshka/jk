@@ -24,7 +24,7 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Caption "Move revision scope onto the destination; review the affected descendants."
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "ro"
 Type "/Rebase destination"
@@ -54,7 +54,7 @@ Enter
 Wait+Screen "Rebase source"
 Show
 Sleep 2s
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter
@@ -75,7 +75,7 @@ Backspace
 Wait+Screen "command history"
 Backspace
 Wait+Screen "Rebase source"
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Type "/Rebase destination"
 Enter

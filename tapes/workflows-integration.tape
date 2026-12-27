@@ -41,7 +41,7 @@ Wait+Screen "Rebase source"
 Sleep 700ms
 Type " "
 Type "j"
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Sleep 800ms
 Screenshot target/dogfood-artifacts/betamax/workflows-rebase-selector.png
@@ -77,7 +77,7 @@ Enter
 Wait+Screen "Rebase source"
 Type " "
 Type "j"
-Type "R"
+Type "aR"
 Wait+Screen "Choose rebase destination"
 Enter
 Wait+Screen "Source role:"

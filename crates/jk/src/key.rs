@@ -199,6 +199,7 @@ impl AppKey {
             ActionMenuAction::EditChange => Self::StartEdit,
             ActionMenuAction::Abandon => Self::StartAbandon,
             ActionMenuAction::Squash => Self::StartSquash,
+            ActionMenuAction::Rebase => Self::StartRebase,
             ActionMenuAction::Restore => Self::StartRestore,
             ActionMenuAction::Undo => Self::RunUndo,
             ActionMenuAction::Redo => Self::RunRedo,
@@ -229,7 +230,6 @@ const fn action_for_character_key(character: char) -> Option<AppKey> {
         'y' => Some(AppKey::CopyCommand),
         'u' => Some(AppKey::StartUndo),
         'a' => Some(AppKey::OpenActionMenu),
-        'R' => Some(AppKey::StartRebase),
         'v' => Some(AppKey::OpenEvolog),
         'l' => Some(AppKey::Action(LogAction::ToggleExpanded)),
         'd' => Some(AppKey::Action(LogAction::OpenDiff)),
@@ -474,6 +474,10 @@ mod tests {
         assert_eq!(
             AppKey::from_action_menu(ActionMenuAction::Squash),
             AppKey::StartSquash
+        );
+        assert_eq!(
+            AppKey::from_action_menu(ActionMenuAction::Rebase),
+            AppKey::StartRebase
         );
         assert_eq!(
             AppKey::from_action_menu(ActionMenuAction::Restore),
