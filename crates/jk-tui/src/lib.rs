@@ -19,6 +19,7 @@ pub mod rendered_view;
 pub mod workspaces_view;
 
 pub mod ansi_text;
+pub mod change;
 pub mod chrome;
 mod diff_state;
 pub mod graph;

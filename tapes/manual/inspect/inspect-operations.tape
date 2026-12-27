@@ -47,7 +47,8 @@ Type "/"
 Type "candidate"
 Enter
 Sleep 2s
-Type "L"
+Escape
+Escape
 Wait+Screen "jk  op log"
 Caption "d compares the selected operation with its parent operation."
 Type "d"

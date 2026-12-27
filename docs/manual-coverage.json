@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "d803c882e4da6d541f4e8f472cf97e0e5577342d3d536fd9a239cf146be6fa49"
+      "sha256": "3269f01186abac0124b17aa5701ff586b2ddb514e2074012fb307c13700d1eef"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "6475195e79bc4a14323a771021f3705ca9b5c1c535f59339ca63a9dd138b1940",
+      "tape_sha256": "1133272828ed4171d635b53f2df437c216e9cf7ff05e497ece47288e288c57e7",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -1187,7 +1187,7 @@
           }
         ]
       },
-      "tape_sha256": "8366e878dd2588f98473953eda5c9a21a54b2b4096a81dc21853927bdc9f2e13"
+      "tape_sha256": "c0e135cb49da533f69018464dca5930fba7b0b95a22ae829b71804a94ba11280"
     },
     {
       "id": "inspect-orient",
@@ -1336,7 +1336,7 @@
           }
         ]
       },
-      "tape_sha256": "de994e4980eaccd37e1b5b1dae58d3568e86036df12c70eac662521e05bee420"
+      "tape_sha256": "604762ee48c881c22ba512fc66f3cbe753aed1203af2707de3d3cfa55e32a225"
     },
     {
       "id": "refs-remotes",
@@ -2075,7 +2075,7 @@
           }
         ]
       },
-      "tape_sha256": "c1b747d0fe519f1d0801dc20d5534125c68b8a629ddd35a5bf98521eca17483e"
+      "tape_sha256": "4f57ed83c23a8165d173959ff488e9874eeab5f9a89d21a5c4afc585f213b345"
     },
     {
       "id": "workspaces-lifecycle",
@@ -2149,7 +2149,7 @@
           }
         ]
       },
-      "tape_sha256": "f588148cb09132571df808da949d501ff07bc2fc8ec6cefbd8465234d7081f61"
+      "tape_sha256": "c3e4abb0b562a525c73c96057dc9f4741e6070fbf04a29e2f3667b57dede4288"
     }
   ],
   "commands": [
@@ -3449,7 +3449,7 @@
       "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
-        "Enter on a log or bookmark row",
+        "Enter on a log row",
         "jk show REV"
       ],
       "options": [],
@@ -3668,7 +3668,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1359
+          "line": 1364
         }
       ],
       "scenario_ids": [
@@ -4915,7 +4915,7 @@
       "support": "native",
       "manual_slug": "workspaces",
       "entry_points": [
-        "W, select workspace, Enter or s"
+        "W, select workspace, s"
       ],
       "options": [],
       "intent": "Inspect the selected workspace without changing the app origin repository.",
@@ -5364,7 +5364,7 @@
       "support": "native",
       "manual_slug": "recovery",
       "entry_points": [
-        "C; Enter details; o operation; y copy"
+        "C; Enter output; o operation; y copy"
       ],
       "options": [],
       "intent": "Connect a command, its output and resulting repository operation.",

@@ -50,7 +50,7 @@ Screenshot target/manual/workspaces-stale-updated.png
 State target/manual/workspaces-stale-updated.json
 
 Caption "Verify the result: README was removed, and the local KEEP-ME file survives."
-Enter
+Type "s"
 Wait+Screen "jk  -R"
 Wait+Screen "KEEP-ME.txt"
 Wait+Screen "D ../scratch/README.md"

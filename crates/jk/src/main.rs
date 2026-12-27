@@ -360,6 +360,11 @@ fn handle_key(
     );
     let app_key = match mode_result {
         InputModeResult::Handled => return DispatchResult::Continue,
+        InputModeResult::Unhandled
+            if let Some(key) = state.reader.list_key(state.views.active(), key) =>
+        {
+            return dispatch_app_key(state, sources, key, AppKey::from_crossterm(key));
+        }
         InputModeResult::Unhandled if state.reader.input(state.views.active(), key) => {
             return DispatchResult::Continue;
         }

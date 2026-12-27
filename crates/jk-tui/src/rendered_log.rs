@@ -59,8 +59,7 @@ impl<'a> RenderedLog<'a> {
 
         let lines = self.body.split_inclusive('\n').collect::<Vec<_>>();
         let inserted_lines = expanded_prefix_at_line(&lines, details.after_line)
-            .map(|prefix| expanded_details_line_count(details.text, &prefix, width))
-            .unwrap_or_default();
+            .map_or_default(|prefix| expanded_details_line_count(details.text, &prefix, width));
         line + inserted_lines
     }
 

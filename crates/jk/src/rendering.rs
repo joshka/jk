@@ -34,6 +34,14 @@ fn render_screen(
     template: &LogTemplateSelection,
 ) {
     let mode = state.modes.active().cloned();
+    if mode.is_none() && state.reader.zoomed(state.views.active()) {
+        jk_tui::split::set_list(None);
+        state.reader.render_zoomed(frame);
+        if let Some(message) = state.toast_message() {
+            render_toast(frame, message);
+        }
+        return;
+    }
     jk_tui::split::set_list(state.reader.list_size(state.views.active()));
     if state.reader.hides_answer(state.views.active()) {
         jk_tui::split::answer_hidden();
