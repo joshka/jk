@@ -112,10 +112,13 @@ pub(crate) fn bookmark_view_snapshot(snapshot: BookmarkSnapshot) -> BookmarkView
         snapshot
             .bookmarks
             .into_iter()
+            // Like jj, leave out a remote that agrees with its local bookmark.
+            .filter(|bookmark| bookmark.is_local() || !bookmark.synchronized)
             .map(|bookmark| {
                 let mut row = BookmarkRow::new(bookmark.name, bookmark.targets)
                     .with_tracked(bookmark.tracked)
                     .with_synchronized(bookmark.synchronized)
+                    .with_rendered(bookmark.rendered)
                     .with_conflict(bookmark.conflicted, bookmark.removed_targets);
                 if let Some(remote) = bookmark.remote {
                     row = row.with_remote(remote);
@@ -125,4 +128,39 @@ pub(crate) fn bookmark_view_snapshot(snapshot: BookmarkSnapshot) -> BookmarkView
             .collect(),
     )
     .with_title(snapshot.title)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_remote_that_matches_its_local_bookmark_is_left_out() {
+        let bookmarks = jk_cli::bookmarks::parse_bookmark_list(
+            r#"{"name":"main","target":["abc"]}
+{"name":"main","remote":"origin","target":["abc"],"tracking_target":["abc"]}
+{"name":"topic","target":["new"]}
+{"name":"topic","remote":"origin","target":["old"],"tracking_target":["new"]}
+{"name":"theirs","remote":"origin","target":["def"]}
+"#,
+        )
+        .expect("bookmark records");
+        let snapshot = bookmark_view_snapshot(BookmarkSnapshot {
+            bookmarks,
+            title: String::new(),
+        });
+        let rows = snapshot
+            .rows()
+            .iter()
+            .map(|row| (row.name.as_str(), row.remote.as_deref()));
+        assert_eq!(
+            rows.collect::<Vec<_>>(),
+            [
+                ("main", None),
+                ("topic", None),
+                ("topic", Some("origin")),
+                ("theirs", Some("origin")),
+            ]
+        );
+    }
 }

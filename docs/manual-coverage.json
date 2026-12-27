@@ -169,7 +169,7 @@
     },
     {
       "path": "crates/jk-cli/src/bookmarks.rs",
-      "sha256": "75082041deb18a6f040c6daf87598b14b4a20a78996934ab2ecbcb3e02d1f7d8"
+      "sha256": "9200306c85c510674cd12f803cb22152ef4901432f1126117185737ca4aba85f"
     },
     {
       "path": "crates/jk-cli/src/command.rs",
@@ -4645,7 +4645,7 @@
         {
           "path": "crates/jk-cli/src/bookmarks.rs",
           "symbol": "pub fn list_spec",
-          "line": 186
+          "line": 191
         }
       ],
       "scenario_ids": [
@@ -4687,7 +4687,7 @@
         {
           "path": "crates/jk-cli/src/bookmarks.rs",
           "symbol": "pub fn mutation_spec",
-          "line": 206
+          "line": 211
         }
       ],
       "scenario_ids": [
@@ -4730,7 +4730,7 @@
         {
           "path": "crates/jk-cli/src/bookmarks.rs",
           "symbol": "pub fn mutation_spec",
-          "line": 206
+          "line": 211
         }
       ],
       "scenario_ids": [
@@ -4772,7 +4772,7 @@
         {
           "path": "crates/jk-cli/src/bookmarks.rs",
           "symbol": "pub fn mutation_spec",
-          "line": 206
+          "line": 211
         }
       ],
       "scenario_ids": [
