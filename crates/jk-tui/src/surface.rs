@@ -24,6 +24,9 @@ mod step {
     pub const BAR: f32 = 0.055;
     pub const DIALOG: f32 = 0.06;
     pub const HEADING: f32 = 0.10;
+    pub const LINE: f32 = 0.055;
+    pub const GUTTER: f32 = 0.09;
+    pub const WORD: f32 = 0.17;
     pub const SELECTION: f32 = 0.145;
     pub const TITLE: f32 = 0.16;
     pub const CONTROL: f32 = 0.19;
@@ -40,6 +43,8 @@ const BOLD: f32 = 3.5;
 pub enum Hue {
     /// Danger.
     Red = 1,
+    /// Added lines.
+    Green = 2,
     /// Focus, headings and keys.
     Blue = 4,
     /// The change being moved: jj's color for change IDs.
@@ -462,6 +467,87 @@ pub fn tag_row(frame: &mut Frame<'_>, row: Rect, label: &str, hue: Hue) {
             buffer[(x, row.y)].reset();
         }
         buffer.set_stringn(start, row.y, format!(" {label} "), room, style);
+    }
+}
+
+/// Marks a query where it is on screen, the same way the diff does. `current` is the row, from the
+/// top of `area`, that holds the current match.
+pub fn mark_matches(frame: &mut Frame<'_>, area: Rect, query: &str, current: Option<usize>) {
+    if query.is_empty() {
+        return;
+    }
+    let buffer = frame.buffer_mut();
+    for (row, y) in (area.top()..area.bottom()).enumerate() {
+        // Each cell's place in the text of its row.
+        let mut text = String::new();
+        let mut starts = Vec::new();
+        for x in area.left()..area.right() {
+            starts.push(text.len());
+            text.push_str(buffer[(x, y)].symbol());
+        }
+        for (start, found) in text.match_indices(query) {
+            let modifier = if current == Some(row) {
+                Modifier::REVERSED
+            } else {
+                Modifier::UNDERLINED
+            };
+            for (x, place) in (area.left()..area.right()).zip(&starts) {
+                if (start..start + found.len()).contains(place) {
+                    buffer[(x, y)].set_style(Style::new().add_modifier(modifier));
+                }
+            }
+        }
+    }
+}
+
+/// Diff roles in the terminal's own green and red, for the answer pane.
+#[must_use]
+pub fn diff_theme() -> ratatui_diff::DiffTheme {
+    let Some(palette) = PALETTE.get() else {
+        return ratatui_diff::DiffTheme::dark();
+    };
+    let base = Palette {
+        background: palette.well(),
+        ..*palette
+    };
+    let changed = |hue: Hue, step: f32| {
+        let behind = base.surface(hue, step);
+        let text = tint::readable(base.hue(hue), behind, READABLE);
+        Style::new().fg(color(text)).bg(color(behind))
+    };
+    let word = |hue: Hue| {
+        let behind = base.surface(hue, step::WORD);
+        let text = tint::readable(base.hue(hue), behind, READABLE);
+        Style::new().fg(color(text)).bg(color(behind))
+    };
+    let quiet = |behind: Rgb| {
+        let text = tint::mix(palette.foreground, palette.background, 0.45);
+        Style::new().fg(color(tint::readable(text, behind, FAINT)))
+    };
+    let context = Style::new()
+        .fg(color(tint::readable(
+            palette.foreground,
+            base.background,
+            READABLE,
+        )))
+        .bg(color(base.background));
+    let gap = base.surface(Hue::Blue, step::BAR);
+    ratatui_diff::DiffTheme {
+        context,
+        insert: changed(Hue::Green, step::LINE),
+        delete: changed(Hue::Red, step::LINE),
+        insert_word: word(Hue::Green),
+        delete_word: word(Hue::Red),
+        search_match: Style::new().add_modifier(Modifier::UNDERLINED),
+        search_active: Style::new().add_modifier(Modifier::REVERSED),
+        header: quiet(base.background).bg(color(base.background)),
+        title: band().add_modifier(Modifier::BOLD),
+        gap: quiet(gap).bg(color(gap)),
+        separator: Style::new().fg(color(base.surface(Hue::Blue, step::CONTROL))),
+        gutter: quiet(base.background),
+        insert_gutter: changed(Hue::Green, step::GUTTER),
+        delete_gutter: changed(Hue::Red, step::GUTTER),
+        empty: Style::new().bg(color(base.surface(Hue::Blue, step::BAR * 0.6))),
     }
 }
 

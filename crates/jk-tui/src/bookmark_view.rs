@@ -373,9 +373,9 @@ impl BookmarkView {
         let (gutter, content) = interaction_areas(areas.content);
         self.keep_selected_in_view(usize::from(areas.content.height));
         let fallback_status = if area.width >= 90 {
-            "enter show  c create  m move  x delete  F fetch  P dry-run  ? help  Esc back"
+            "enter log  c create  m move  x delete  F fetch  P dry-run  ? help  Esc back"
         } else {
-            "enter show  c create  F fetch  ? help  Esc back"
+            "enter log  c create  F fetch  ? help  Esc back"
         };
         let status = self.status_message.as_deref().unwrap_or(fallback_status);
         ViewChrome::new(self.snapshot.title(), status).render(frame, areas);

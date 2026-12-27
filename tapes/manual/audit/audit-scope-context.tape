@@ -51,7 +51,7 @@ Type "W"
 Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
 Type "j"
-Enter
+Type "s"
 Wait+Screen "KEEP-ME.txt"
 Caption "We are inspecting scratch. The arbitrary command prompt does not name its execution workspace."
 Sleep 3s

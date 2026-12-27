@@ -551,7 +551,7 @@ Good examples:
 
 ```text
 Log / graph screen
-  -> Enter opens show/details screen
+  -> Enter gives the change the whole screen
   -> d opens diff screen
   -> R opens rebase destination-pick mode
   -> a opens action menu overlay
@@ -731,7 +731,7 @@ inspection views rather than competing with the log action menu.
 
 | Key     | Meaning                                                                                  |
 | ------- | ---------------------------------------------------------------------------------------- |
-| `Enter` | Open selected revision show/details.                                                     |
+| `Enter` | Read the selected change full screen.                                                    |
 | `p`     | Open/toggle temporary preview or detail view for selected object.                        |
 | `d`     | Diff selected/marked revisions.                                                          |
 | `S`     | Stat view for selected/marked revisions.                                                 |
@@ -849,7 +849,7 @@ still reopens the command prompt when a command-output view is active.
 
 | Key     | Meaning                                    |
 | ------- | ------------------------------------------ |
-| `Enter` | Show target revision.                      |
+| `Enter` | Read its changes since trunk, full screen. |
 | `d`     | Diff target revision.                      |
 | `c`     | Create bookmark at cursor/target revision. |
 | `s`     | Set bookmark to revision.                  |
@@ -920,7 +920,7 @@ What happens if I switch context or update stale state?
 | --------------- | ------------------------------------ |
 | `j/k`           | Move workspace selection.            |
 | `Ctrl-j/Ctrl-k` | Scroll without changing selection.   |
-| `Enter`         | Choose or inspect workspace.         |
+| `Enter`         | Read its changes full screen.        |
 | `n`             | Create workspace.                    |
 | `u`             | Update stale workspace.              |
 | `f`             | Forget workspace, confirmed.         |

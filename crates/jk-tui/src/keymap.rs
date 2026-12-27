@@ -881,14 +881,13 @@ const WORKSPACES_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::JjLog)
         .with_aliases(&["log", "workspace", "selected"])
         .with_hotbar(3, "l log"),
-    KeyBinding::new(
-        ActionId::OpenStatus,
-        "enter, s",
-        "open selected workspace status",
-    )
-    .with_family(CommandFamily::JjStatus)
-    .with_aliases(&["status", "workspace", "selected"])
-    .with_hotbar(4, "s status"),
+    KeyBinding::new(ActionId::OpenShow, "enter", "read its changes full screen")
+        .with_family(CommandFamily::JjLog)
+        .with_aliases(&["log", "workspace", "changes", "full", "screen"]),
+    KeyBinding::new(ActionId::OpenStatus, "s", "open selected workspace status")
+        .with_family(CommandFamily::JjStatus)
+        .with_aliases(&["status", "workspace", "selected"])
+        .with_hotbar(4, "s status"),
     KeyBinding::new(ActionId::OpenDiff, "d", "open selected workspace diff")
         .with_family(CommandFamily::JjDiff)
         .with_aliases(&["diff", "workspace", "selected"])
@@ -947,11 +946,11 @@ const COMMAND_HISTORY_BINDINGS: &[KeyBinding] = &[
     KeyBinding::new(
         ActionId::OpenCommandDetails,
         "enter",
-        "open command details",
+        "read the output full screen",
     )
     .with_family(CommandFamily::History)
     .with_aliases(&["details", "output", "stdout", "stderr", "argv"])
-    .with_hotbar(2, "enter details"),
+    .with_hotbar(2, "enter output"),
     KeyBinding::new(
         ActionId::OpenOperation,
         "o",
@@ -1710,7 +1709,7 @@ mod tests {
     fn command_history_hotbar_matches_current_status_text() {
         assert_eq!(
             hotbar(BindingContext::CommandHistory),
-            "? help  enter details  j/k move  space page  r refresh  o operation  y copy  Esc back  q quit"
+            "? help  enter output  j/k move  space page  r refresh  o operation  y copy  Esc back  q quit"
         );
     }
 
@@ -1916,7 +1915,7 @@ mod tests {
             &lines,
             &[
                 "History and recovery:",
-                "  enter               open command details",
+                "  enter               read the output full screen",
                 "  o                   open operation or operation log",
                 "Move and find:",
                 "  Backspace, Esc      return to previous view",
@@ -2072,7 +2071,7 @@ mod tests {
         let log_row = discovery_row_for_key(&rows, "l");
         assert_eq!(log_row.command_family_label(), Some("jj log"));
 
-        let status_row = discovery_row_for_key(&rows, "enter, s");
+        let status_row = discovery_row_for_key(&rows, "s");
         assert_eq!(status_row.command_family_label(), Some("jj status"));
 
         let back_row = discovery_row_for_key(&rows, "Backspace, Esc, H/L");

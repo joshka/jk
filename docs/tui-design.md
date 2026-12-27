@@ -182,8 +182,12 @@ sits on a deeper background, so its text gains contrast.
 - From 22 rows, an empty row ends the list, so the answer's heading doesn't read as one more list row.
 - The answer keeps its height while the selection moves. A menu or dialog may fit its content, since
   it stays open on one thing.
-- `Enter` opens the selected row on the whole screen and `Esc` returns. `p` hides the answer. `J`
-  and `K` scroll it, so focus never leaves the list.
+- `Enter` gives the answer the whole screen and `Esc` returns. `p` hides it. `J` and `K` scroll it,
+  so focus never leaves the list. Full screen they swap: `j` and `k` scroll the answer, and `J` and
+  `K` move to the next or previous row of the list.
+- `/` searches a full screen answer, with `n` and `N` for the next and previous match. `Esc` closes
+  the search first, then the screen. A search stays on while moving to another row.
+- Keys that open another screen work the same from a full screen answer as from its list.
 - A menu, prompt, or confirmation takes the answer's place, and its keys take the bottom row. If it
   needs more rows, the list gets shorter and scrolls to keep the selected row in view.
 - With fewer than 18 rows there is no answer until `Enter`, and the title row says so. When `p` hides
@@ -192,7 +196,13 @@ sits on a deeper background, so its text gains contrast.
 - When a command needs a second object, choose it in the list. Label each row with its part, such as
   `moves` and `onto this`, and show the command as it changes.
 
-Rows are jj's own line for the thing, so a bookmark looks as it does in `jj bookmark list`.
+`Enter` never changes what is shown, only how much room it has. A change's diff is drawn by
+[ratatui-diff](https://github.com/joshka/ratatui-diff) from `jj show --git`, in the theme's green
+and red. Everything else in an answer is jj's own output. Rows are also jj's own line for the thing,
+so a bookmark looks as it does in `jj bookmark list`.
+
+`d` is the diff exactly as `jj diff` prints it, in the user's own format and diff tool, so it stays
+separate from `Enter`.
 
 Command history reads like a shell's: what the user ran, newest first. The reads jk makes to draw its
 screens stay hidden until `a`, unless they failed.

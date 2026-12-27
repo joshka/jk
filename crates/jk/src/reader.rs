@@ -3,9 +3,11 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
+use jk_tui::change::{Change, SIDE_BY_SIDE};
+use jk_tui::chrome::ViewChrome;
 use jk_tui::split::{self, ListSize};
 use jk_tui::styles::TITLE;
 use jk_tui::surface;
@@ -29,8 +31,26 @@ struct Question {
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Ask {
     Jj(Vec<String>),
+    /// The rest of a description, a NUL, and a Git patch.
+    Change(Vec<String>),
     /// The answer is already here.
     Text(String),
+}
+
+#[derive(Debug)]
+enum Body {
+    Text(String),
+    Change(Box<Change>),
+}
+
+/// A search in the full screen answer.
+#[derive(Debug, Default)]
+struct Search {
+    query: String,
+    /// Whether keys go to the query.
+    typing: bool,
+    current: Option<usize>,
+    matches: usize,
 }
 
 /// The answer pane, shared by every list.
@@ -40,8 +60,11 @@ pub struct Reader {
     hidden: bool,
     shown: Option<Question>,
     asked: Option<Question>,
-    body: String,
-    scroll: u16,
+    body: Body,
+    scroll: usize,
+    zoomed: bool,
+    side_by_side: bool,
+    search: Option<Search>,
     sender: Sender<(Question, String)>,
     answers: Receiver<(Question, String)>,
 }
@@ -54,8 +77,11 @@ impl Default for Reader {
             hidden: false,
             shown: None,
             asked: None,
-            body: String::new(),
+            body: Body::Text(String::new()),
             scroll: 0,
+            zoomed: false,
+            side_by_side: false,
+            search: None,
             sender,
             answers,
         }
@@ -90,7 +116,7 @@ impl Reader {
 
     /// Asks about the selected row. Call when the selection rests, so moving never waits for jj.
     pub fn ask(&mut self, view: &AppView) {
-        let Some(question) = question(view).filter(|_| !self.hidden) else {
+        let Some(question) = question(view).filter(|_| self.zoomed || !self.hidden) else {
             return;
         };
         if self.asked.as_ref() == Some(&question) {
@@ -104,7 +130,7 @@ impl Reader {
                 let _ = sender.send((question, text));
                 return;
             }
-            Ask::Jj(argv) => argv.clone(),
+            Ask::Jj(argv) | Ask::Change(argv) => argv.clone(),
         };
         let mut spec = JjCommandSpec::render_read_only(argv);
         if let Some(repository) = &self.repository {
@@ -126,68 +152,333 @@ impl Reader {
         let mut changed = false;
         while let Ok((question, body)) = self.answers.try_recv() {
             if self.asked.as_ref() == Some(&question) {
+                let change = matches!(question.ask, Ask::Change(_))
+                    .then(|| Change::parse(&body))
+                    .flatten();
+                self.body = change.map_or_else(
+                    || Body::Text(body.replace('\0', "")),
+                    |change| Body::Change(Box::new(change)),
+                );
                 self.shown = Some(question);
-                self.body = body;
                 self.scroll = 0;
+                self.find(false);
                 changed = true;
             }
         }
         changed
     }
 
-    /// Handles the pane's own keys, which help lists from the shared key table.
+    /// Whether the answer has the whole screen.
+    pub fn zoomed(&self, view: &AppView) -> bool {
+        self.zoomed && question(view).is_some()
+    }
+
+    /// Handles the pane's own keys. Help lists them from the shared key table.
     pub fn input(&mut self, view: &AppView, key: KeyEvent) -> bool {
         if question(view).is_none() {
             return false;
         }
-        let last = u16::try_from(self.body.lines().count()).unwrap_or(u16::MAX);
+        if self.zoomed {
+            return self.zoomed_input(key);
+        }
         match key.code {
+            KeyCode::Enter => self.zoomed = true,
             KeyCode::Char('p') => self.hidden = !self.hidden,
-            KeyCode::Char('J') => {
-                self.scroll = self.scroll.saturating_add(3).min(last.saturating_sub(1));
-            }
-            KeyCode::Char('K') => self.scroll = self.scroll.saturating_sub(3),
+            KeyCode::Char('J') => self.scroll_by(3),
+            KeyCode::Char('K') => self.scroll_by(-3),
             _ => return false,
         }
         true
     }
 
-    /// Draws the answer. The last one stays until the next arrives, so the pane never flashes.
-    pub fn render(&self, frame: &mut Frame<'_>) {
+    /// The list key for one that moves the list behind a full screen answer: `J` and `K`.
+    ///
+    /// Beside a list, `j` moves the list and `J` the answer. Full screen, it is the reverse.
+    pub fn list_key(&self, view: &AppView, key: KeyEvent) -> Option<KeyEvent> {
+        let typing = self.search.as_ref().is_some_and(|search| search.typing);
+        if !self.zoomed(view) || typing {
+            return None;
+        }
+        let code = match key.code {
+            KeyCode::Char('J') => KeyCode::Down,
+            KeyCode::Char('K') => KeyCode::Up,
+            _ => return None,
+        };
+        Some(KeyEvent::new(code, KeyModifiers::NONE))
+    }
+
+    /// Looks for the query again, and shows the first match if `reveal` asks for it.
+    fn find(&mut self, reveal: bool) {
+        let Some(search) = &mut self.search else {
+            return;
+        };
+        search.matches = match &mut self.body {
+            Body::Text(text) => matching_lines(text, &search.query).len(),
+            Body::Change(change) => change.search(&search.query),
+        };
+        search.current = None;
+        if reveal {
+            self.step_match(true);
+        }
+    }
+
+    /// Goes to the next or previous match, and around at the ends.
+    fn step_match(&mut self, forward: bool) {
+        let Some(search) = self.search.as_mut().filter(|search| search.matches > 0) else {
+            return;
+        };
+        let count = search.matches;
+        let index = match (search.current, forward) {
+            (None, true) => 0,
+            (None, false) => count - 1,
+            (Some(index), true) => (index + 1) % count,
+            (Some(index), false) => (index + count - 1) % count,
+        };
+        search.current = Some(index);
+        match &mut self.body {
+            // A few lines of context above it.
+            Body::Text(text) => {
+                self.scroll = matching_lines(text, &search.query)[index].saturating_sub(3);
+            }
+            Body::Change(change) => {
+                if let Some(row) = change.select_match(index) {
+                    self.scroll = row.saturating_sub(3);
+                }
+            }
+        }
+    }
+
+    /// Handles keys while the query is being typed. Returns whether it was.
+    fn search_input(&mut self, key: KeyEvent) -> bool {
+        let Some(search) = self.search.as_mut().filter(|search| search.typing) else {
+            return false;
+        };
+        match key.code {
+            KeyCode::Esc => self.clear_search(),
+            KeyCode::Enter if search.query.is_empty() => self.clear_search(),
+            KeyCode::Enter => search.typing = false,
+            KeyCode::Backspace => {
+                search.query.pop();
+                self.find(true);
+            }
+            KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                search.query.clear();
+                self.find(true);
+            }
+            KeyCode::Char(character)
+                if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+            {
+                search.query.push(character);
+                self.find(true);
+            }
+            _ => {}
+        }
+        true
+    }
+
+    fn clear_search(&mut self) {
+        self.search = None;
+        if let Body::Change(change) = &mut self.body {
+            change.search("");
+        }
+    }
+
+    /// The search as the hint row shows it.
+    fn search_hints(&self) -> Option<String> {
+        let search = self.search.as_ref()?;
+        let place = match (search.current, search.matches) {
+            _ if search.query.is_empty() => String::new(),
+            (_, 0) => "no matches".to_owned(),
+            (None, 1) => "1 match".to_owned(),
+            (None, count) => format!("{count} matches"),
+            (Some(index), count) => format!("{} of {count}", index + 1),
+        };
+        Some(if search.typing {
+            format!("/{}▏  {place}  Enter keep  Esc clear", search.query)
+        } else {
+            format!(
+                "/{}  {place}  n/N match  J/K change  Esc clear",
+                search.query
+            )
+        })
+    }
+
+    /// The same movement keys as every other full screen of text.
+    fn zoomed_input(&mut self, key: KeyEvent) -> bool {
+        let control = key.modifiers.contains(KeyModifiers::CONTROL);
+        if !(control && key.code == KeyCode::Char('c')) && self.search_input(key) {
+            return true;
+        }
+        match (key.code, &mut self.body) {
+            (KeyCode::Char('c'), _) if control => return false,
+            (KeyCode::Char(':' | 'q'), _) => return false,
+            (KeyCode::Char('d'), _) if control => self.scroll_by(10),
+            (KeyCode::Char('u'), _) if control => self.scroll_by(-10),
+            (KeyCode::Char('/'), _) => {
+                self.search = Some(Search {
+                    typing: true,
+                    ..Search::default()
+                });
+                self.find(false);
+            }
+            (KeyCode::Char('n'), _) => self.step_match(true),
+            (KeyCode::Char('N'), _) => self.step_match(false),
+            // The search was opened last, so it closes first.
+            (KeyCode::Esc, _) if self.search.is_some() => self.clear_search(),
+            (KeyCode::Esc | KeyCode::Enter | KeyCode::Backspace, _) => {
+                self.close();
+            }
+            // Keys that open another list, as they do from this one.
+            (KeyCode::Char('H' | 'L' | 'B' | 'C' | 'W' | 'o'), _) => {
+                self.close();
+                return false;
+            }
+            // The diff opens on top, so closing it comes back here.
+            (KeyCode::Char('d'), _) => return false,
+            (KeyCode::Char('j') | KeyCode::Down, _) => self.scroll_by(1),
+            (KeyCode::Char('k') | KeyCode::Up, _) => self.scroll_by(-1),
+            (KeyCode::Char(' ') | KeyCode::PageDown, _) => self.scroll_by(20),
+            (KeyCode::Char('b') | KeyCode::PageUp, _) => self.scroll_by(-20),
+            (KeyCode::Char('g') | KeyCode::Home, _) => self.scroll = 0,
+            (KeyCode::Char('G') | KeyCode::End, _) => self.scroll = usize::MAX,
+            (KeyCode::Char('s'), _) => self.side_by_side = !self.side_by_side,
+            (KeyCode::Char(jump @ ('[' | ']' | '{' | '}')), Body::Change(change)) => {
+                self.scroll = change.jump(self.scroll, jump);
+            }
+            _ => {}
+        }
+        true
+    }
+
+    /// Gives the list its room back.
+    fn close(&mut self) {
+        self.clear_search();
+        self.zoomed = false;
+        self.scroll = 0;
+    }
+
+    /// Drawing knows how long the answer is, so that is where the end is applied.
+    fn scroll_by(&mut self, lines: isize) {
+        self.scroll = self.scroll.saturating_add_signed(lines);
+    }
+
+    /// Draws the answer below or beside its list. The last one stays until the next arrives, so the
+    /// pane never flashes.
+    pub fn render(&mut self, frame: &mut Frame<'_>) {
         let Some(area) = split::answer_area() else {
             return;
         };
+        self.render_answer(frame, area, true);
+    }
+
+    /// Draws the answer as a screen of its own, under the command that prints it.
+    pub fn render_zoomed(&mut self, frame: &mut Frame<'_>) {
+        let command = self
+            .shown
+            .as_ref()
+            .map_or("", |shown| &shown.command)
+            .to_owned();
+        let has_two_sides = answer_text(frame.area()).width >= SIDE_BY_SIDE;
+        let hints = match &self.body {
+            Body::Change(_) if has_two_sides => {
+                "j/k scroll  J/K next change  / search  {/} hunk  [/] file  s side by side  Esc back"
+            }
+            Body::Change(_) => {
+                "j/k scroll  J/K next change  / search  {/} hunk  [/] file  Esc back"
+            }
+            Body::Text(_) => "j/k scroll  J/K next row  / search  space page  g/G ends  Esc back",
+        };
+        let areas = ViewChrome::layout(frame.area());
+        let search = self.search_hints();
+        ViewChrome::new(&command, search.as_deref().unwrap_or(hints))
+            .with_literal_title(true)
+            .render(frame, areas);
+        self.render_answer(frame, areas.content, false);
+    }
+
+    fn render_answer(&mut self, frame: &mut Frame<'_>, area: Rect, docked: bool) {
         frame.render_widget(Clear, area);
         frame.render_widget(Block::new().style(surface::preview()), area);
-        let heading = Rect { height: 1, ..area };
-        frame.render_widget(Block::new().style(surface::band()), heading);
         let Some(shown) = &self.shown else {
             return;
         };
-        let title = Line::from(vec![
-            Span::styled(format!("   {}  ", shown.command), surface::supporting()),
-            Span::styled(shown.subject.as_str(), TITLE),
-        ]);
-        frame.render_widget(title, heading);
-        let hints = Line::from(vec![
-            Span::styled("J/K", surface::accent()),
-            Span::styled(" scroll  ", surface::supporting()),
-            Span::styled("p", surface::accent()),
-            Span::styled(" hide ", surface::supporting()),
-        ]);
-        frame.render_widget(hints.right_aligned(), heading);
-
-        let body = Rect {
-            y: area.y + 1,
-            height: area.height.saturating_sub(1),
-            ..area
+        // The title row names the command of a full screen, so its heading is only the subject.
+        let has_heading = docked || !shown.subject.is_empty();
+        if has_heading {
+            let heading = Rect { height: 1, ..area };
+            frame.render_widget(Block::new().style(surface::band()), heading);
+            let command = if docked {
+                format!("   {}  ", shown.command)
+            } else {
+                "   ".to_owned()
+            };
+            let title = Line::from(vec![
+                Span::styled(command, surface::supporting()),
+                Span::styled(shown.subject.as_str(), TITLE),
+            ]);
+            let title_width = title.width();
+            frame.render_widget(title, heading);
+            let hint = |key, label| {
+                [
+                    Span::styled(key, surface::accent()),
+                    Span::styled(label, surface::supporting()),
+                ]
+            };
+            let hints = Line::from_iter([hint("J/K", " scroll  "), hint("p", " hide ")].concat());
+            if docked && title_width + hints.width() < usize::from(area.width) {
+                frame.render_widget(hints.right_aligned(), heading);
+            }
         }
-        .inner(Margin::new(3, 1));
-        let text = jk_tui::rendered_text(&self.body);
-        frame.render_widget(Paragraph::new(text).scroll((self.scroll, 0)), body);
-        jk_tui::graph::join(frame, body, &self.body, usize::from(self.scroll));
-        surface::band_file_headings(frame, body);
+        let top = u16::from(has_heading);
+        let body = Rect {
+            y: area.y + top,
+            height: area.height.saturating_sub(top),
+            ..area
+        };
+        let body = answer_text(body);
+        let height = usize::from(body.height);
+        match &mut self.body {
+            Body::Text(text) => {
+                let last = text.lines().count().saturating_sub(height);
+                self.scroll = self.scroll.min(last);
+                let offset = u16::try_from(self.scroll).unwrap_or(u16::MAX);
+                let paragraph = Paragraph::new(jk_tui::rendered_text(text)).scroll((offset, 0));
+                frame.render_widget(paragraph, body);
+                jk_tui::graph::join(frame, body, text, self.scroll);
+                surface::band_file_headings(frame, body);
+                if let Some(search) = &self.search {
+                    let lines = matching_lines(text, &search.query);
+                    let current = search
+                        .current
+                        .and_then(|index| lines.get(index))
+                        .and_then(|line| line.checked_sub(self.scroll));
+                    surface::mark_matches(frame, body, &search.query, current);
+                }
+            }
+            Body::Change(change) => {
+                self.scroll = change.render(frame, body, self.scroll, self.side_by_side);
+            }
+        }
     }
+}
+
+/// The part of an answer's area that holds its text.
+fn answer_text(area: Rect) -> Rect {
+    area.inner(Margin::new(3, 1))
+}
+
+/// The lines that contain a query, as they look without color.
+fn matching_lines(text: &str, query: &str) -> Vec<usize> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| jk_tui::ansi_text::strip_ansi(line).contains(query))
+        .map(|(index, _)| index)
+        .collect()
 }
 
 /// What each list asks. An answer leaves out what the selected row already says.
@@ -201,12 +492,13 @@ fn question(view: &AppView) -> Option<Question> {
         AppView::Log(view) => {
             let commit = view.selected_commit_id()?;
             let (change, summary) = view.commit_label(commit)?;
-            let rest = "description.lines().skip(1).join(\"\\n\") ++ \"\\n\\n\"";
-            Some(jj(
-                format!("show {change}"),
-                summary,
-                &["show", commit, "-T", rest],
-            ))
+            let rest = "description.lines().skip(1).join(\"\\n\") ++ \"\\0\"";
+            let argv = ["show", commit, "--git", "-T", rest];
+            Some(Question {
+                command: format!("show {change}"),
+                subject: summary,
+                ask: Ask::Change(argv.map(str::to_owned).to_vec()),
+            })
         }
         AppView::OperationLog { view } => {
             let row = view.selected_row()?;
@@ -251,18 +543,78 @@ fn question(view: &AppView) -> Option<Question> {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::KeyModifiers;
     use jk_core::{LogEntry, LogSnapshot};
     use jk_tui::log_view::LogView;
+    use ratatui::Terminal;
+    use ratatui::backend::TestBackend;
 
     use super::*;
+
+    fn press(reader: &mut Reader, keys: &str) {
+        for key in keys.chars() {
+            let code = match key {
+                '\n' => KeyCode::Enter,
+                '\u{1b}' => KeyCode::Esc,
+                key => KeyCode::Char(key),
+            };
+            assert!(reader.zoomed_input(KeyEvent::new(code, KeyModifiers::NONE)));
+        }
+    }
+
+    fn reader() -> Reader {
+        let text = (0..50)
+            .map(|line| format!("\u{1b}[32mline\u{1b}[0m {line}\n"))
+            .collect();
+        Reader {
+            zoomed: true,
+            body: Body::Text(text),
+            ..Reader::default()
+        }
+    }
+
+    #[test]
+    fn search_goes_to_each_match_and_around() {
+        let mut reader = reader();
+        // Colors inside the text don't hide it.
+        press(&mut reader, "/line 4\n");
+        assert!(
+            reader
+                .search_hints()
+                .is_some_and(|hints| hints.contains("1 of 11"))
+        );
+        assert_eq!(reader.scroll, 1);
+        press(&mut reader, "n");
+        assert_eq!(reader.scroll, 37);
+        press(&mut reader, "NN");
+        assert_eq!(reader.scroll, 46);
+    }
+
+    #[test]
+    fn keys_are_text_while_a_search_is_typed() {
+        let mut reader = reader();
+        press(&mut reader, "/qjJn");
+        assert_eq!(
+            reader.search.as_ref().map(|search| search.query.as_str()),
+            Some("qjJn")
+        );
+        assert!(reader.zoomed);
+    }
+
+    #[test]
+    fn escape_closes_the_search_before_the_screen() {
+        let mut reader = reader();
+        press(&mut reader, "/line\n\u{1b}");
+        assert!(reader.search.is_none() && reader.zoomed);
+        press(&mut reader, "\u{1b}");
+        assert!(!reader.zoomed);
+    }
 
     fn log(name: &str) -> AppView {
         let entry = LogEntry::new(name, format!("commit-{name}"), format!("Do {name}"));
         AppView::Log(LogView::new(LogSnapshot::new("○  row\n", vec![entry])))
     }
 
-    fn press(reader: &mut Reader, view: &AppView, key: char) -> bool {
+    fn press_list(reader: &mut Reader, view: &AppView, key: char) -> bool {
         reader.input(view, KeyEvent::new(KeyCode::Char(key), KeyModifiers::NONE))
     }
 
@@ -281,7 +633,7 @@ mod tests {
         let question = question(&log("one")).expect("a question");
         assert_eq!(question.command, "show one");
         assert_eq!(question.subject, "Do one");
-        assert!(matches!(question.ask, Ask::Jj(argv) if argv[..2] == ["show", "commit-one"]));
+        assert!(matches!(question.ask, Ask::Change(argv) if argv[..2] == ["show", "commit-one"]));
     }
 
     #[test]
@@ -302,23 +654,109 @@ mod tests {
         assert!(!reader.receive());
         let _ = reader.sender.send((current, "new".to_owned()));
         assert!(reader.receive());
-        assert_eq!(reader.body, "new");
+        assert!(matches!(&reader.body, Body::Text(text) if text == "new"));
+    }
+
+    /// Draws the full screen answer, 80 by 12.
+    fn draw(reader: &mut Reader) -> String {
+        let mut terminal = Terminal::new(TestBackend::new(80, 12)).expect("a terminal");
+        terminal
+            .draw(|frame| reader.render_zoomed(frame))
+            .expect("a frame");
+        terminal.backend().to_string()
     }
 
     #[test]
     fn scrolling_stops_at_the_last_line_and_starts_over_with_a_new_answer() {
-        let view = log("one");
-        let (mut reader, question) = asked(&view);
-        reader.body = "line\n".repeat(5);
-        for _ in 0..4 {
-            assert!(press(&mut reader, &view, 'J'));
-        }
-        assert_eq!(reader.scroll, 4);
-        assert!(press(&mut reader, &view, 'K'));
-        assert_eq!(reader.scroll, 1);
-        let _ = reader.sender.send((question, String::new()));
+        let (mut reader, question) = asked(&log("one"));
+        let text = (0..50).map(|line| format!("line {line}\n")).collect();
+        let _ = reader.sender.send((question.clone(), text));
+        assert!(reader.receive());
+        press(&mut reader, "G");
+        assert!(draw(&mut reader).contains("line 49"));
+        press(&mut reader, "k");
+        let screen = draw(&mut reader);
+        assert!(screen.contains("line 48") && !screen.contains("line 49"));
+
+        let _ = reader.sender.send((question, "new".to_owned()));
         assert!(reader.receive());
         assert_eq!(reader.scroll, 0);
+    }
+
+    #[test]
+    fn enter_gives_the_answer_the_whole_screen_and_escape_gives_it_back() {
+        let view = log("one");
+        let (mut reader, question) = asked(&view);
+        let _ = reader.sender.send((question, "the answer".to_owned()));
+        assert!(reader.receive());
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+
+        assert!(reader.input(&view, key(KeyCode::Enter)));
+        assert!(reader.zoomed(&view));
+        let screen = draw(&mut reader);
+        assert!(screen.contains("show one") && screen.contains("Do one"));
+        assert!(screen.contains("the answer"));
+
+        for back in [KeyCode::Esc, KeyCode::Backspace] {
+            reader.zoomed = true;
+            assert!(reader.input(&view, key(back)));
+            assert!(!reader.zoomed(&view));
+        }
+
+        // Quitting is up to the application.
+        reader.zoomed = true;
+        assert!(!reader.input(&view, key(KeyCode::Char('q'))));
+    }
+
+    #[test]
+    fn keys_for_other_screens_still_open_them() {
+        let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
+        for list in ['H', 'L', 'B', 'C', 'W', 'o'] {
+            let mut reader = reader();
+            assert!(!reader.zoomed_input(key(KeyCode::Char(list))));
+            assert!(!reader.zoomed, "{list} opens a list, not its answer");
+        }
+        let mut reader = reader();
+        assert!(!reader.zoomed_input(key(KeyCode::Char('d'))));
+        assert!(reader.zoomed);
+        assert!(reader.zoomed_input(key(KeyCode::Backspace)));
+        assert!(!reader.zoomed);
+    }
+
+    #[test]
+    fn side_by_side_is_offered_where_it_fits() {
+        let patch = "\0diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
+        for (width, fits) in [(105, false), (106, true)] {
+            let mut reader = reader();
+            reader.body = Body::Change(Box::new(Change::parse(patch).expect("a change")));
+            let mut terminal = Terminal::new(TestBackend::new(width, 12)).expect("a terminal");
+            terminal
+                .draw(|frame| reader.render_zoomed(frame))
+                .expect("a frame");
+            let screen = terminal.backend().to_string();
+            assert_eq!(screen.contains("side by side"), fits, "{width} columns");
+        }
+    }
+
+    #[test]
+    fn capital_j_and_k_move_the_list_only_from_the_full_screen() {
+        let view = log("one");
+        let (mut reader, _) = asked(&view);
+        let key = |character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE);
+        assert_eq!(reader.list_key(&view, key('J')), None);
+
+        reader.zoomed = true;
+        let moved = |reader: &Reader, character| {
+            reader
+                .list_key(&view, key(character))
+                .map(|moved| moved.code)
+        };
+        assert_eq!(moved(&reader, 'J'), Some(KeyCode::Down));
+        assert_eq!(moved(&reader, 'K'), Some(KeyCode::Up));
+        assert_eq!(moved(&reader, 'j'), None);
+
+        press(&mut reader, "/");
+        assert_eq!(moved(&reader, 'J'), None);
     }
 
     #[test]
@@ -326,15 +764,15 @@ mod tests {
         let view = log("one");
         let mut reader = Reader::default();
         assert!(reader.list_size(&view).is_some());
-        assert!(press(&mut reader, &view, 'p'));
+        assert!(press_list(&mut reader, &view, 'p'));
         assert!(reader.hides_answer(&view) && reader.list_size(&view).is_none());
-        assert!(press(&mut reader, &view, 'p'));
+        assert!(press_list(&mut reader, &view, 'p'));
         assert!(!reader.hides_answer(&view));
     }
 
     #[test]
     fn other_keys_stay_with_the_list() {
         let view = log("one");
-        assert!(!press(&mut Reader::default(), &view, 'j'));
+        assert!(!press_list(&mut Reader::default(), &view, 'j'));
     }
 }

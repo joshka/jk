@@ -18,7 +18,7 @@ From the log:
 
 - `J` and `K` scroll the change below the log, and `p` hides it or brings it back. In a window with
   fewer than 18 rows, it's left out.
-- `Enter` opens `jj show` for the selected change on the whole screen.
+- `Enter` gives the selected change the [whole screen](#read-a-change-on-the-whole-screen).
 - `d` opens `jj diff` for the selected change.
 - `v` opens the selected change's evolog.
 - `s` opens repository status.
@@ -29,6 +29,20 @@ From the log:
 `jk log -T <template>` changes the rendered log template, but the navigation pass still uses `jk`'s
 internal template so movement and selection stay stable.
 Loading or refreshing the log snapshots working-copy changes, as ordinary `jj log` does.
+
+## Read A Change On The Whole Screen
+
+Press `Enter` in the log. The description comes first, then the diff, with line numbers and the
+changed words marked. Lists of bookmarks, workspaces, operations, and past commands do the same with
+their own answer.
+
+- `j` and `k` scroll, `Space` and `b` move a page, and `g` and `G` go to the ends.
+- `J` and `K` go to the next and previous change without returning to the log.
+- `/` searches, and `n` and `N` go to the next and previous match. Case matters.
+- `{` and `}` move between hunks, and `[` and `]` between files.
+- `s` puts the old and new text side by side, or back in one column. It needs about 106 columns.
+- `d` opens `jj diff`, in your own diff format.
+- `Esc` clears a search, then returns to the list. `Backspace` returns too.
 
 ## Review A Diff
 
@@ -190,7 +204,7 @@ stdout, and stderr using the same rules as `jj` commands.
 1. Press `C`. It lists the commands you ran, newest first, as a shell's history would, and shows the
    selected one's output below.
 1. Press `a` to include the reads `jk` makes to draw its screens. One that failed is always listed.
-1. Press `Enter` to inspect argv, output, status, duration, and operation metadata.
+1. Press `Enter` to read the command, its output, and its result on the whole screen.
 1. Press `o` to open the recorded operation. If the selected record has no operation id, `jk` opens
    Operation Log instead.
 
@@ -202,7 +216,8 @@ other rendered inspection views: search, page, refresh, and return work the same
 Press `W` to list jj workspaces, or start there with `jk workspaces`. From there:
 
 - `l` opens log for the selected workspace.
-- `Enter` or `s` opens status for the selected workspace.
+- `Enter` shows the selected workspace's changes since trunk on the whole screen.
+- `s` opens status for the selected workspace.
 - `d` opens diff for the selected workspace.
 - `u` previews `jj workspace update-stale` for the selected workspace.
 - `a` opens workspace actions: `a` add, `r` rename, `f` forget metadata, and `u` update stale.

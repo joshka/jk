@@ -25,10 +25,10 @@ Enter
 Wait+Screen "jk  workspace list"
 Wait+Screen "scratch"
 Show
-Caption "Inspect another workspace from one session. Start by selecting scratch."
+Caption "Inspect another workspace from one session. Select scratch, then s shows its status."
 Sleep 3s
 Type "j"
-Enter
+Type "s"
 Wait+Screen "jk  -R"
 Wait+Screen "KEEP-ME.txt"
 Sleep 3s

@@ -49,7 +49,7 @@ Sleep 2s
 Home
 Type "j"
 Enter
-Wait+Screen "jk  show"
+Wait+Screen "jk  log -r trunk()..review-"
 Sleep 3s
 Backspace
 Wait+Screen "jk  bookmark list"
