@@ -56,11 +56,13 @@ use jk_tui::workspaces_view::{WorkspacesActionResult, WorkspacesView};
 mod abandon_confirmation;
 mod actions;
 mod bookmark_routes;
+mod choosing;
 mod cli;
 mod clipboard;
 mod command_history;
 mod command_mode;
 mod description_editor;
+mod forecast;
 mod key;
 mod menus;
 mod mutation_preview;
@@ -258,7 +260,7 @@ fn run_terminal(
     state.reader.set_repository(command_repository.clone());
 
     loop {
-        if state.reader.receive() {
+        if state.reader.receive() | state.forecaster.receive() {
             needs_redraw = true;
         }
         if apply_log_refresh_completions(&mut state, &source) {
@@ -277,6 +279,7 @@ fn run_terminal(
         if !event::poll(timeout)? {
             needs_redraw = state.toast_redraw_due();
             state.reader.ask(state.views.active());
+            state.ask_forecast(&source);
             continue;
         }
         let event = event::read()?;
@@ -512,7 +515,18 @@ fn handle_input_mode_with_workspaces(
         state.modes.active(),
         Some(InputMode::RebaseDestination { .. })
     ) {
-        return rebase::handle_input(state, key);
+        let result = rebase::handle_input(state, key);
+        // (Tinted terminals only; the others review the command first.) The graph and the command
+        // were already on screen, so choosing the destination is the confirmation. Undo is one key
+        // away.
+        if jk_tui::surface::has_tints()
+            && key.code == KeyCode::Enter
+            && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
+        {
+            pending.can_confirm = true;
+            return handle_command_preview_mode(state, source, bookmarks_source, key);
+        }
+        return result;
     }
     if matches!(state.modes.active(), Some(InputMode::ActionMenu { .. })) {
         return handle_action_menu_mode(state, key);

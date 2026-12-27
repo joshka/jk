@@ -265,6 +265,7 @@ pub struct LogEntry {
     commit_id: String,
     description: String,
     details: String,
+    parents: Vec<String>,
     rendered_line: usize,
 }
 
@@ -284,6 +285,7 @@ impl LogEntry {
             commit_id: commit_id.into(),
             description: description.into(),
             details: String::new(),
+            parents: Vec::new(),
             rendered_line: 0,
         }
     }
@@ -293,6 +295,19 @@ impl LogEntry {
     pub fn with_details(mut self, details: impl Into<String>) -> Self {
         self.details = details.into();
         self
+    }
+
+    /// Sets the commit identifiers of this entry's parents.
+    #[must_use]
+    pub fn with_parents(mut self, parents: Vec<String>) -> Self {
+        self.parents = parents;
+        self
+    }
+
+    /// Returns the commit identifiers of this entry's parents.
+    #[must_use]
+    pub fn parents(&self) -> &[String] {
+        &self.parents
     }
 
     /// Sets the rendered line for this entry.

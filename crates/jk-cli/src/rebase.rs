@@ -79,6 +79,7 @@ pub struct RebaseQuery {
     sources: Vec<String>,
     destination_role: RebaseDestinationRole,
     destination: String,
+    more_destinations: Vec<String>,
 }
 
 impl RebaseQuery {
@@ -115,7 +116,15 @@ impl RebaseQuery {
             sources,
             destination_role,
             destination,
+            more_destinations: Vec::new(),
         })
+    }
+
+    /// Adds parents, so the sources become merges.
+    #[must_use]
+    pub fn with_more_destinations(mut self, destinations: Vec<String>) -> Self {
+        self.more_destinations = destinations;
+        self
     }
 
     /// Returns the selected source role.
@@ -197,6 +206,10 @@ impl JjRebase {
         }
         argv.push(query.destination_role.flag().to_owned());
         argv.push(query.destination.clone());
+        for destination in &query.more_destinations {
+            argv.push(query.destination_role.flag().to_owned());
+            argv.push(destination.clone());
+        }
 
         JjCommandSpec::confirm_mutation(argv, SafetyClass::LocalRewrite)
             .with_global_options(self.global_options.clone())

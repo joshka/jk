@@ -115,9 +115,9 @@ abandoning, open the normal diff view with `d` from the log.
 
 ## Rebase A Revision
 
-Press `R` from the log. With no marks, the cursor is the source. With one mark, that mark is the
-source and the cursor suggests a destination. Multiple marks are rejected rather than assigned
-implicit roles. The picker searches visible revisions by description or commit ID with `/`.
+Press `R` from the log. The marked changes move, or else the selected one. Choose the destination with
+`j`/`k` or `/`, and add more with `space` to make a merge. The graph shows where everything would end
+up: dotted lines are not real yet, and new conflicts are labeled.
 
 The default moves the selected revision onto the destination (`-r`, `-o`), reconnecting its
 descendants to its old parents. Choose `b` for a branch relative to the destination, including
@@ -126,11 +126,18 @@ after the destination and also rewrites its existing descendants; `B` inserts be
 the destination and its descendants. These broader modes can affect other workspaces: review their
 scope carefully. `o` returns to onto placement.
 
-Enter opens the command preview; Enter again confirms. Escape cancels without a graph mutation
-(while searching, the first Escape exits search). Commands use full commit IDs so later selection
-changes cannot retarget the preview.
+Enter runs the command, and `O` opens a review with run options first. Escape cancels without a graph
+mutation (while searching, the first Escape exits search). Commands use full commit IDs so later
+selection changes cannot retarget them.
+
+In a terminal that doesn't report its colors, there is no forecast, and Enter opens the review.
+
 Immutable revisions remain protected unless explicitly overridden in Run Options. jj failures
 remain inspectable in Command History.
+
+[kitty](https://sw.kovidgoyal.net/kitty/) and [Ghostty](https://ghostty.org) draw the graph with
+joined-up lines. Elsewhere it has jj's own characters. Set `JK_GRAPH=branch` or `JK_GRAPH=jj` to
+choose.
 
 ## Dialog appearance
 

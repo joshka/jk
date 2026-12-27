@@ -201,7 +201,7 @@
     },
     {
       "path": "crates/jk-cli/src/log.rs",
-      "sha256": "833d88f328eff25122dd9ef25e6e9cec1787160b8499426f4aa83f56a0445000"
+      "sha256": "3015ddef9d20eac71c1472c0199fbd7a036bf81d8886c6f4bd7a38cbd1456ed8"
     },
     {
       "path": "crates/jk-cli/src/new.rs",
@@ -213,7 +213,7 @@
     },
     {
       "path": "crates/jk-cli/src/rebase.rs",
-      "sha256": "eba214ea2a7f0c8e93a4629a3bfed168d5e5e49f4067146f717fd3096d70d583"
+      "sha256": "aaa4227748ea494edcf04f6fa143eed7765d3953466c7beab40e515735a2c3ce"
     },
     {
       "path": "crates/jk-cli/src/recovery.rs",
@@ -918,14 +918,14 @@
       "title": "Correct ambiguous source selections",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-invalid-operands.tape",
-      "tape_sha256": "73f33c4295a14410a8fcac722669679902d57ba338689d4f351e47071377eddb",
+      "tape_sha256": "215871a6a7d7cb2c292c4254e7e2b00eebef59182563d637e0810935bddf46e6",
       "manual_slug": "rebase",
       "manual_slugs": [
         "rebase",
         "shape-changes"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-invalid-operands.mp4",
         "checkpoints": [
           {
@@ -943,19 +943,7 @@
             "png": "target/manual/manual-invalid-operands-squash.png",
             "state": "target/manual/manual-invalid-operands-squash.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-invalid-operands",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-invalid-operands",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1433,7 +1421,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-branch-after.mp4",
         "checkpoints": [
           {
@@ -1456,19 +1444,7 @@
             "png": "target/manual/manual-rebase-branch-after-history.png",
             "state": "target/manual/manual-rebase-branch-after-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-after",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-after",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "9366c5b6f27cca605357ee516cbcadcfcb8cc63fb8917d0cedb5b2d31a08b65a"
     },
@@ -1482,7 +1458,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-branch-before.mp4",
         "checkpoints": [
           {
@@ -1505,19 +1481,7 @@
             "png": "target/manual/manual-rebase-branch-before-history.png",
             "state": "target/manual/manual-rebase-branch-before-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-before",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-before",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "7498ef204e1fb0f8a6928eac0268d2df419760f7197b510e1bfe4ea166134b0f"
     },
@@ -1531,7 +1495,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-branch-onto.mp4",
         "checkpoints": [
           {
@@ -1554,19 +1518,7 @@
             "png": "target/manual/manual-rebase-branch-onto-history.png",
             "state": "target/manual/manual-rebase-branch-onto-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-onto",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-branch-onto",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "684ee521b5cb8cf16c8c4bde4c24b7f1879838f385ae0090043753bae69f44c9"
     },
@@ -1580,7 +1532,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-revision-after.mp4",
         "checkpoints": [
           {
@@ -1603,19 +1555,7 @@
             "png": "target/manual/manual-rebase-revision-after-history.png",
             "state": "target/manual/manual-rebase-revision-after-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-after",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-after",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "e78403bc043b53bee047abe9f435fc1be757b25a8fb507e636621313c7b8f98f"
     },
@@ -1629,7 +1569,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-revision-before.mp4",
         "checkpoints": [
           {
@@ -1652,19 +1592,7 @@
             "png": "target/manual/manual-rebase-revision-before-history.png",
             "state": "target/manual/manual-rebase-revision-before-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-before",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-before",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "359a88b5ff6f49c864bd2ac0a96a5413a997ebfd18833acc22a7701e7a80a697"
     },
@@ -1678,7 +1606,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-revision-onto.mp4",
         "checkpoints": [
           {
@@ -1701,19 +1629,7 @@
             "png": "target/manual/manual-rebase-revision-onto-history.png",
             "state": "target/manual/manual-rebase-revision-onto-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-onto",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-revision-onto",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "28aa22b043e04dc3a31be03c3fa22509648f68511c31febb6b13f8e08692b104"
     },
@@ -1727,7 +1643,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-source-after.mp4",
         "checkpoints": [
           {
@@ -1750,19 +1666,7 @@
             "png": "target/manual/manual-rebase-source-after-history.png",
             "state": "target/manual/manual-rebase-source-after-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-after",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-after",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "5a14e1df8a7f0276c3e9b0891b99eb17647dc2e903c4584e36ff395defd5a1ec"
     },
@@ -1776,7 +1680,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-source-before.mp4",
         "checkpoints": [
           {
@@ -1799,19 +1703,7 @@
             "png": "target/manual/manual-rebase-source-before-history.png",
             "state": "target/manual/manual-rebase-source-before-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-before",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-before",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "461fe6ca247f7992175ca6962151d75950680bb1deff9151be78f4afb17096b6"
     },
@@ -1825,7 +1717,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-rebase-source-onto.mp4",
         "checkpoints": [
           {
@@ -1848,19 +1740,7 @@
             "png": "target/manual/manual-rebase-source-onto-history.png",
             "state": "target/manual/manual-rebase-source-onto-history.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-onto",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-rebase-source-onto",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "b2a42a56d6ec37f027d894801ec7b201d08a7c5abbd0130521151135810290d1"
     },
@@ -1919,7 +1799,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-run-options-historical.mp4",
         "checkpoints": [
           {
@@ -1942,19 +1822,7 @@
             "png": "target/manual/manual-run-options-historical-operation-result.png",
             "state": "target/manual/manual-run-options-historical-operation-result.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-historical",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-historical",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -1968,7 +1836,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-run-options-ignore.mp4",
         "checkpoints": [
           {
@@ -1991,19 +1859,7 @@
             "png": "target/manual/manual-run-options-ignore-operation-result.png",
             "state": "target/manual/manual-run-options-ignore-operation-result.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "47b3b0985cd561831d70afa5b192bc95e4c0fec8",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-ignore",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-ignore",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -2017,7 +1873,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-run-options-immutable.mp4",
         "checkpoints": [
           {
@@ -2045,19 +1901,7 @@
             "png": "target/manual/manual-run-options-immutable-success.png",
             "state": "target/manual/manual-run-options-immutable-success.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-immutable",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options-immutable",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       }
     },
     {
@@ -2070,7 +1914,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "verified",
+        "status": "planned",
         "video": "target/manual/manual-run-options.mp4",
         "checkpoints": [
           {
@@ -2103,19 +1947,7 @@
             "png": "target/manual/manual-run-options-historical-preview.png",
             "state": "target/manual/manual-run-options-historical-preview.json"
           }
-        ],
-        "evidence_index": "docs/manual-evidence-index.json",
-        "source_commit": "7fcb4fa9af1bb624fcdc7ac14a64184a43c4e829",
-        "pixel_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options",
-          "field": "checkpoints[].pixel_review"
-        },
-        "text_style_review": {
-          "status": "reviewed",
-          "scenario_id": "manual-run-options",
-          "field": "checkpoints[].text_style_review"
-        }
+        ]
       },
       "tape_sha256": "9bba8da45ba8b949f7d4be263738e58c7d4a0b5c0727ad7566a419474f128ff2"
     },
@@ -2502,7 +2334,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum JjLogCommand",
-          "line": 75
+          "line": 77
         }
       ],
       "scenario_ids": [
@@ -2538,7 +2370,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum JjLogCommand",
-          "line": 75
+          "line": 77
         }
       ],
       "scenario_ids": [
@@ -2608,7 +2440,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2644,7 +2476,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2680,7 +2512,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2716,7 +2548,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2752,7 +2584,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2788,7 +2620,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2824,7 +2656,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2862,7 +2694,7 @@
         {
           "path": "crates/jk-cli/src/log.rs",
           "symbol": "pub enum LogTemplateSelection",
-          "line": 86
+          "line": 88
         }
       ],
       "scenario_ids": [
@@ -2897,7 +2729,7 @@
         {
           "path": "crates/jk-tui/src/log_view.rs",
           "symbol": "pub fn selected_elision_revset",
-          "line": 312
+          "line": 365
         }
       ],
       "scenario_ids": [
@@ -3872,7 +3704,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1337
+          "line": 1351
         }
       ],
       "scenario_ids": [
@@ -4181,7 +4013,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4237,7 +4069,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4294,7 +4126,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4348,7 +4180,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4404,7 +4236,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4461,7 +4293,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4515,7 +4347,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4571,7 +4403,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [
@@ -4628,7 +4460,7 @@
         {
           "path": "crates/jk/src/rebase.rs",
           "symbol": "impl PendingRebase",
-          "line": 32
+          "line": 38
         }
       ],
       "scenario_ids": [

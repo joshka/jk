@@ -4,7 +4,7 @@ use std::path::PathBuf;
 #[cfg(test)]
 use std::process::Command;
 
-use jk_core::{GlobalOptions, JjCommandSpec, LogSnapshot, WorkingCopyPolicy};
+use jk_core::{GlobalOptions, JjCommandSpec, LogSnapshot, OperationLoadPolicy, WorkingCopyPolicy};
 use thiserror::Error;
 
 #[cfg(test)]
@@ -53,6 +53,7 @@ pub struct JjLog {
     custom_template: Option<String>,
     revset: Option<String>,
     working_copy: WorkingCopyPolicy,
+    operation: OperationLoadPolicy,
 }
 
 impl Default for JjLog {
@@ -65,6 +66,7 @@ impl Default for JjLog {
             custom_template: None,
             revset: None,
             working_copy: WorkingCopyPolicy::SnapshotAndUpdate,
+            operation: OperationLoadPolicy::Latest,
         }
     }
 }
@@ -125,6 +127,13 @@ impl JjLog {
     #[must_use]
     pub const fn with_working_copy(mut self, working_copy: WorkingCopyPolicy) -> Self {
         self.working_copy = working_copy;
+        self
+    }
+
+    /// Loads the log as it was, or would be, at an operation.
+    #[must_use]
+    pub fn at_operation(mut self, operation: impl Into<String>) -> Self {
+        self.operation = OperationLoadPolicy::AtOperation(operation.into());
         self
     }
 
@@ -270,7 +279,9 @@ impl JjLog {
             argv.push(template.to_owned());
         }
 
-        let global_options = GlobalOptions::default().with_working_copy(self.working_copy);
+        let global_options = GlobalOptions::default()
+            .with_working_copy(self.working_copy)
+            .with_operation(self.operation.clone());
         let spec = JjCommandSpec::render_read_only(argv)
             .with_global_options(global_options)
             .with_title(command_title(command_args, &self.template));

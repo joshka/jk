@@ -95,6 +95,7 @@ pub struct AppState {
     pub(crate) history: CommandHistory,
     pub(crate) refreshes: LogRefreshRunner,
     pub(crate) reader: crate::reader::Reader,
+    pub(crate) forecaster: crate::forecast::Forecaster,
     log_source_stack: Vec<JjLog>,
     toast: Option<Toast>,
 }
@@ -112,6 +113,7 @@ impl AppState {
             history,
             refreshes: LogRefreshRunner::default(),
             reader: crate::reader::Reader::default(),
+            forecaster: crate::forecast::Forecaster::default(),
             log_source_stack: Vec::new(),
             toast: None,
         }
@@ -120,6 +122,21 @@ impl AppState {
     #[cfg(test)]
     pub(crate) const fn command_history(&self) -> &CommandHistory {
         &self.history
+    }
+
+    /// Asks what the command being composed would do. Call when input rests.
+    pub(crate) fn ask_forecast(&mut self, source: &JjLog) {
+        // Without tints a review follows instead, and it shows no forecast.
+        if !jk_tui::surface::has_tints() {
+            return;
+        }
+        let Some(InputMode::RebaseDestination { pending }) = self.modes.active() else {
+            self.forecaster.clear();
+            return;
+        };
+        if let (Some(log), Some(question)) = (self.views.current_log_mut(), pending.question()) {
+            self.forecaster.ask(question, &*log, source);
+        }
     }
 
     pub(crate) fn push_log_source(&mut self, source: JjLog) {

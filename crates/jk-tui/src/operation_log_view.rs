@@ -398,6 +398,12 @@ impl OperationLogView {
 
         let paragraph = Paragraph::new(self.visible_text());
         frame.render_widget(paragraph, content);
+        crate::graph::join(
+            frame,
+            content,
+            &self.snapshot.rendered_lines.join("\n"),
+            self.scroll_offset,
+        );
 
         if let Some(selected_line) = self.selected_rendered_line() {
             let end = self

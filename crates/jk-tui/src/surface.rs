@@ -436,3 +436,62 @@ pub fn band_file_headings(frame: &mut Frame<'_>, area: Rect) {
         }
     }
 }
+
+/// Puts a short label after a row's text: the part it plays in the question being asked.
+pub fn tag_row(frame: &mut Frame<'_>, row: Rect, label: &str, hue: Hue) {
+    let buffer = frame.buffer_mut();
+    let end = (row.left()..row.right())
+        .rev()
+        .find(|x| buffer[(*x, row.y)].symbol() != " ")
+        .map_or_else(|| row.left(), |x| x + 1);
+    let style = badge(hue).map(|style| match hue {
+        Hue::Blue => style.add_modifier(Modifier::BOLD),
+        _ => style,
+    });
+    let style = style.unwrap_or_else(|| Style::new().add_modifier(Modifier::REVERSED));
+    // On a narrow row the label covers the end of the text rather than losing its own.
+    let width = u16::try_from(label.len() + 2).unwrap_or(u16::MAX);
+    let start = end
+        .saturating_add(2)
+        .min(row.right().saturating_sub(width))
+        .max(row.left());
+    if start < row.right() {
+        let room = usize::from(row.right() - start);
+        // Take out the row's own style first, or a struck-out row would strike the label too.
+        for x in start..row.right().min(start.saturating_add(width)) {
+            buffer[(x, row.y)].reset();
+        }
+        buffer.set_stringn(start, row.y, format!(" {label} "), room, style);
+    }
+}
+
+/// The change a command would move, and the edges it would add.
+#[must_use]
+pub fn moving() -> Style {
+    let color = PALETTE.get().map_or(Color::Magenta, |palette| {
+        color(tint::readable(
+            palette.hue(Hue::Magenta),
+            palette.background,
+            READABLE,
+        ))
+    });
+    Style::new().fg(color)
+}
+
+/// Puts a label at the right end of a row, for something out of view in that direction.
+pub fn edge_note(frame: &mut Frame<'_>, row: Rect, label: &str, hue: Hue) {
+    let Some(style) = badge(hue) else {
+        return;
+    };
+    let label = Line::from(format!(" {label} ")).style(style);
+    let width = u16::try_from(label.width())
+        .unwrap_or(u16::MAX)
+        .min(row.width);
+    let area = Rect {
+        x: row.right() - width,
+        width,
+        ..row
+    };
+    frame.render_widget(Clear, area);
+    frame.render_widget(label, area);
+}

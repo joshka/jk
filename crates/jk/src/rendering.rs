@@ -48,9 +48,13 @@ fn render_screen(
                 }
             }
             Some(InputMode::RebaseDestination { pending }) => {
-                log.render(frame);
-                clear_overlay_status_row(frame);
-                pending.render(frame);
+                if jk_tui::surface::has_tints() {
+                    pending.render_in_graph(frame, log, &state.forecaster);
+                } else {
+                    log.render(frame);
+                    clear_overlay_status_row(frame);
+                    pending.render(frame);
+                }
             }
             Some(InputMode::ActionMenu { context, selected }) => {
                 log.render(frame);

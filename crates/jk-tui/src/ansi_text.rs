@@ -5,6 +5,7 @@
 //! escape sequences into graph checks.
 
 /// Removes CSI-style ANSI escape sequences from terminal text.
+#[must_use]
 pub fn strip_ansi(text: &str) -> String {
     let mut stripped = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
