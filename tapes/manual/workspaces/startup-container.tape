@@ -60,7 +60,7 @@ Sleep 3s
 Screenshot target/manual/startup-container-status.png
 State target/manual/startup-container-status.json
 Backspace
-Wait+Screen "H home"
+Wait+Screen "enter show"
 Type "W"
 Wait+Screen "jk  workspace list"
 Wait+Screen "default"

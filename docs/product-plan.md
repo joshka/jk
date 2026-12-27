@@ -473,11 +473,12 @@ After every mutation:
 Direct keys are reserved for navigation, safe inspection, common mode changes, and the most central
 workflows. Collision-heavy jj verbs live in a visible action menu.
 
-### 3.8 Focused workflows, not pane-first dashboards
+### 3.8 A list and its answer, not a dashboard
 
-`jk` should be a view-stack / focused-workflow TUI, not a permanent pane grid. The active screen
-owns the interaction model. Secondary information appears as inline expansion, modal preview,
-full-screen details, or temporary overlays when useful.
+Each screen is a list and the answer to a question about its selected row, as in a shell session.
+Menus and confirmations take the answer's place. `jk` stays a view stack: opening something replaces
+the screen, and `Esc` returns. There is no pane grid, and focus stays in the list. The
+[design guidelines](tui-design.md#4-shared-screen-structure) define the layout.
 
 #### App layout philosophy
 
@@ -500,10 +501,9 @@ harder. Multi-column layouts should be deliberate, not an automatic way to consu
 They are appropriate only when both columns fit without truncation, the gap remains readable,
 vertical scrolling is materially reduced, and the result still scans naturally from top to bottom.
 
-Overlays and modals should hug their rendered content with minimal padding. They should not use a
-fixed large width or height when the content is smaller. Scrollable document overlays should size
-from the full rendered document, not from the current scroll slice, so the box does not resize while
-scrolling.
+Menus and dialogs open where the answer goes, over its full width. Scrollable document overlays
+should size from the full rendered document, not from the current scroll slice, so the box does not
+resize while scrolling.
 
 Use available space before scrolling when it improves scanning: if the terminal can cleanly show all
 relevant content, show it, and render scroll indicators only when content is actually hidden.
@@ -577,8 +577,7 @@ bottom pane: command log
 tabs: files/bookmarks/config/etc.
 ```
 
-An optional split preview can exist later, but it should be a focused view mode, not the default
-mental model.
+Two parts are the limit: the list and its answer.
 
 ### 3.9 Responsive by construction
 

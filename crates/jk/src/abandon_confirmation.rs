@@ -158,7 +158,7 @@ impl AbandonConfirmation {
                 })
                 .max()
                 .unwrap_or(0);
-            (file_width.max(62) + 6).min(86) as u16
+            (file_width.max(68) + 6).min(86) as u16
         });
         let width = area.width.saturating_sub(4).min(preferred_width);
         let stacked = width < 66;
@@ -176,14 +176,19 @@ impl AbandonConfirmation {
         let header = self.header(content_width);
         let consequences = self.consequences(content_width);
         let body = self.body(content_width);
+        // Docked, the keys are in the hint row, so the panel needs no rows for them.
+        let docked = jk_tui::surface::has_tints();
+        let margin = if docked { 3 } else { 4 };
         let footer_height = if self.page == Page::Diff {
             5
         } else if stacked {
             11
+        } else if docked {
+            2
         } else {
-            7
+            4
         };
-        let fixed_height = header.len() + consequences.len() + footer_height + 4;
+        let fixed_height = header.len() + consequences.len() + footer_height + margin;
         if usize::from(area.height.saturating_sub(2)) <= fixed_height {
             self.can_review = false;
             frame.render_widget(Clear, area);
@@ -208,17 +213,18 @@ impl AbandonConfirmation {
         } else {
             " Abandon this change? "
         };
-        jk_tui::surface::open_panel(frame, panel);
+        let panel = jk_tui::surface::open_panel(frame, panel);
+        let left = panel.x + if docked { 2 } else { 3 };
         frame.render_widget(
             Paragraph::new(title.trim()).style(styles::dialog_accent()),
-            Rect::new(panel.x + 3, panel.y, content_width, 1),
+            Rect::new(left, panel.y, content_width, 1),
         );
         jk_tui::surface::danger_heading(frame, panel);
         let inner = Rect::new(
-            panel.x + 3,
+            left,
             panel.y + 2,
             content_width,
-            panel.height.saturating_sub(4),
+            panel.height.saturating_sub(margin as u16),
         );
         let body_height = inner
             .height
@@ -307,15 +313,14 @@ impl AbandonConfirmation {
             }
             Ok(details) => {
                 let mut lines = Vec::new();
+                if details.description.lines().count() > 1 {
+                    lines.extend(details.description.lines().skip(2).flat_map(|s| wrap(s, width)).map(Line::from));
+                    lines.push(Line::from(""));
+                }
                 if self.probe_failed {
                     lines.extend(wrap("Couldn't check whether this change is empty. Review its contents before abandoning.", width).into_iter().map(|s| Line::from(s).style(styles::dialog_warning())));
                 } else {
                     lines.push(Line::from(format!("Changes to abandon ({} file{}):", details.files.len(), if details.files.len() == 1 { "" } else { "s" })).bold());
-                }
-                lines.push(Line::from(""));
-                if details.description.lines().count() > 1 {
-                    lines.extend(details.description.lines().flat_map(|s| wrap(s, width)).map(Line::from));
-                    lines.push(Line::from(""));
                 }
                 let count_width = details.files.iter().map(|file| format!("+{} −{}", file.added, file.removed).len()).max().unwrap_or(0);
                 let path_width = usize::from(width).saturating_sub(count_width + 5);
@@ -398,7 +403,7 @@ impl AbandonConfirmation {
             let rect = if stacked {
                 Rect::new(area.x, area.y + 1 + (i * 2) as u16, area.width.min(24), 1)
             } else {
-                Rect::new(x, area.y + 1, width, 3)
+                Rect::new(x, area.y + 1, width, 1)
             };
             draw_button(
                 frame,
@@ -420,11 +425,25 @@ impl AbandonConfirmation {
         } else {
             format!("Tab/←/→ choose · Enter/Space select\ny abandon · n/Esc cancel   {scroll_hint}")
         };
+        let keys = [
+            ("tab", " choose   "),
+            ("enter", " select   "),
+            ("y", " abandon   "),
+            ("esc", " cancel   "),
+            (scroll_hint, ""),
+        ];
+        let keys = keys
+            .into_iter()
+            .flat_map(|(key, label)| [Span::styled(key, styles::dialog_accent()), Span::raw(label)])
+            .collect::<Vec<_>>();
+        if jk_tui::surface::show_hints(frame, Line::from(keys)) {
+            return;
+        }
         frame.render_widget(
             Paragraph::new(hints).style(styles::dialog_supporting()),
             Rect::new(
                 area.x,
-                area.y + if stacked { 8 } else { 5 },
+                area.y + if stacked { 8 } else { 2 },
                 area.width,
                 if stacked { 3 } else { 2 },
             ),
@@ -726,7 +745,7 @@ mod tests {
             })
             .expect("render");
         let buffer = terminal.backend().buffer();
-        let panel = Rect::new(16, 4, 68, 22);
+        let panel = Rect::new(13, 6, 74, 18);
         for y in 0..30 {
             for x in 0..100 {
                 let cell = &buffer[(x, y)];
@@ -739,8 +758,8 @@ mod tests {
                 }
             }
         }
-        assert_eq!(Some(buffer[(16, 4)].bg), styles::dialog().bg);
-        assert_eq!(Some(buffer[(19, 4)].fg), styles::dialog_accent().fg);
+        assert_eq!(Some(buffer[(13, 6)].bg), styles::dialog().bg);
+        assert_eq!(Some(buffer[(16, 6)].fg), styles::dialog_accent().fg);
     }
 
     #[test]

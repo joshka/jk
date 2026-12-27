@@ -11,14 +11,16 @@ use std::sync::OnceLock;
 use ratatui::Frame;
 use ratatui::buffer::Cell;
 use ratatui::layout::Rect;
-use ratatui::prelude::{Color, Modifier, Style};
-use ratatui::widgets::{Block, Clear};
+use ratatui::prelude::{Color, Line, Modifier, Span, Style};
+use ratatui::widgets::{Block, Clear, Paragraph};
 
+use crate::split;
 use crate::styles::dialog;
 use crate::tint::{self, Rgb};
 
 /// Perceived distances from the background.
 mod step {
+    pub const WELL: f32 = 0.035;
     pub const BAR: f32 = 0.055;
     pub const DIALOG: f32 = 0.06;
     pub const HEADING: f32 = 0.10;
@@ -82,6 +84,19 @@ impl Palette {
         };
         cell.fg = color(tint::readable(text, behind, least));
     }
+
+    /// The reading pane: deeper than a dark background, so its text gains contrast.
+    fn well(&self) -> Rgb {
+        if (0.12..0.5).contains(&tint::lightness(self.background)) {
+            tint::toward(self.background, (0, 0, 0), step::WELL)
+        } else {
+            tint::toward(
+                self.background,
+                self.ansi[Hue::Blue as usize],
+                step::WELL * 0.6,
+            )
+        }
+    }
 }
 
 static PALETTE: OnceLock<Palette> = OnceLock::new();
@@ -128,29 +143,43 @@ pub fn scope() -> Option<&'static str> {
     SCOPE.get().map(String::as_str)
 }
 
+/// The column where text starts, in lists, answers, panels and hints alike. The columns before it
+/// are for the selection's edge and for marks.
+pub const TEXT: u16 = 3;
+
+/// What goes before a row's text so that it starts at [`TEXT`].
+#[must_use]
+pub fn indent() -> &'static str {
+    if has_tints() { "   " } else { " " }
+}
+
 /// Fills the row of a panel's candidate, which its text marks with `>` or `›`.
+///
+/// The columns that the text kept for the marker go, so rows line up with their headings. The
+/// filled row runs from edge to edge, like the list's.
 pub fn fill_candidate(frame: &mut Frame<'_>, panel: Rect) {
     let Some(tint) = tinted(Hue::Blue, step::CONTROL) else {
         return;
     };
     let buffer = frame.buffer_mut();
     let x = panel.x.saturating_add(2);
-    if x >= panel.right() {
+    if x + 2 >= panel.right() {
         return;
     }
+    let (left, right) = (panel.x.saturating_sub(1), buffer.area.right());
     for y in panel.top()..panel.bottom() {
-        if matches!(buffer[(x, y)].symbol(), ">" | "›") && buffer[(x + 1, y)].symbol() == " " {
-            buffer.set_style(Rect::new(panel.x, y, panel.width, 1), Style::new().bg(tint));
-            buffer[(x, y)].set_symbol(" ");
-            buffer[(panel.x, y)].set_symbol("▌").set_style(accent());
+        let marked = matches!(buffer[(x, y)].symbol(), ">" | "›");
+        if !(marked || buffer[(x, y)].symbol() == " ") || buffer[(x + 1, y)].symbol() != " " {
+            continue;
+        }
+        for to in x..panel.right() - 2 {
+            buffer[(to, y)] = buffer[(to + 2, y)].clone();
+        }
+        if marked {
+            buffer.set_style(Rect::new(left, y, right - left, 1), Style::new().bg(tint));
+            buffer[(left, y)].set_symbol("▌").set_style(accent());
         }
     }
-}
-
-/// What goes before a row's text so that it starts at the column every screen uses.
-#[must_use]
-pub fn indent() -> &'static str {
-    if has_tints() { "   " } else { " " }
 }
 
 const fn color((r, g, b): Rgb) -> Color {
@@ -181,6 +210,14 @@ pub fn accent() -> Style {
 #[must_use]
 pub fn bar() -> Style {
     on_surface(step::BAR).unwrap_or_default()
+}
+
+/// The pane that follows the selection.
+#[must_use]
+pub fn preview() -> Style {
+    PALETTE
+        .get()
+        .map_or_else(Style::new, |palette| Style::new().bg(color(palette.well())))
 }
 
 /// A heading inside content.
@@ -257,17 +294,76 @@ pub fn has_tints() -> bool {
     PALETTE.get().is_some()
 }
 
-/// Clears and fills a floating panel, with a title row.
-pub fn open_panel(frame: &mut Frame<'_>, panel: Rect) {
-    frame.render_widget(Clear, panel);
-    frame.render_widget(Block::default().style(dialog()), panel);
+/// Opens a question or menu where the answer goes, and returns where its content goes.
+///
+/// `panel` is the size it needs, centered. When it needs more rows than the answer has, it grows up
+/// over the end of the list. Without a palette it stays a centered panel, as there is no tint to
+/// tell a docked one from the list.
+pub fn open_panel(frame: &mut Frame<'_>, panel: Rect) -> Rect {
+    let (region, content) = if PALETTE.get().is_some() {
+        let screen = frame.area();
+        let docked = dock(screen, panel);
+        if docked.0.width == screen.width {
+            split::panel_opened(docked.0.y);
+        }
+        // The keys below belong to the list. The panel shows its own.
+        let row = Rect {
+            y: screen.bottom().saturating_sub(1),
+            height: screen.height.min(1),
+            ..screen
+        };
+        frame.render_widget(Clear, row);
+        frame.render_widget(Block::default().style(bar()), row);
+        docked
+    } else {
+        (panel, panel)
+    };
+    frame.render_widget(Clear, region);
+    frame.render_widget(Block::default().style(dialog()), region);
     let title = Rect {
-        height: panel.height.min(1),
-        ..panel
+        height: region.height.min(1),
+        ..region
     };
     frame
         .buffer_mut()
         .set_style(title, background(Hue::Blue, step::TITLE));
+    content
+}
+
+fn dock(screen: Rect, panel: Rect) -> (Rect, Rect) {
+    let bottom = screen.bottom().saturating_sub(1);
+    let answer = split::answer_area().filter(|answer| answer.width >= panel.width);
+    let (x, width, top) = answer.map_or((screen.x, screen.width, bottom), |answer| {
+        (answer.x, answer.width, answer.y)
+    });
+    let y = top.min(bottom.saturating_sub(panel.height)).max(screen.y);
+    let region = Rect::new(x, y, width, bottom - y);
+    let content = Rect {
+        x: x + 1.min(width.saturating_sub(panel.width)),
+        y,
+        ..panel
+    };
+    (region, content)
+}
+
+/// Shows a question's keys in the hint row, where every screen has them.
+///
+/// Returns false, having drawn nothing, when panels aren't docked and must show their own.
+pub fn show_hints(frame: &mut Frame<'_>, hints: Line<'_>) -> bool {
+    if PALETTE.get().is_none() {
+        return false;
+    }
+    let screen = frame.area();
+    let row = Rect {
+        y: screen.bottom().saturating_sub(1),
+        height: 1,
+        ..screen
+    };
+    frame.render_widget(Clear, row);
+    let mut line = hints;
+    line.spans.insert(0, Span::raw(indent()));
+    frame.render_widget(Paragraph::new(line).style(supporting().patch(bar())), row);
+    true
 }
 
 /// Tints rows `first..end` of an area, keeping the hue of every color jj set.

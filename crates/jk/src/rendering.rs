@@ -17,7 +17,27 @@ pub fn render_app(
     state: &mut AppState,
     template: &LogTemplateSelection,
 ) {
+    jk_tui::split::limit_list(None);
+    render_screen(frame, state, template);
+    if let Some(row) = jk_tui::split::covered_from() {
+        // An empty row keeps a selection at the end of the list apart from the panel's heading.
+        jk_tui::split::limit_list(Some(row.saturating_sub(1)));
+        frame.buffer_mut().reset();
+        render_screen(frame, state, template);
+        jk_tui::split::limit_list(None);
+    }
+}
+
+fn render_screen(
+    frame: &mut ratatui::Frame<'_>,
+    state: &mut AppState,
+    template: &LogTemplateSelection,
+) {
     let mode = state.modes.active().cloned();
+    jk_tui::split::set_list(state.reader.list_size(state.views.active()));
+    if state.reader.hides_answer(state.views.active()) {
+        jk_tui::split::answer_hidden();
+    }
     match state.views.active_mut() {
         AppView::Log(log) => match &mode {
             Some(InputMode::RunOptions { .. }) => {
@@ -288,6 +308,10 @@ pub fn render_app(
         | AppView::OperationDiff { view, .. } => render_inspection(frame, view, &mode, template),
     }
 
+    if mode.is_none() {
+        state.reader.render(frame);
+    }
+
     if let Some(message) = state.toast_message() {
         render_toast(frame, message);
     }
@@ -437,6 +461,10 @@ fn render_command_discovery_overlay(
 }
 
 fn clear_overlay_status_row(frame: &mut ratatui::Frame<'_>) {
+    // A docked panel has already put its keys there.
+    if jk_tui::surface::has_tints() {
+        return;
+    }
     use ratatui::layout::Rect;
     use ratatui::widgets::Clear;
 
@@ -540,7 +568,17 @@ fn render_mode_overlay_with_sizing(
         width,
         height,
     };
-    jk_tui::surface::open_panel(frame, overlay);
+    let overlay = jk_tui::surface::open_panel(frame, overlay);
+    let hints = lines
+        .last()
+        .filter(|line| line.to_lowercase().contains("esc ") || line.contains("close"));
+    let docked = hints.is_some_and(|line| {
+        jk_tui::surface::show_hints(frame, jk_tui::chrome::overlay_hints(line))
+    });
+    if title == "Command discovery" && !docked {
+        let keys = "j/k scroll   esc close";
+        jk_tui::surface::show_hints(frame, jk_tui::chrome::overlay_hints(keys));
+    }
     let display_title = if title == "Command discovery" {
         "Help"
     } else {
@@ -560,6 +598,11 @@ fn render_mode_overlay_with_sizing(
         overlay.height.saturating_sub(3),
     );
     frame.render_widget(paragraph, body);
+    if docked {
+        let row = Rect::new(body.x, body.bottom().saturating_sub(1), body.width, 1);
+        frame.render_widget(ratatui::widgets::Clear, row);
+        frame.buffer_mut().set_style(row, dialog());
+    }
     jk_tui::surface::fill_candidate(frame, overlay);
     Some(overlay)
 }

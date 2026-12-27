@@ -95,7 +95,7 @@ impl PendingRebase {
             width,
             height,
         );
-        jk_tui::surface::open_panel(frame, panel);
+        let panel = jk_tui::surface::open_panel(frame, panel);
         frame.render_widget(
             Paragraph::new("  Choose rebase destination").style(dialog_accent()),
             Rect::new(panel.x, panel.y, panel.width, 1),

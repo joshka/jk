@@ -393,6 +393,21 @@ impl CommandHistoryView {
         self.status_message = Some(message.into());
     }
 
+    /// The space the whole list needs.
+    #[must_use]
+    pub fn list_size(&self) -> crate::split::ListSize {
+        crate::split::ListSize {
+            lines: self.snapshot.rows.len(),
+            columns: self
+                .snapshot
+                .rows
+                .iter()
+                .map(|row| history_line(row).width())
+                .max()
+                .unwrap_or(0),
+        }
+    }
+
     /// Applies a single input action.
     #[must_use]
     pub fn apply(&mut self, action: CommandHistoryAction) -> CommandHistoryActionResult {

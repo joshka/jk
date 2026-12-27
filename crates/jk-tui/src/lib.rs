@@ -19,18 +19,19 @@ pub mod rendered_view;
 pub mod workspaces_view;
 
 mod ansi_text;
-mod chrome;
+pub mod chrome;
 mod diff_state;
 mod keymap;
 mod log_state;
 mod rendered_log;
 mod rendered_state;
 mod selected_row;
+pub mod split;
 pub mod styles;
+pub use rendered_log::rendered_text;
 pub mod surface;
 mod tint;
 
-pub use rendered_log::rendered_text;
 pub use selected_row::content_width;
 
 /// Contextual command-help metadata and popup formatting.

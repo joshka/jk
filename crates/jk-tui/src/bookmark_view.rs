@@ -341,6 +341,21 @@ impl BookmarkView {
         }
     }
 
+    /// The space the whole list needs.
+    #[must_use]
+    pub fn list_size(&self) -> crate::split::ListSize {
+        crate::split::ListSize {
+            lines: self.snapshot.rows.len(),
+            columns: self
+                .snapshot
+                .rows
+                .iter()
+                .map(|row| bookmark_line(row).width())
+                .max()
+                .unwrap_or(0),
+        }
+    }
+
     /// Renders the bookmark list.
     pub fn render(&mut self, frame: &mut Frame<'_>) {
         let area = frame.area();

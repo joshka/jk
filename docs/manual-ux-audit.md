@@ -308,6 +308,9 @@ guard](../crates/jk/src/workspace_routes.rs), lines 26–27; and [workspace
 keymap](../crates/jk-tui/src/keymap.rs), and [bookmark mode
 rendering](../crates/jk/src/rendering.rs), lines 107–166.
 
+`a` no longer enters the hidden mode, so it does nothing on this screen. The bookmark action menu is
+still missing.
+
 Acceptance requires opening Bookmarks, then `a`: the action menu must become visible. Every shown
 action must apply to bookmark/remote work, route to an implemented action, and have accurate safety
 cues. Preserve the working native bookmark help. Workspace actions and help must remain correct on
@@ -408,6 +411,8 @@ and reconstruct the view stack after such an exit.
 Evidence: [shared key mapping](../crates/jk/src/key.rs), lines 134–142; [rendered inspection
 routing](../crates/jk/src/main.rs), lines 2253–2262 and 2322–2331; and [Back
 implementation](../crates/jk/src/main.rs), lines 1874–1881.
+
+`Esc` now returns from every nested view, and quits only from a first screen that is a rendered view.
 
 **Proposal:** use one visible back/cancel contract across nested views. Keep an explicit Quit action
 and distinguish it from Back in help and footers. Acceptance requires a failed command, output

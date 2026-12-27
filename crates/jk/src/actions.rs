@@ -497,6 +497,19 @@ mod tests {
         })
     }
 
+    #[test]
+    fn escape_leaves_a_nested_view_and_quits_from_the_first() {
+        let mut state = bookmark_state();
+        state.views.push(crate::test_support::diff_app_view("aaa"));
+        let nested = send_key(&mut state, KeyCode::Esc, KeyEventKind::Press);
+        assert_eq!(nested, DispatchResult::Continue);
+        assert!(matches!(state.views.active(), AppView::Bookmarks { .. }));
+
+        let mut root = AppState::new(crate::test_support::diff_app_view("aaa"));
+        let first = send_key(&mut root, KeyCode::Esc, KeyEventKind::Press);
+        assert_eq!(first, DispatchResult::Quit);
+    }
+
     /// Sends one key event through the same routing as the event loop.
     fn send_key(state: &mut AppState, code: KeyCode, kind: KeyEventKind) -> DispatchResult {
         let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);

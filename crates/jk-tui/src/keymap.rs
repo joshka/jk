@@ -152,6 +152,8 @@ enum ActionId {
     ClearMarks,
     Expand,
     Collapse,
+    ScrollAnswer,
+    HideAnswer,
     OpenShow,
     OpenDiff,
     OpenLog,
@@ -205,6 +207,7 @@ const fn default_help_group(action: ActionId) -> HelpGroup {
         | ActionId::Expand
         | ActionId::Collapse
         | ActionId::HorizontalScroll
+        | ActionId::ScrollAnswer
         | ActionId::Search
         | ActionId::ReturnToLog
         | ActionId::ReturnBack => HelpGroup::Navigation,
@@ -215,6 +218,7 @@ const fn default_help_group(action: ActionId) -> HelpGroup {
         | ActionId::OpenStatus
         | ActionId::SwitchLogCommand
         | ActionId::ViewOptions
+        | ActionId::HideAnswer
         | ActionId::OpenFileList
         | ActionId::File
         | ActionId::Hunk
@@ -285,6 +289,8 @@ impl ActionId {
             Self::ClearMarks => "Clear marks",
             Self::Expand => "Expand change",
             Self::Collapse => "Collapse change",
+            Self::ScrollAnswer => "Scroll the lower pane",
+            Self::HideAnswer => "Hide the lower pane",
             Self::OpenShow => "Open show",
             Self::OpenDiff => "Open diff",
             Self::OpenLog => "Open log",
@@ -507,15 +513,25 @@ impl KeyBinding {
     }
 }
 
+/// Scrolls the pane below or beside a list. Full screen, the same keys move the list instead.
+const SCROLL_ANSWER: KeyBinding =
+    KeyBinding::new(ActionId::ScrollAnswer, "J/K", "scroll the lower pane")
+        .with_family(CommandFamily::Navigation)
+        .with_aliases(&["preview", "answer", "pane", "scroll"]);
+const HIDE_ANSWER: KeyBinding =
+    KeyBinding::new(ActionId::HideAnswer, "p", "hide or show the lower pane")
+        .with_family(CommandFamily::ViewOptions)
+        .with_aliases(&["preview", "answer", "pane", "toggle"]);
+
 const LOG_BINDINGS: &[KeyBinding] = &[
     KeyBinding::new(ActionId::ActionMenu, "a", "open context-aware action menu")
         .with_family(CommandFamily::ActionMenu)
         .with_aliases(&["actions", "mutation", "rewrite", "recovery"])
-        .with_hotbar(16, "a actions"),
+        .with_hotbar(6, "a actions"),
     KeyBinding::new(ActionId::OpenShow, "enter", "open change / drill into ~")
         .with_family(CommandFamily::JjShow)
         .with_aliases(&["details", "inspect"])
-        .with_hotbar(4, "enter open"),
+        .with_hotbar(4, "enter show"),
     KeyBinding::new(ActionId::OpenDiff, "d", "open selected-change diff")
         .with_family(CommandFamily::JjDiff)
         .with_hotbar(5, "d diff"),
@@ -659,11 +675,11 @@ const LOG_BINDINGS: &[KeyBinding] = &[
         .with_hotbar(18, "V options"),
     KeyBinding::new(ActionId::Refresh, "r", "refresh")
         .with_family(CommandFamily::Refresh)
-        .with_hotbar(3, "r refresh"),
+        .with_hotbar(15, "r refresh"),
     KeyBinding::new(ActionId::SwitchLogCommand, "H / L", "home command / jj log")
         .with_family(CommandFamily::JjLog)
         .with_aliases(&["home", "current screen"])
-        .with_hotbar(2, "H home  L log"),
+        .with_hotbar(17, "H home  L log"),
     KeyBinding::new(ActionId::Move, "↑/↓, j/k", "move selection")
         .with_family(CommandFamily::Navigation)
         .with_aliases(&["selection", "current row"])
@@ -684,6 +700,8 @@ const LOG_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::Navigation),
     KeyBinding::new(ActionId::Collapse, "←, h", "collapse selected change")
         .with_family(CommandFamily::Navigation),
+    SCROLL_ANSWER,
+    HIDE_ANSWER,
     KeyBinding::new(ActionId::CloseHelp, "?, Esc", "close help")
         .with_family(CommandFamily::Help)
         .with_hotbar(1, "? help"),
@@ -903,6 +921,8 @@ const WORKSPACES_BINDINGS: &[KeyBinding] = &[
         .with_hotbar(5, "j/k move"),
     KeyBinding::new(ActionId::LineScroll, "Ctrl-j/k", "scroll one line")
         .with_family(CommandFamily::Navigation),
+    SCROLL_ANSWER,
+    HIDE_ANSWER,
     KeyBinding::new(
         ActionId::ReturnBack,
         "Backspace, Esc, H/L",
@@ -968,6 +988,8 @@ const COMMAND_HISTORY_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::Navigation),
     KeyBinding::new(ActionId::JumpBottom, "End, G", "jump to bottom")
         .with_family(CommandFamily::Navigation),
+    SCROLL_ANSWER,
+    HIDE_ANSWER,
     KeyBinding::new(
         ActionId::ReturnBack,
         "Backspace, Esc",
@@ -1019,6 +1041,8 @@ const OPERATION_LOG_BINDINGS: &[KeyBinding] = &[
         .with_family(CommandFamily::Navigation),
     KeyBinding::new(ActionId::JumpBottom, "End, G", "jump to bottom")
         .with_family(CommandFamily::Navigation),
+    SCROLL_ANSWER,
+    HIDE_ANSWER,
     KeyBinding::new(
         ActionId::ReturnBack,
         "Backspace, Esc",
@@ -1622,6 +1646,7 @@ const fn help_groups_for_context(context: BindingContext) -> &'static [HelpGroup
         ],
         BindingContext::CommandHistory => &[
             HelpGroup::Recovery,
+            HelpGroup::Views,
             HelpGroup::Navigation,
             HelpGroup::Session,
         ],
@@ -1651,7 +1676,7 @@ mod tests {
     fn log_hotbar_matches_current_status_text() {
         assert_eq!(
             hotbar(BindingContext::Log),
-            "? help  H home  L log  r refresh  enter open  d diff  v evolog  s status  space mark  o ops  c clear  j/k move  a actions  V options  q quit"
+            "? help  enter show  d diff  a actions  v evolog  s status  space mark  o ops  c clear  j/k move  r refresh  H home  L log  V options  q quit"
         );
     }
 
@@ -1710,7 +1735,7 @@ mod tests {
         assert!(status.chars().count() <= 104);
         assert!(status.contains("? help"));
         assert!(status.contains("q quit"));
-        assert!(status.contains("enter open"));
+        assert!(status.contains("enter show"));
         assert!(status.contains("d diff"));
         assert!(!status.contains("m describe"));
         assert!(status.contains("v evolog"));
@@ -1718,7 +1743,7 @@ mod tests {
         assert!(status.contains("..."));
         assert!(status.contains("space mark"));
         assert!(!status.contains("n new"));
-        assert!(!status.contains("a actions"));
+        assert!(status.contains("a actions"));
         assert!(!status.contains("e edit"));
         assert!(!status.contains("j/k move"));
     }
@@ -1729,7 +1754,7 @@ mod tests {
 
         assert_eq!(
             status,
-            "? help  H home  L log  r refresh  enter open  d diff  v evolog  ...  q quit"
+            "? help  enter show  d diff  a actions  v evolog  s status  ...  q quit"
         );
     }
 

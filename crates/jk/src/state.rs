@@ -94,6 +94,7 @@ pub struct AppState {
     pub(crate) modes: ModeStack,
     pub(crate) history: CommandHistory,
     pub(crate) refreshes: LogRefreshRunner,
+    pub(crate) reader: crate::reader::Reader,
     log_source_stack: Vec<JjLog>,
     toast: Option<Toast>,
 }
@@ -110,6 +111,7 @@ impl AppState {
             modes: ModeStack::default(),
             history,
             refreshes: LogRefreshRunner::default(),
+            reader: crate::reader::Reader::default(),
             log_source_stack: Vec::new(),
             toast: None,
         }
@@ -229,6 +231,11 @@ impl ViewStack {
             AppView::Log(log) => Some(log),
             _ => None,
         })
+    }
+
+    /// Whether the active view was opened from another.
+    pub(crate) const fn has_parent(&self) -> bool {
+        self.views.len() > 1
     }
 
     pub(crate) fn pop(&mut self) -> bool {
