@@ -109,7 +109,7 @@ R
   printf '\nRetries back off from 5 seconds to 10 minutes.\n' >> README.md
   jj bookmark create retry-backoff -r @
   at 24T16:30
-  jj new -m 'Keep the retry count across restarts'
+  jj new -m $'Keep the retry count across restarts\n\nThe count lived in `Queue`, so a restart lost it. Save each job before\nit runs.\n\nCo-authored-by: Sam Pike <sam@orchard.test>'
   perl -0pi -e 's/self.pending.pop\(\)/let job = self.pending.pop()?;\n        self.store.save(&job);\n        Some(job)/' src/queue.rs
   at 26T10:15
   jj new

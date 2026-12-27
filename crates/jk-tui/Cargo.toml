@@ -13,7 +13,7 @@ repository.workspace = true
 ansi-to-tui.workspace = true
 jk-core = { path = "../jk-core", version = "0.3.0" }
 ratatui = { workspace = true, features = ["unstable-rendered-line-info"] }
-ratatui-diff = "0.2"
+ratatui-diff = { version = "0.2.1", features = ["syntax-fancy"] }
 textwrap.workspace = true
 
 [lints]

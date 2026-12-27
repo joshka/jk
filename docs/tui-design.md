@@ -212,6 +212,17 @@ sits on a deeper background, so its text gains contrast.
 and red. Everything else in an answer is jj's own output. Rows are also jj's own line for the thing,
 so a bookmark looks as it does in `jj bookmark list`.
 
+One widget, `jk_tui::change::Change`, shows a change wherever its contents are the answer:
+
+- Its ID, author, date, and bookmarks look as they do in the log. The line that holds them appears
+  only in full screen, because beside a list the selected row already says it.
+- Trailers, links, and `code` stand out in the description. Prose stays plain.
+- Code is colored by language, in the terminal's own colors: magenta keywords, blue functions, cyan
+  types and built-ins, yellow literals, faint comments. It never uses red or green, which mean
+  removed and added. The words that changed within a line stay red or green.
+- Without tints, or in an unknown language, lines keep plain red and green text, because that is
+  then what marks them.
+
 `d` is the diff exactly as `jj diff` prints it, in the user's own format and diff tool, so it stays
 separate from `Enter`.
 

@@ -45,10 +45,14 @@ pub enum Hue {
     Red = 1,
     /// Added lines.
     Green = 2,
+    /// Literals in code.
+    Yellow = 3,
     /// Focus, headings and keys.
     Blue = 4,
     /// The change being moved: jj's color for change IDs.
     Magenta = 5,
+    /// Types in code.
+    Cyan = 6,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -484,6 +488,95 @@ pub fn tag_row(frame: &mut Frame<'_>, row: Rect, label: &str, hue: Hue) {
             buffer[(x, row.y)].reset();
         }
         buffer.set_stringn(start, row.y, format!(" {label} "), room, style);
+    }
+}
+
+/// Text in one of the user's hues, readable in the reading pane.
+#[must_use]
+pub fn colored(hue: Hue) -> Style {
+    let text = PALETTE.get().map_or(Color::Indexed(hue as u8), |palette| {
+        color(tint::readable(palette.hue(hue), palette.well(), READABLE))
+    });
+    Style::new().fg(text)
+}
+
+/// Keeps text in jj's own colors readable on the tint behind it.
+pub fn keep_readable(frame: &mut Frame<'_>, area: Rect) {
+    let Some(palette) = PALETTE.get() else {
+        return;
+    };
+    let buffer = frame.buffer_mut();
+    for position in area.intersection(buffer.area).positions() {
+        let cell = &mut buffer[position];
+        if let Color::Rgb(r, g, b) = cell.bg {
+            palette.tint_cell(cell, (r, g, b));
+        }
+    }
+}
+
+/// The bundled theme that code is colored with before [`recolor_code`].
+pub(crate) const CODE_THEME: &str = "base16-ocean.dark";
+
+/// What each color of [`CODE_THEME`] becomes. Red and green stay out of code, because in a diff
+/// they mean removed and added.
+const CODE: [(Rgb, Option<Hue>); 9] = [
+    // Keywords.
+    ((180, 142, 173), Some(Hue::Magenta)),
+    // Functions, then built-in ones and escapes.
+    ((143, 161, 179), Some(Hue::Blue)),
+    ((150, 181, 180), Some(Hue::Cyan)),
+    // Types.
+    ((235, 203, 139), Some(Hue::Cyan)),
+    // Strings, then numbers and constants.
+    ((163, 190, 140), Some(Hue::Yellow)),
+    ((208, 135, 112), Some(Hue::Yellow)),
+    // Variables and everything without a role.
+    ((191, 97, 106), None),
+    ((192, 197, 206), None),
+    ((239, 241, 245), None),
+];
+const CODE_COMMENT: Rgb = (101, 115, 126);
+
+/// Gives code the terminal's own colors, each readable on the tint of its line.
+pub(crate) fn recolor_code(frame: &mut Frame<'_>, area: Rect, theme: &ratatui_diff::DiffTheme) {
+    let Some(palette) = PALETTE.get() else {
+        return;
+    };
+    // Gutters and bars keep their colors, even in a terminal whose palette is the bundled theme's.
+    let lines = [
+        theme.context.bg,
+        theme.insert.bg,
+        theme.delete.bg,
+        theme.insert_word.bg,
+        theme.delete_word.bg,
+    ];
+    let mut known: Vec<((Rgb, Rgb), Color)> = Vec::new();
+    let buffer = frame.buffer_mut();
+    for position in area.intersection(buffer.area).positions() {
+        let cell = &mut buffer[position];
+        let (Color::Rgb(r, g, b), Color::Rgb(red, green, blue)) = (cell.fg, cell.bg) else {
+            continue;
+        };
+        if !lines.contains(&Some(cell.bg)) {
+            continue;
+        }
+        let key = ((r, g, b), (red, green, blue));
+        if let Some((_, text)) = known.iter().find(|(seen, _)| *seen == key) {
+            cell.fg = *text;
+            continue;
+        }
+        let (text, least) = if key.0 == CODE_COMMENT {
+            let faint = tint::mix(palette.foreground, palette.background, 0.45);
+            (faint, FAINT)
+        } else if let Some((_, hue)) = CODE.iter().find(|(from, _)| *from == key.0) {
+            let text = hue.map_or(palette.foreground, |hue| palette.hue(hue));
+            (text, READABLE)
+        } else {
+            continue;
+        };
+        let text = color(tint::readable(text, key.1, least));
+        known.push((key, text));
+        cell.fg = text;
     }
 }
 

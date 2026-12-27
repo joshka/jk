@@ -6,7 +6,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
-use jk_tui::change::{Change, SIDE_BY_SIDE};
+use jk_tui::change::{Change, SIDE_BY_SIDE, TEMPLATE};
 use jk_tui::chrome::ViewChrome;
 use jk_tui::split::{self, ListSize};
 use jk_tui::styles::TITLE;
@@ -31,7 +31,7 @@ struct Question {
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Ask {
     Jj(Vec<String>),
-    /// The rest of a description, a NUL, and a Git patch.
+    /// What [`Change::parse`] reads.
     Change(Vec<String>),
     /// The answer is already here.
     Text(String),
@@ -65,8 +65,8 @@ pub struct Reader {
     zoomed: bool,
     side_by_side: bool,
     search: Option<Search>,
-    sender: Sender<(Question, String)>,
-    answers: Receiver<(Question, String)>,
+    sender: Sender<(Question, Body)>,
+    answers: Receiver<(Question, Body)>,
 }
 
 impl Default for Reader {
@@ -126,8 +126,8 @@ impl Reader {
         let sender = self.sender.clone();
         let argv = match &question.ask {
             Ask::Text(text) => {
-                let text = text.clone();
-                let _ = sender.send((question, text));
+                let body = Body::Text(text.clone());
+                let _ = sender.send((question, body));
                 return;
             }
             Ask::Jj(argv) | Ask::Change(argv) => argv.clone(),
@@ -143,7 +143,15 @@ impl Reader {
                 Err(error) => error.to_string().into_bytes(),
             };
             let body = String::from_utf8_lossy(&body);
-            let _ = sender.send((question, body.trim_start_matches('\n').to_owned()));
+            let body = body.trim_start_matches('\n');
+            let change = matches!(question.ask, Ask::Change(_))
+                .then(|| Change::parse(body))
+                .flatten();
+            let body = change.map_or_else(
+                || Body::Text(body.replace('\0', "")),
+                |change| Body::Change(Box::new(change)),
+            );
+            let _ = sender.send((question, body));
         });
     }
 
@@ -152,13 +160,10 @@ impl Reader {
         let mut changed = false;
         while let Ok((question, body)) = self.answers.try_recv() {
             if self.asked.as_ref() == Some(&question) {
-                let change = matches!(question.ask, Ask::Change(_))
-                    .then(|| Change::parse(&body))
-                    .flatten();
-                self.body = change.map_or_else(
-                    || Body::Text(body.replace('\0', "")),
-                    |change| Body::Change(Box::new(change)),
-                );
+                self.body = body;
+                if let Body::Change(change) = &mut self.body {
+                    change.set_full(self.zoomed);
+                }
                 self.shown = Some(question);
                 self.scroll = 0;
                 self.find(false);
@@ -409,17 +414,22 @@ impl Reader {
         if has_heading {
             let heading = Rect { height: 1, ..area };
             frame.render_widget(Block::new().style(surface::band()), heading);
-            let command = if docked {
-                format!("   {}  ", shown.command)
-            } else {
-                "   ".to_owned()
-            };
-            let title = Line::from(vec![
-                Span::styled(command, surface::supporting()),
-                Span::styled(shown.subject.as_str(), TITLE),
-            ]);
+            let mut title = vec![Span::raw("   ")];
+            if docked {
+                // The change ID looks the same here as in the list.
+                if let Body::Change(change) = &self.body {
+                    title.push(Span::styled("show ", surface::supporting()));
+                    title.extend(change.id().spans.iter().cloned());
+                } else {
+                    title.push(Span::styled(shown.command.as_str(), surface::supporting()));
+                }
+                title.push(Span::raw("  "));
+            }
+            title.push(Span::styled(shown.subject.as_str(), TITLE));
+            let title = Line::from(title);
             let title_width = title.width();
             frame.render_widget(title, heading);
+            surface::keep_readable(frame, heading);
             let hint = |key, label| {
                 [
                     Span::styled(key, surface::accent()),
@@ -458,6 +468,7 @@ impl Reader {
                 }
             }
             Body::Change(change) => {
+                change.set_full(!docked);
                 self.scroll = change.render(frame, body, self.scroll, self.side_by_side);
             }
         }
@@ -492,8 +503,7 @@ fn question(view: &AppView) -> Option<Question> {
         AppView::Log(view) => {
             let commit = view.selected_commit_id()?;
             let (change, summary) = view.commit_label(commit)?;
-            let rest = "description.lines().skip(1).join(\"\\n\") ++ \"\\0\"";
-            let argv = ["show", commit, "--git", "-T", rest];
+            let argv = ["show", commit, "--git", "-T", TEMPLATE];
             Some(Question {
                 command: format!("show {change}"),
                 subject: summary,
@@ -650,9 +660,9 @@ mod tests {
     fn an_answer_to_an_earlier_question_is_dropped() {
         let (mut reader, current) = asked(&log("two"));
         let earlier = question(&log("one")).expect("a question");
-        let _ = reader.sender.send((earlier, "old".to_owned()));
+        let _ = reader.sender.send((earlier, Body::Text("old".to_owned())));
         assert!(!reader.receive());
-        let _ = reader.sender.send((current, "new".to_owned()));
+        let _ = reader.sender.send((current, Body::Text("new".to_owned())));
         assert!(reader.receive());
         assert!(matches!(&reader.body, Body::Text(text) if text == "new"));
     }
@@ -669,7 +679,7 @@ mod tests {
     #[test]
     fn scrolling_stops_at_the_last_line_and_starts_over_with_a_new_answer() {
         let (mut reader, question) = asked(&log("one"));
-        let text = (0..50).map(|line| format!("line {line}\n")).collect();
+        let text = Body::Text((0..50).map(|line| format!("line {line}\n")).collect());
         let _ = reader.sender.send((question.clone(), text));
         assert!(reader.receive());
         press(&mut reader, "G");
@@ -678,7 +688,7 @@ mod tests {
         let screen = draw(&mut reader);
         assert!(screen.contains("line 48") && !screen.contains("line 49"));
 
-        let _ = reader.sender.send((question, "new".to_owned()));
+        let _ = reader.sender.send((question, Body::Text("new".to_owned())));
         assert!(reader.receive());
         assert_eq!(reader.scroll, 0);
     }
@@ -687,7 +697,9 @@ mod tests {
     fn enter_gives_the_answer_the_whole_screen_and_escape_gives_it_back() {
         let view = log("one");
         let (mut reader, question) = asked(&view);
-        let _ = reader.sender.send((question, "the answer".to_owned()));
+        let _ = reader
+            .sender
+            .send((question, Body::Text("the answer".to_owned())));
         assert!(reader.receive());
         let key = |code| KeyEvent::new(code, KeyModifiers::NONE);
 
@@ -725,7 +737,7 @@ mod tests {
 
     #[test]
     fn side_by_side_is_offered_where_it_fits() {
-        let patch = "\0diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
+        let patch = "id\0header\0\0diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1 +1 @@\n-old\n+new\n";
         for (width, fits) in [(105, false), (106, true)] {
             let mut reader = reader();
             reader.body = Body::Change(Box::new(Change::parse(patch).expect("a change")));

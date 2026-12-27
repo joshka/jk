@@ -37,7 +37,9 @@ mkdir -p "$work_dir" "$dist_dir"
 # cargo-binstall is configured with bin-dir = "{ bin }{ binary-ext }", so the
 # binary must live at the archive root rather than under a versioned directory.
 cp "$binary" "$work_dir/$(basename "$binary")"
-tar -C "$work_dir" -czf "$archive" "$(basename "$binary")"
+# The binary contains syntax grammars and themes whose licenses ask for their notices to go along.
+cp LICENSE-syntax-assets.txt "$work_dir/"
+tar -C "$work_dir" -czf "$archive" "$(basename "$binary")" LICENSE-syntax-assets.txt
 
 # Ubuntu runners provide sha256sum; macOS runners provide shasum. Keep both
 # paths so the same script works locally and across the release matrix.
