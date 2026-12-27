@@ -61,7 +61,7 @@ pub use rebase::{
 pub use recovery::{JjRecovery, RecoveryCommand};
 pub use restore::{JjRestore, RestoreQuery};
 pub use show::{JjShow, JjShowError, ShowQuery};
-pub use squash::{JjSquash, SquashQuery};
+pub use squash::{JjSquash, SquashMessage, SquashQuery};
 pub use status::{JjStatus, JjStatusError, StatusQuery};
 pub use workspaces::{
     JjWorkspaces, JjWorkspacesError, WorkspaceInspectionQuery, WorkspaceListParseError,

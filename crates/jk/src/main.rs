@@ -70,6 +70,7 @@ mod mutations;
 mod operation_log;
 mod reader;
 mod rebase;
+mod recovery;
 mod refresh;
 pub mod refresh_runner;
 mod rendering;
@@ -541,6 +542,20 @@ fn handle_input_mode_with_workspaces(
         }
         return result;
     }
+    if matches!(
+        state.modes.active(),
+        Some(InputMode::SquashDestination { .. } | InputMode::Recovery { .. })
+    ) {
+        squash::handle_input(state, key);
+        recovery::handle_input(state, key);
+        if key.code == KeyCode::Enter
+            && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
+        {
+            pending.can_confirm = true;
+            return handle_command_preview_mode(state, source, bookmarks_source, key);
+        }
+        return InputModeResult::Handled;
+    }
     if matches!(state.modes.active(), Some(InputMode::ActionMenu { .. })) {
         return handle_action_menu_mode(state, key);
     }
@@ -676,7 +691,9 @@ fn handle_input_mode_with_workspaces(
                 }
                 InputMode::CommandPreview { .. } => unreachable!(),
                 InputMode::RunOptions { .. } => unreachable!(),
-                InputMode::RebaseDestination { .. } => unreachable!(),
+                InputMode::RebaseDestination { .. }
+                | InputMode::SquashDestination { .. }
+                | InputMode::Recovery { .. } => unreachable!(),
                 InputMode::WorkspaceLifecycle { .. } => unreachable!(),
                 InputMode::JjCommand { .. } => unreachable!(),
                 InputMode::ExternalCommand { .. } => unreachable!(),
@@ -774,7 +791,9 @@ fn handle_input_mode_with_workspaces(
                 }
                 InputMode::CommandPreview { .. } => unreachable!(),
                 InputMode::RunOptions { .. } => unreachable!(),
-                InputMode::RebaseDestination { .. } => unreachable!(),
+                InputMode::RebaseDestination { .. }
+                | InputMode::SquashDestination { .. }
+                | InputMode::Recovery { .. } => unreachable!(),
                 InputMode::WorkspaceLifecycle { .. } => unreachable!(),
                 InputMode::JjCommand { .. } => unreachable!(),
                 InputMode::ExternalCommand { .. } => unreachable!(),

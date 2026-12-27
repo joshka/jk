@@ -238,10 +238,10 @@ fn dispatch_direct_app_key(state: &mut AppState, sources: &mut AppSources<'_>, a
             }
         }
         AppKey::RunUndo => {
-            execute_recovery_action(state, sources.log, sources.recovery, RecoveryCommand::Undo);
+            start_recovery(state, sources, RecoveryCommand::Undo);
         }
         AppKey::RunRedo => {
-            execute_recovery_action(state, sources.log, sources.recovery, RecoveryCommand::Redo);
+            start_recovery(state, sources, RecoveryCommand::Redo);
         }
         AppKey::BookmarkMove | AppKey::StartDescribe => {
             if matches!(state.views.active(), AppView::Bookmarks { .. }) {
@@ -379,6 +379,15 @@ fn search_input_mode(state: &AppState) -> InputMode {
         | AppView::Workspaces { .. }
         | AppView::OperationLog { .. }
         | AppView::CommandHistory { .. } => unreachable!("search support checked before call"),
+    }
+}
+
+/// Undo and redo show what they would bring back, where the graph can show it.
+fn start_recovery(state: &mut AppState, sources: &mut AppSources<'_>, command: RecoveryCommand) {
+    if jk_tui::surface::has_tints() {
+        crate::recovery::open(state, sources.log, sources.recovery, command);
+    } else {
+        execute_recovery_action(state, sources.log, sources.recovery, command);
     }
 }
 

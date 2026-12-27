@@ -17,7 +17,7 @@ use crate::choosing::{
     Picker, change_of, choices_line, command_line, label, lead_span, named_line, nothing_matches,
     render_panel,
 };
-use crate::forecast::{Forecast, Forecaster, Question, result_lines};
+use crate::forecast::{Forecast, Forecaster, Kind, Question, result_lines};
 use crate::mutation_preview::PendingCommandPreview;
 use crate::state::{AppState, AppView, InputMode, InputModeResult};
 
@@ -374,6 +374,7 @@ impl PendingRebase {
         Some(Question {
             spec: self.command_source.spec_for(&query),
             sources: self.source_changes.clone(),
+            kind: Kind::Move,
         })
     }
 

@@ -80,18 +80,19 @@ the command runs immediately or opens a confirmation:
 - `n` creates a new change from ordered marks or the selected revision.
 - `e` edits the selected revision.
 - `a` checks whether the selected revision is empty before abandoning it.
-- `s` previews Squash after resolving ordered marks as sources and the cursor as destination.
+- `s` squashes the marked changes, or the selected one, into another.
 - `r` previews copying all paths from the selected revision into `@`.
-- `u` runs `jj undo`.
-- `U` runs `jj redo`.
+- `u` shows what `jj undo` would bring back, then runs it on Enter.
+- `U` does the same for `jj redo`.
 
 Inside the menu, press an action key or select a row with `j`/`k` and `Enter`. These mutation keys
 are active only while the menu is open. Show, diff, status, and evolog views do not offer repository
 actions.
 
-Squash operates on whole changes. Mark one or more source revisions in the order you want
-them shown, move the cursor to a distinct destination, then press `a s`. The confirmation labels
-each role, shows the exact command, keeps the destination description, and supports cancellation.
+Squash operates on whole changes. The marked changes are squashed, or else the selected one, and the
+destination starts at its parent. Choose another with `j`/`k` or `/`. The graph shows the result, with
+the squashed changes struck out. `u` keeps the destination's description and `b` combines them all.
+Enter runs it, and `O` opens a review with run options first.
 File and hunk selection are not yet available.
 
 Command previews other than [Abandon](#abandon-a-change) use these controls:
@@ -116,7 +117,8 @@ rewriting in Run options. Failures remain inspectable in Command History.
 ## Abandon A Change
 
 Press `a`, then `a` from the log. Empty revisions are abandoned immediately. Non-empty revisions,
-or a failed emptiness check, open a confirmation with Cancel selected.
+or a failed emptiness check, open a confirmation with Cancel selected. The graph behind it shows the
+result, with the abandoned change struck out, and bookmarks that would be deleted are named.
 
 Use Left/Right or Tab to choose View diff, Cancel, or Abandon, then press Enter. From the summary,
 `y` confirms abandonment; `n` or Escape cancels. In the embedded diff, Enter or Escape returns to
@@ -144,7 +146,9 @@ Enter runs the command, and `O` opens a review with run options first. Escape ca
 mutation (while searching, the first Escape exits search). Commands use full commit IDs so later
 selection changes cannot retarget them.
 
-In a terminal that doesn't report its colors, there is no forecast, and Enter opens the review.
+In a terminal that doesn't report its colors, there is no forecast: squash and rebase open a review
+instead, and undo and redo run at once. Squash then needs marked sources, and the selected change is
+the destination.
 
 Immutable revisions remain protected unless explicitly overridden in Run Options. jj failures
 remain inspectable in Command History.

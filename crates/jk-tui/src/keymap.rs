@@ -1083,7 +1083,15 @@ pub fn action_menu_rows(context: BindingContext) -> Vec<ActionMenuRow> {
                     key: menu.key,
                     label: binding.action.label(),
                     group: menu.group,
-                    safety: menu.safety,
+                    safety: match menu.action {
+                        // Where the graph can show what comes back, these ask first.
+                        ActionMenuAction::Undo | ActionMenuAction::Redo
+                            if crate::surface::has_tints() =>
+                        {
+                            ActionMenuSafety::LocalRewrite
+                        }
+                        _ => menu.safety,
+                    },
                 },
             ))
         })

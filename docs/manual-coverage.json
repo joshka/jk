@@ -197,7 +197,7 @@
     },
     {
       "path": "crates/jk-cli/src/lib.rs",
-      "sha256": "20b8bcf5271b99e8c00322392ad1bbf5a03ba3d035ac876c3c638fcf1582afeb"
+      "sha256": "c71953631b22bc25ee97fa58e09e62109467eb1cc4af3c9adabab215aa31c6fd"
     },
     {
       "path": "crates/jk-cli/src/log.rs",
@@ -229,7 +229,7 @@
     },
     {
       "path": "crates/jk-cli/src/squash.rs",
-      "sha256": "397b125c1e70d707d5526ec97051898bbd1eae7c9d550000f0a1fdb7ce0d8025"
+      "sha256": "41747f97c1648f0d767b8d33466c0a5fa0277cee8d8f4d2f03ca7488cf72d262"
     },
     {
       "path": "crates/jk-cli/src/status.rs",
@@ -249,7 +249,7 @@
     },
     {
       "path": "crates/jk-tui/src/keymap.rs",
-      "sha256": "3269f01186abac0124b17aa5701ff586b2ddb514e2074012fb307c13700d1eef"
+      "sha256": "6e9f84ff8d63493065357d71c43e0cb83c3aaa6d841587b1875fc9fdf8ebff3b"
     },
     {
       "path": "crates/jk/src/cli.rs",
@@ -3668,7 +3668,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1364
+          "line": 1383
         }
       ],
       "scenario_ids": [
@@ -4473,7 +4473,7 @@
         {
           "path": "crates/jk-cli/src/squash.rs",
           "symbol": "pub fn spec_for",
-          "line": 59
+          "line": 80
         }
       ],
       "scenario_ids": [
@@ -4522,7 +4522,7 @@
         {
           "path": "crates/jk-cli/src/squash.rs",
           "symbol": "pub fn spec_for",
-          "line": 59
+          "line": 80
         }
       ],
       "scenario_ids": [

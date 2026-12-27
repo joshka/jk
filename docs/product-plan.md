@@ -1037,8 +1037,8 @@ Navigation contract:
 | `jj op diff`              | `d` in op log     | P0       | Compare operations.     |
 | `jj op restore`           | `r` in op log     | P0/P1    | Strong confirmation.    |
 | `jj op revert`            | `v` in op log     | P0/P1    | Strong confirmation.    |
-| `jj undo`                 | `a u`             | P0       | Run immediately.        |
-| `jj redo`                 | `a U`             | P0       | Run immediately.        |
+| `jj undo`                 | `a u`             | P0       | Forecast, then run.     |
+| `jj redo`                 | `a U`             | P0       | Forecast, then run.     |
 | `jj op abandon/integrate` | op action menu    | P2       | Advanced maintenance.   |
 
 ### 7.5 Bookmarks, tags, Git

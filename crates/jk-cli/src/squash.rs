@@ -9,6 +9,19 @@ const SQUASH_COMMAND: &str = "squash";
 pub struct SquashQuery {
     sources: Vec<String>,
     destination: String,
+    message: SquashMessage,
+}
+
+/// Which description the combined change gets.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub enum SquashMessage {
+    /// The destination's.
+    #[default]
+    Destination,
+    /// The only one there is. jj would open an editor if there were several.
+    Only,
+    /// This one.
+    Text(String),
 }
 
 impl SquashQuery {
@@ -21,7 +34,15 @@ impl SquashQuery {
         Self {
             sources: sources.into_iter().map(Into::into).collect(),
             destination: destination.into(),
+            message: SquashMessage::default(),
         }
+    }
+
+    /// Sets which description the combined change gets.
+    #[must_use]
+    pub fn with_message(mut self, message: SquashMessage) -> Self {
+        self.message = message;
+        self
     }
 
     /// Returns source revisions in selection order.
@@ -38,7 +59,7 @@ impl SquashQuery {
 }
 
 /// Builds typed, noninteractive `jj squash` mutation specs.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct JjSquash {
     global_options: GlobalOptions,
 }
@@ -64,7 +85,11 @@ impl JjSquash {
         }
         argv.push("--into".to_owned());
         argv.push(query.destination().to_owned());
-        argv.push("--use-destination-message".to_owned());
+        match &query.message {
+            SquashMessage::Destination => argv.push("--use-destination-message".to_owned()),
+            SquashMessage::Only => {}
+            SquashMessage::Text(text) => argv.extend(["--message".to_owned(), text.clone()]),
+        }
 
         JjCommandSpec::confirm_mutation(argv, SafetyClass::LocalRewrite)
             .with_global_options(self.global_options.clone())
@@ -85,6 +110,23 @@ mod tests {
         args.iter()
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect()
+    }
+
+    #[test]
+    fn the_description_is_never_left_to_an_editor() {
+        let argv = |message| {
+            let query = SquashQuery::new(["source"], "destination").with_message(message);
+            strings(JjSquash::default().spec_for(&query).argv()).split_off(5)
+        };
+        assert_eq!(
+            argv(SquashMessage::Destination),
+            ["--use-destination-message"]
+        );
+        assert_eq!(argv(SquashMessage::Only), [""; 0]);
+        assert_eq!(
+            argv(SquashMessage::Text("one\n\ntwo".to_owned())),
+            ["--message", "one\n\ntwo"]
+        );
     }
 
     #[test]
