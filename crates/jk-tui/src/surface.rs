@@ -14,6 +14,7 @@ use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Color, Line, Modifier, Span, Style};
 use ratatui::widgets::{Block, Clear, Paragraph};
 
+use crate::ansi_text::fold_case;
 use crate::split;
 use crate::styles::dialog;
 use crate::tint::{self, Rgb};
@@ -597,23 +598,23 @@ pub(crate) fn recolor_code(frame: &mut Frame<'_>, area: Rect, theme: &ratatui_di
     }
 }
 
-/// Marks a query where it is on screen, the same way the diff does. `current` is the row, from the
-/// top of `area`, that holds the current match.
+/// Marks a query where it is on screen in the same case.
 ///
-/// [`mark_matches_in_any_case`] does the same for searches that ignore case.
+/// This stays for jk 0.4.0, which accepts later 0.4 releases of this crate. It can go in 0.5.0.
+#[deprecated(since = "0.4.1", note = "use `mark_matches_in_any_case`")]
 pub fn mark_matches(frame: &mut Frame<'_>, area: Rect, query: &str, current: Option<usize>) {
     mark(frame, area, query, current, str::to_owned);
 }
 
-/// Marks a query wherever it is on screen, in capitals or not.
+/// Marks a query wherever it is on screen, in capitals or not, the same way the diff does.
+/// `current` is the row, from the top of `area`, that holds the current match.
 pub fn mark_matches_in_any_case(
     frame: &mut Frame<'_>,
     area: Rect,
     query: &str,
     current: Option<usize>,
 ) {
-    // Only changing ASCII keeps every place in the text the same.
-    mark(frame, area, query, current, str::to_ascii_lowercase);
+    mark(frame, area, query, current, fold_case);
 }
 
 fn mark(

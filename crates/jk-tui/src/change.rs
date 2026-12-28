@@ -4,6 +4,7 @@
 //! language, in the terminal's own colors.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -12,11 +13,11 @@ use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Modifier, Span};
 use ratatui::widgets::Paragraph;
 use ratatui_diff::{
-    Diff, DiffDocument, DiffState, FileSyntax, SyntaxError, SyntaxHighlighter, SyntaxSource,
-    SyntaxStyles, ViewMode,
+    Diff, DiffDocument, DiffState, DiffTheme, FileSyntax, HitTest, Side, SourcePosition,
+    SourceRange, SyntaxError, SyntaxHighlighter, SyntaxSource, SyntaxStyles, ViewMode,
 };
 
-use crate::ansi_text::strip_ansi;
+use crate::ansi_text::{fold_case, strip_ansi};
 use crate::surface::{self, Hue};
 
 /// The narrowest pane that can show two files side by side.
@@ -44,8 +45,32 @@ pub struct Change {
     query: String,
     /// The current match, when it is above the files.
     described: Option<usize>,
+    /// Where the query is in the files, in order.
+    ///
+    /// [`DiffState`] can search too, but only in the exact case.
+    found: Vec<Found>,
+    /// The current match, when it is in a file.
+    current: Option<usize>,
     /// Whether the next frame scrolls to the current match.
     reveal: bool,
+}
+
+/// A match in a file.
+#[derive(Debug)]
+struct Found {
+    /// The line it is on, before and after the change. A line that didn't change has both.
+    old: Option<SourcePosition>,
+    new: Option<SourcePosition>,
+    bytes: Range<usize>,
+}
+
+impl Found {
+    /// Whether some shown text is part of this match.
+    fn covers(&self, shown: &SourceRange) -> bool {
+        [self.old, self.new].contains(&Some(shown.position))
+            && self.bytes.start < shown.bytes.end
+            && shown.bytes.start < self.bytes.end
+    }
 }
 
 impl Change {
@@ -96,6 +121,8 @@ impl Change {
             state: DiffState::new(),
             query: String::new(),
             described: None,
+            found: Vec::new(),
+            current: None,
             reveal: false,
         })
     }
@@ -121,13 +148,15 @@ impl Change {
         lines
     }
 
-    /// Finds a text in the description and the files, and returns how often it is there.
+    /// Finds a text in the description and the files, in any case, and returns how often it is
+    /// there.
     pub fn search(&mut self, query: &str) -> usize {
         query.clone_into(&mut self.query);
         self.described = None;
+        self.current = None;
         self.reveal = false;
-        self.state.set_search(&self.diff, query, None);
-        self.described_matches().len() + self.state.search_matches().len()
+        self.found = find(&self.diff, query);
+        self.described_matches().len() + self.found.len()
     }
 
     /// The lines above the files that match.
@@ -135,9 +164,10 @@ impl Change {
         if self.query.is_empty() {
             return Vec::new();
         }
+        let query = fold_case(&self.query);
         let lines = self.intro().into_iter().enumerate();
         lines
-            .filter(|(_, line)| line.to_string().contains(&self.query))
+            .filter(|(_, line)| fold_case(&line.to_string()).contains(&query))
             .map(|(index, _)| index)
             .collect()
     }
@@ -147,18 +177,41 @@ impl Change {
     pub fn select_match(&mut self, index: usize) -> Option<usize> {
         let described = self.described_matches();
         self.described = described.get(index).copied();
-        if self.described.is_some() {
-            return self.described;
+        self.current = index.checked_sub(described.len());
+        self.reveal = self.current.is_some();
+        self.described
+    }
+
+    /// The row of the current match among those of the files, as they were last laid out.
+    fn current_row(&self) -> Option<usize> {
+        let found = self.found.get(self.current?)?;
+        let position = found.new.or(found.old)?;
+        (0..self.state.row_count())
+            .find(|row| self.state.source_at(*row, position.side) == Some(position))
+    }
+
+    /// Marks the matches in the files that were just drawn, a cell at a time because a line can
+    /// wrap or share its row with another.
+    fn mark_found(&self, frame: &mut Frame<'_>, area: Rect, theme: &DiffTheme) {
+        if self.found.is_empty() {
+            return;
         }
-        let wanted = Some(index - described.len());
-        for _ in 0..self.state.search_matches().len() {
-            if self.state.active_match() == wanted {
-                break;
-            }
-            self.state.next_match();
+        for cell in area.positions() {
+            let Some(HitTest::Source { old, new }) = self.state.hit_test(cell.x, cell.y) else {
+                continue;
+            };
+            let shown = [old, new];
+            let covers = |found: &Found| shown.iter().flatten().any(|shown| found.covers(shown));
+            let current = self.current.and_then(|index| self.found.get(index));
+            let style = if current.is_some_and(covers) {
+                theme.search_active
+            } else if self.found.iter().any(covers) {
+                theme.search_match
+            } else {
+                continue;
+            };
+            frame.buffer_mut()[cell].set_style(style);
         }
-        self.reveal = true;
-        None
     }
 
     /// Draws from a row of the whole change, and returns the row after keeping it in range.
@@ -203,11 +256,14 @@ impl Change {
         } else {
             self.state.row_count()
         };
-        let revealed = std::mem::take(&mut self.reveal) && rows > 0;
-        let scroll = if revealed {
-            intro + self.state.offset()
-        } else {
-            scroll
+        let revealed = std::mem::take(&mut self.reveal)
+            .then(|| self.current_row())
+            .flatten();
+        let height = usize::from(area.height);
+        let scroll = match revealed.map(|row| intro + row) {
+            // A few lines of context above it.
+            Some(row) if !(scroll..scroll + height).contains(&row) => row.saturating_sub(3),
+            _ => scroll,
         };
         let scroll = scroll.min((intro + rows).saturating_sub(usize::from(area.height)));
 
@@ -223,7 +279,7 @@ impl Change {
         frame.render_widget(Paragraph::new(shown.to_vec()), Rect { height, ..area });
         surface::keep_readable(frame, Rect { height, ..area });
         let current = self.described.and_then(|line| line.checked_sub(scroll));
-        surface::mark_matches(frame, Rect { height, ..area }, &self.query, current);
+        surface::mark_matches_in_any_case(frame, Rect { height, ..area }, &self.query, current);
         let below = Rect {
             y: area.y + height,
             height: area.height - height,
@@ -235,6 +291,7 @@ impl Change {
             self.state.scroll_lines(offset);
             frame.render_stateful_widget(&widget, below, &mut self.state);
             surface::recolor_code(frame, below, &theme);
+            self.mark_found(frame, below, &theme);
             bleed(frame, below);
         }
         scroll
@@ -424,6 +481,28 @@ fn bleed(frame: &mut Frame<'_>, area: Rect) {
     }
 }
 
+/// Finds a text in the files, in any case. A line that didn't change counts once.
+fn find(diff: &DiffDocument, query: &str) -> Vec<Found> {
+    if query.is_empty() {
+        return Vec::new();
+    }
+    let query = fold_case(query);
+    let mut found = Vec::new();
+    for (file, changes) in diff.files().iter().enumerate() {
+        for line in changes.hunks.iter().flat_map(|hunk| &hunk.lines) {
+            let position =
+                |side, line: Option<usize>| line.map(|line| SourcePosition { file, side, line });
+            let text = fold_case(&line.text);
+            found.extend(text.match_indices(&query).map(|(start, text)| Found {
+                old: position(Side::Old, line.old),
+                new: position(Side::New, line.new),
+                bytes: start..start + text.len(),
+            }));
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::expect_used)]
@@ -524,9 +603,54 @@ mod tests {
         assert_eq!(change.search("three"), 2);
         assert_eq!(change.select_match(0), Some(0));
         assert_eq!(change.select_match(1), None);
-        assert_eq!(change.state.active_match(), Some(0));
+        assert_eq!(change.current, Some(0));
+        assert_eq!(change.search("THREE"), 2);
         assert_eq!(change.search("four"), 0);
         assert_eq!(change.search(""), 0);
+    }
+
+    #[test]
+    fn a_match_in_another_case_is_marked_where_it_is() {
+        use ratatui::Terminal;
+        use ratatui::backend::TestBackend;
+
+        let patch = "diff --git a/a b/a\n--- a/a\n+++ b/a\n@@ -1,2 +1,2 @@\n Kept É Parser\n-old\n+a \
+                     Parser and a parser\n";
+        for (side_by_side, width) in [(false, 60), (true, 120)] {
+            let output = format!("id\0header\0\0{patch}");
+            let mut change = Change::parse(&output).expect("change");
+            // A line that didn't change counts once, though it is there before and after.
+            assert_eq!(change.search("PARSER"), 3);
+            assert_eq!(change.select_match(2), None);
+            let mut terminal = Terminal::new(TestBackend::new(width, 12)).expect("terminal");
+            terminal
+                .draw(|frame| {
+                    change.render(frame, frame.area(), 0, side_by_side);
+                })
+                .expect("draw");
+            let buffer = terminal.backend().buffer();
+            let marked = |modifier| {
+                buffer
+                    .content()
+                    .iter()
+                    .filter(|cell| cell.modifier.contains(modifier))
+                    .map(ratatui::buffer::Cell::symbol)
+                    .collect::<String>()
+            };
+            let others = if side_by_side {
+                "ParserParserParser"
+            } else {
+                "ParserParser"
+            };
+            assert_eq!(marked(Modifier::UNDERLINED), others);
+            assert_eq!(marked(Modifier::REVERSED), "parser");
+        }
+        assert_eq!(
+            Change::parse(&format!("id\0header\0\0{patch}"))
+                .expect("change")
+                .search("é"),
+            1
+        );
     }
 
     #[test]
