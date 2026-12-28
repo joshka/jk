@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "reviewed_date": "2026-09-20",
-  "source_version": "0.3.0",
-  "jj_version": "0.45.1",
+  "source_version": "0.4.0",
+  "jj_version": "0.48.0",
   "scope": "Native user-facing command builders, CLI forms, interaction variants and explicit command-mode/unavailable boundaries. Generic command mode is one forwarding facility, not an implementation of every jj command.",
   "chapters": [
     {
@@ -2151,13 +2151,13 @@
       "intent": "Find a child workspace when the repository root has no working copy.",
       "starting_state": "A local jj outer container with no working-copy commit and at least one registered child workspace under its repository root.",
       "affected_objects": [],
-      "result": "The resolver intends to select the default child, otherwise the lexicographically first child. With tested jj 0.45.1, its exact diagnostic check misses No working copy. (with a period), so automatic selection fails and startup lacks the intended working-copy context.",
+      "result": "The resolver intends to select the default child, otherwise the lexicographically first child. With jj 0.48.0, its exact diagnostic check misses No working copy. (with a period), so automatic selection fails and startup lacks the intended working-copy context.",
       "verification": "Observe the no-working-copy result from bare jk, then quit and run jk -R default; status must show the child working copy and workspace inspection must list it.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "From the container, run jk -R default or change into the intended child workspace before launching.",
       "limitations": [
-        "Known defect UX-18: automatic child selection fails with the No working copy. diagnostic emitted by tested jj 0.45.1. Use an explicit repository path.",
+        "Known defect UX-18: automatic child selection fails with the No working copy. diagnostic emitted by jj 0.48.0. Use an explicit repository path.",
         "A sibling workspace outside the container is not selected automatically."
       ],
       "source_anchors": [
@@ -2233,7 +2233,7 @@
       ],
       "result": "Renders jj output and uses a separate semantic pass for stable navigation.",
       "verification": "Match the rendered descriptions and working-copy marker against jj log; loading may snapshot changed files.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2271,7 +2271,7 @@
       ],
       "result": "Shows the explicit log; g h returns to the configured home view.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2341,7 +2341,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2377,7 +2377,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2413,7 +2413,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2449,7 +2449,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2485,7 +2485,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2521,7 +2521,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2557,7 +2557,7 @@
       "affected_objects": [],
       "result": "Only rendered text changes; semantic revision navigation remains stable.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -2626,9 +2626,9 @@
       "intent": "Reveal revisions hidden by the current graph.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Pushes a drill-down graph; Left or Backspace returns to the previous graph.",
+      "result": "Pushes a drill-down graph; Left or Escape returns to the previous graph.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2668,7 +2668,7 @@
       "affected_objects": [],
       "result": "Displays jj patch output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2691,7 +2691,6 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-16",
         "UX-17"
       ]
     },
@@ -2718,7 +2717,7 @@
       "affected_objects": [],
       "result": "Displays jj summary output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2739,9 +2738,7 @@
       "scenario_ids": [
         "inspect-diff-formats"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "diff-revision-stat",
@@ -2766,7 +2763,7 @@
       "affected_objects": [],
       "result": "Displays jj stat output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2787,9 +2784,7 @@
       "scenario_ids": [
         "inspect-diff-formats"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "diff-revision-types",
@@ -2814,7 +2809,7 @@
       "affected_objects": [],
       "result": "Displays jj types output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2835,9 +2830,7 @@
       "scenario_ids": [
         "inspect-diff-formats"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "diff-revision-name-only",
@@ -2862,7 +2855,7 @@
       "affected_objects": [],
       "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2883,9 +2876,7 @@
       "scenario_ids": [
         "inspect-diff-formats"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "diff-revision-git",
@@ -2910,7 +2901,7 @@
       "affected_objects": [],
       "result": "Displays jj git output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2933,7 +2924,6 @@
         "inspect-diff-navigate"
       ],
       "finding_ids": [
-        "UX-16",
         "UX-17"
       ]
     },
@@ -2960,7 +2950,7 @@
       "affected_objects": [],
       "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -2983,7 +2973,6 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-16",
         "UX-17"
       ]
     },
@@ -3008,7 +2997,7 @@
       "affected_objects": [],
       "result": "Displays jj patch output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3033,7 +3022,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-16",
         "UX-17"
       ]
     },
@@ -3059,7 +3047,7 @@
       "affected_objects": [],
       "result": "Displays jj summary output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3082,8 +3070,7 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-04",
-        "UX-16"
+        "UX-04"
       ]
     },
     {
@@ -3108,7 +3095,7 @@
       "affected_objects": [],
       "result": "Displays jj stat output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3131,8 +3118,7 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-04",
-        "UX-16"
+        "UX-04"
       ]
     },
     {
@@ -3157,7 +3143,7 @@
       "affected_objects": [],
       "result": "Displays jj types output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3180,8 +3166,7 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-04",
-        "UX-16"
+        "UX-04"
       ]
     },
     {
@@ -3206,7 +3191,7 @@
       "affected_objects": [],
       "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3229,8 +3214,7 @@
         "inspect-diff-compare"
       ],
       "finding_ids": [
-        "UX-04",
-        "UX-16"
+        "UX-04"
       ]
     },
     {
@@ -3255,7 +3239,7 @@
       "affected_objects": [],
       "result": "Displays jj git output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3280,7 +3264,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-16",
         "UX-17"
       ]
     },
@@ -3306,7 +3289,7 @@
       "affected_objects": [],
       "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3331,7 +3314,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-16",
         "UX-17"
       ]
     },
@@ -3352,7 +3334,7 @@
       "affected_objects": [],
       "result": "Text search and scrolling work. Color-words regular-file sections support file navigation and file folding. Normal Git and color-words output do not produce recognized hunk sections, so hunk movement and folding are ineffective.",
       "verification": "Check that f lists the color-words file paths and that a folded file hides its body. Search must reach the matching text. Do not treat pressing hunk keys as proof that a hunk was recognized.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3380,7 +3362,6 @@
         "inspect-diff-navigate"
       ],
       "finding_ids": [
-        "UX-16",
         "UX-17"
       ],
       "implementation_status": "partially-working"
@@ -3395,6 +3376,7 @@
       "manual_slug": "inspect",
       "entry_points": [
         "Enter on a log row",
+        "d to start at its files",
         "jk show REV"
       ],
       "options": [],
@@ -3403,7 +3385,7 @@
       "affected_objects": [],
       "result": "Shows the selected revision; marks do not replace the selected row.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -3418,9 +3400,7 @@
         "inspect-orient",
         "inspect-read-change"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "show-multiple",
@@ -3439,7 +3419,7 @@
       "affected_objects": [],
       "result": "Passes revisions in argument order to jj.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3460,9 +3440,7 @@
       "scenario_ids": [
         "inspect-root-forms"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "status",
@@ -3484,7 +3462,7 @@
       ],
       "result": "Displays jj status for the active repository.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -3498,9 +3476,7 @@
       "scenario_ids": [
         "inspect-orient"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "status-filesets",
@@ -3521,7 +3497,7 @@
       ],
       "result": "Passes each fileset directly to jj.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [],
@@ -3540,9 +3516,7 @@
       "scenario_ids": [
         "inspect-root-forms"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "evolog",
@@ -3561,7 +3535,7 @@
       "affected_objects": [],
       "result": "Shows the evolution log for the selected revision.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -3577,9 +3551,7 @@
       "scenario_ids": [
         "inspect-history"
       ],
-      "finding_ids": [
-        "UX-16"
-      ]
+      "finding_ids": []
     },
     {
       "id": "new",
@@ -3740,9 +3712,7 @@
       "scenario_ids": [
         "change-lifecycle"
       ],
-      "finding_ids": [
-        "UX-06"
-      ]
+      "finding_ids": []
     },
     {
       "id": "abandon-empty",
@@ -3831,8 +3801,7 @@
         "abandon-review"
       ],
       "finding_ids": [
-        "UX-05",
-        "UX-06"
+        "UX-05"
       ]
     },
     {
@@ -3878,8 +3847,7 @@
         "abandon-probe-failure"
       ],
       "finding_ids": [
-        "UX-05",
-        "UX-06"
+        "UX-05"
       ]
     },
     {
@@ -3891,14 +3859,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source r; placement o; choose destination; Enter preview; Enter run"
+        "a r; what r; where o; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-r",
         "-o"
       ],
       "intent": "Change the parent of one change.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -3906,13 +3874,12 @@
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -3933,7 +3900,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -3946,14 +3912,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source r; placement A; choose destination; Enter preview; Enter run"
+        "a r; what r; where A; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-r",
         "-A"
       ],
       "intent": "Make one change come after an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -3963,13 +3929,12 @@
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -3989,7 +3954,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4002,14 +3966,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source r; placement B; choose destination; Enter preview; Enter run"
+        "a r; what r; where B; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-r",
         "-B"
       ],
       "intent": "Make one change come before an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4020,13 +3984,12 @@
       ],
       "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION and its descendants are then rebased onto the moved set, placing the moved work immediately before the destination. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4046,7 +4009,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4059,14 +4021,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source s; placement o; choose destination; Enter preview; Enter run"
+        "a r; what s; where o; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-s",
         "-o"
       ],
       "intent": "Change the parent of a change and its descendants.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4074,13 +4036,12 @@
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4100,7 +4061,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4113,14 +4073,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source s; placement A; choose destination; Enter preview; Enter run"
+        "a r; what s; where A; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-s",
         "-A"
       ],
       "intent": "Make a change and its descendants come after an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4130,13 +4090,12 @@
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4156,7 +4115,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4169,14 +4127,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source s; placement B; choose destination; Enter preview; Enter run"
+        "a r; what s; where B; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-s",
         "-B"
       ],
       "intent": "Make a change and its descendants come before an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4187,13 +4145,12 @@
       ],
       "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4213,7 +4170,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4226,14 +4182,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source b; placement o; choose destination; Enter preview; Enter run"
+        "a r; what b; where o; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-b",
         "-o"
       ],
       "intent": "Change the parent of a branch.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4241,13 +4197,12 @@
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4267,7 +4222,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4280,14 +4234,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source b; placement A; choose destination; Enter preview; Enter run"
+        "a r; what b; where A; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-b",
         "-A"
       ],
       "intent": "Make a branch come after an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4297,13 +4251,12 @@
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4323,7 +4276,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4336,14 +4288,14 @@
       "support": "native",
       "manual_slug": "rebase",
       "entry_points": [
-        "a r; source b; placement B; choose destination; Enter preview; Enter run"
+        "a r; what b; where B; choose the destination with j/k or /; Enter runs it"
       ],
       "options": [
         "-b",
         "-B"
       ],
       "intent": "Make a branch come before an existing destination in the graph.",
-      "starting_state": "A mutable source revision (cursor or one mark) and a distinct destination revision in the currently loaded log.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
@@ -4354,13 +4306,12 @@
       ],
       "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
       "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
-      "cancel": "Escape first leaves an active search; Escape again closes the selector. Escape from the command preview cancels the rebase and returns to the log.",
+      "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "At most one marked source is accepted; otherwise use the cursor.",
-        "Only one destination is accepted.",
-        "Destination search filters loaded visible rows."
+        "Destinations come from the changes the log is showing.",
+        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4380,7 +4331,6 @@
       ],
       "finding_ids": [
         "UX-04",
-        "UX-06",
         "UX-07"
       ]
     },
@@ -4393,28 +4343,29 @@
       "support": "native",
       "manual_slug": "shape-changes",
       "entry_points": [
-        "Mark a source with Space; move to a distinct destination; a s"
+        "Select the source; a s; the destination starts at its parent; Enter runs it"
       ],
       "options": [
-        "--from (repeatable)",
+        "--from",
         "--into",
-        "--use-destination-message"
+        "--use-destination-message (u)",
+        "--message (b combines them all)"
       ],
-      "intent": "Move all content from the marked source changes into the cursor destination.",
-      "starting_state": "One or more mutable source revisions marked in order and a distinct cursor destination that is not marked.",
+      "intent": "Move all content from the source changes into another change.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination.",
       "affected_objects": [
         "source revisions",
         "destination revision",
         "descendants"
       ],
-      "result": "Keeps the destination description; jj may abandon emptied sources.",
+      "result": "Keeps the destination description unless you press b; jj may abandon emptied sources.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Whole changes only; marks are required.",
-        "The destination cannot also be a source."
+        "Whole changes only. The destination cannot also be a source.",
+        "In a terminal that does not report its colors, mark the sources and select the destination first; a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4430,8 +4381,7 @@
       ],
       "finding_ids": [
         "UX-03",
-        "UX-04",
-        "UX-06"
+        "UX-04"
       ]
     },
     {
@@ -4443,28 +4393,29 @@
       "support": "native",
       "manual_slug": "shape-changes",
       "entry_points": [
-        "Mark sources with Space; move to a distinct destination; a s"
+        "Mark sources with Space; a s; choose the destination; Enter runs it"
       ],
       "options": [
         "--from (repeatable)",
         "--into",
-        "--use-destination-message"
+        "--use-destination-message (u)",
+        "--message (b combines them all)"
       ],
-      "intent": "Move all content from the marked source changes into the cursor destination.",
-      "starting_state": "One or more mutable source revisions marked in order and a distinct cursor destination that is not marked.",
+      "intent": "Move all content from the source changes into another change.",
+      "starting_state": "One or more mutable source changes, marked or selected, and a different destination.",
       "affected_objects": [
         "source revisions",
         "destination revision",
         "descendants"
       ],
-      "result": "Keeps the destination description; jj may abandon emptied sources.",
+      "result": "Keeps the destination description unless you press b; jj may abandon emptied sources.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Whole changes only; marks are required.",
-        "The destination cannot also be a source."
+        "Whole changes only. The destination cannot also be a source.",
+        "In a terminal that does not report its colors, mark the sources and select the destination first; a review dialog replaces the graph forecast."
       ],
       "source_anchors": [
         {
@@ -4479,8 +4430,7 @@
       ],
       "finding_ids": [
         "UX-03",
-        "UX-04",
-        "UX-06"
+        "UX-04"
       ]
     },
     {
@@ -4526,7 +4476,6 @@
       ],
       "finding_ids": [
         "UX-03",
-        "UX-06",
         "UX-04"
       ]
     },
@@ -4547,7 +4496,7 @@
       "affected_objects": [],
       "result": "Shows exact names and targets.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Refresh the list after correcting repository configuration.",
       "limitations": [
@@ -4564,9 +4513,7 @@
         "refs-bookmarks",
         "audit-scope-context"
       ],
-      "finding_ids": [
-        "UX-11"
-      ]
+      "finding_ids": []
     },
     {
       "id": "bookmark-create",
@@ -4606,10 +4553,7 @@
         "refs-bookmarks",
         "manual-command-restrictions"
       ],
-      "finding_ids": [
-        "UX-11",
-        "UX-14"
-      ]
+      "finding_ids": []
     },
     {
       "id": "bookmark-move",
@@ -4649,10 +4593,7 @@
         "refs-bookmarks",
         "manual-command-restrictions"
       ],
-      "finding_ids": [
-        "UX-11",
-        "UX-14"
-      ]
+      "finding_ids": []
     },
     {
       "id": "bookmark-delete",
@@ -4691,10 +4632,7 @@
         "refs-bookmarks",
         "manual-command-restrictions"
       ],
-      "finding_ids": [
-        "UX-11",
-        "UX-14"
-      ]
+      "finding_ids": []
     },
     {
       "id": "git-remote-list",
@@ -4713,7 +4651,7 @@
       "affected_objects": [],
       "result": "Lists configured remotes before the command preview.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -4754,7 +4692,7 @@
       ],
       "result": "Runs fetch after confirmation, then refreshes bookmark state.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation before undoing local reference changes; downloaded objects may remain.",
       "limitations": [
@@ -4771,9 +4709,7 @@
         "refs-remotes",
         "manual-command-restrictions"
       ],
-      "finding_ids": [
-        "UX-11"
-      ]
+      "finding_ids": []
     },
     {
       "id": "git-push-dry-run",
@@ -4798,7 +4734,7 @@
       ],
       "result": "Contacts the remote if needed but publishes no changes.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Read the dry-run result. Leave jk and run an explicit jj git push when ready to publish.",
       "limitations": [
@@ -4817,8 +4753,7 @@
         "manual-command-restrictions"
       ],
       "finding_ids": [
-        "UX-02",
-        "UX-11"
+        "UX-02"
       ]
     },
     {
@@ -4838,7 +4773,7 @@
       "affected_objects": [],
       "result": "Shows registered workspace names, paths and working-copy state. g w opens this list from another view; jk workspaces starts here.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
       "limitations": [],
@@ -4869,9 +4804,9 @@
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
+      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
       "limitations": [],
@@ -4887,8 +4822,7 @@
         "audit-scope-context"
       ],
       "finding_ids": [
-        "UX-12",
-        "UX-16"
+        "UX-12"
       ]
     },
     {
@@ -4906,9 +4840,9 @@
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
+      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
       "limitations": [],
@@ -4923,8 +4857,7 @@
         "workspaces-inspect"
       ],
       "finding_ids": [
-        "UX-12",
-        "UX-16"
+        "UX-12"
       ]
     },
     {
@@ -4942,9 +4875,9 @@
       "intent": "Inspect the selected workspace without changing the app origin repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Backspace returns to the workspace list.",
+      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the workspace list; correct the path or stale state before retrying.",
       "limitations": [],
@@ -4959,8 +4892,7 @@
         "workspaces-inspect"
       ],
       "finding_ids": [
-        "UX-12",
-        "UX-16"
+        "UX-12"
       ]
     },
     {
@@ -5134,7 +5066,7 @@
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the previous view; Escape closes an open overlay.",
+      "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -5171,7 +5103,7 @@
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -5188,8 +5120,7 @@
         "inspect-operations"
       ],
       "finding_ids": [
-        "UX-08",
-        "UX-16"
+        "UX-08"
       ]
     },
     {
@@ -5209,7 +5140,7 @@
       "affected_objects": [],
       "result": "Renders jj operation output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace returns to the preceding view. Escape quits jk from this content view; use Escape only to dismiss an open overlay when one is active.",
+      "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -5226,8 +5157,7 @@
         "inspect-operations"
       ],
       "finding_ids": [
-        "UX-08",
-        "UX-16"
+        "UX-08"
       ]
     },
     {
@@ -5250,10 +5180,12 @@
       ],
       "result": "Runs jj undo and refreshes the log.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
-      "cancel": "Runs immediately when the action is chosen; Escape closes the menu before selection.",
+      "cancel": "Escape cancels the preview. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
-      "limitations": [],
+      "limitations": [
+        "Outside the log, the preview shows the command without the graph."
+      ],
       "source_anchors": [
         {
           "path": "crates/jk-cli/src/recovery.rs",
@@ -5287,10 +5219,12 @@
       ],
       "result": "Runs jj redo and refreshes the log.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
-      "cancel": "Runs immediately when the action is chosen; Escape closes the menu before selection.",
+      "cancel": "Escape cancels the preview. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
-      "limitations": [],
+      "limitations": [
+        "Outside the log, the preview shows the command without the graph."
+      ],
       "source_anchors": [
         {
           "path": "crates/jk-cli/src/recovery.rs",
@@ -5320,7 +5254,7 @@
       "affected_objects": [],
       "result": "Shows commands and diagnostics for the current jk session; an exact operation link opens when available.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Backspace leaves command details for history; Backspace again returns to the preceding view. Escape in command details quits jk.",
+      "cancel": "Escape leaves the output for the history, then returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
@@ -5339,8 +5273,7 @@
       ],
       "finding_ids": [
         "UX-08",
-        "UX-15",
-        "UX-16"
+        "UX-15"
       ]
     },
     {
@@ -5387,9 +5320,7 @@
         "manual-run-options-ignore",
         "manual-run-options-historical"
       ],
-      "finding_ids": [
-        "UX-06"
-      ],
+      "finding_ids": [],
       "coverage_note": "Includes cancellation, explicit working-copy ignore at the latest operation, and historical execution where working-copy ignore is implied. Recording status remains separate from authored coverage."
     },
     {
@@ -5438,9 +5369,7 @@
         "manual-run-options",
         "manual-run-options-historical"
       ],
-      "finding_ids": [
-        "UX-06"
-      ],
+      "finding_ids": [],
       "coverage_scope": "exact-form",
       "coverage_note": "The authored collection includes invalid-input and preview cancellation checks plus a historical execution scenario with operation ancestry, file-content and later-bookmark assertions. Recording status is tracked separately; an authored scenario is not a completed run."
     },
@@ -5487,9 +5416,7 @@
         "manual-run-options",
         "manual-run-options-immutable"
       ],
-      "finding_ids": [
-        "UX-06"
-      ]
+      "finding_ids": []
     },
     {
       "id": "command-mode",
@@ -5508,14 +5435,13 @@
       "affected_objects": [],
       "result": "Captures stdout, stderr and exit status with stdin closed; e reopens the command for correction.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Escape cancels the input prompt before execution. Backspace returns from captured output; Escape in captured output quits jk.",
+      "cancel": "Escape cancels the prompt before execution, and returns from the output afterwards.",
       "failure": "Parse errors stay in the prompt. Command failures open captured output; e edits and retries.",
       "recovery": "Inspect the output and g c before returning to log and refreshing after a mutation.",
       "limitations": [
         "No shell expansion or foreground editor/tool handoff.",
         "Bookmark create/move/delete and Git fetch/push are rejected.",
-        "Aliases and advanced forms depend on the installed jj version.",
-        "Use Backspace to leave captured output. Escape quits jk from that view."
+        "Aliases and advanced forms depend on the installed jj version."
       ],
       "source_anchors": [
         {
@@ -5539,8 +5465,7 @@
         "UX-09",
         "UX-12",
         "UX-13",
-        "UX-15",
-        "UX-16"
+        "UX-15"
       ]
     },
     {
@@ -5560,13 +5485,12 @@
       "affected_objects": [],
       "result": "Runs an argv vector in the origin repository directory, capturing output with stdin closed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Escape cancels the input prompt before execution. Backspace returns from captured output; Escape in captured output quits jk.",
+      "cancel": "Escape cancels the prompt before execution, and returns from the output afterwards.",
       "failure": "Spawn errors and nonzero exits appear in captured output; e reopens the input.",
       "recovery": "Inspect program output before retrying; jk cannot infer the side effects of an arbitrary executable.",
       "limitations": [
         "No implicit shell expansion; sh -c must be explicit for shell syntax.",
-        "No foreground terminal handoff.",
-        "Use Backspace to leave captured output. Escape quits jk from that view."
+        "No foreground terminal handoff."
       ],
       "source_anchors": [
         {
@@ -5583,8 +5507,7 @@
         "UX-09",
         "UX-12",
         "UX-13",
-        "UX-15",
-        "UX-16"
+        "UX-15"
       ]
     },
     {
@@ -6706,9 +6629,7 @@
         }
       ],
       "scenario_ids": [],
-      "finding_ids": [
-        "UX-06"
-      ],
+      "finding_ids": [],
       "coverage_scope": "forwarding-example",
       "coverage_note": "No exact-form recording is claimed. The native Run options restriction is source-verified."
     },

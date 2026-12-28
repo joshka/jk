@@ -9,6 +9,32 @@ The native previews make many mutations reviewable, but several show only commit
 failed input, or leave users without a clear next step. This audit proposes changes; it does not
 implement them.
 
+## Status in 0.4.0
+
+The findings below were recorded against 0.3.0. This is where each stands in the released 0.4.0, from
+running it with jj 0.48.0. UX-08 was checked in the source only.
+
+| Finding | State    | In 0.4.0                                                                                                                                                           |
+| ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UX-01   | open     | Editors, merge tools and password prompts still need a separate terminal.                                                                                          |
+| UX-02   | open     | Push still stops at a dry run.                                                                                                                                     |
+| UX-03   | open     | Squash and restore still act on whole changes.                                                                                                                     |
+| UX-04   | narrowed | Rebase, squash, abandon and undo name the changes and show the result in the graph. Restore still shows commit IDs only, and marks stay after New creates a merge. |
+| UX-05   | open     | The confirmation lists the files and shows the result in the graph. Its diff still uses the Git format instead of your configured one.                             |
+| UX-06   | fixed    | The log cursor turns gray while a panel has the keys.                                                                                                              |
+| UX-07   | narrowed | Several changes can move at once, onto several destinations. Destinations still have to be in the loaded log.                                                      |
+| UX-08   | open     | A failed read of an operation still shows no message.                                                                                                              |
+| UX-09   | open     | The log is not refreshed after a : command changes the repository. Press r.                                                                                        |
+| UX-10   | open     | A failed add or rename still loses what you typed. Its error is in command history.                                                                                |
+| UX-11   | fixed    | Bookmarks have their own action menu, opened with a.                                                                                                               |
+| UX-12   | open     | The prompt still doesn't say that it runs in the workspace jk started in.                                                                                          |
+| UX-13   | open     | The : and ! prompts still edit only at the end of the line.                                                                                                        |
+| UX-14   | fixed    | Creating, moving or deleting a bookmark reports success.                                                                                                           |
+| UX-15   | open     | Output has no sideways scrolling, so long lines are cut off.                                                                                                       |
+| UX-16   | fixed    | Esc goes back one step on every screen and never quits.                                                                                                            |
+| UX-17   | narrowed | jk's own reader moves by hunk and file in every change. In jj's own diff (v d), hunk keys do nothing, and the Git format has no file list.                         |
+| UX-18   | open     | jk still does not find a workspace from a container without a working copy. Use jk -R with a workspace directory.                                                  |
+
 ## Evidence and review method
 
 Each finding identifies source code and any reviewed recording. A recording archive contains the

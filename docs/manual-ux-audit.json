@@ -59,7 +59,13 @@
           "checkpoint_id": "command-alternatives-commit",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "Editors and merge tools need another terminal",
+        "note": "Editors, merge tools and password prompts still need a separate terminal."
+      }
     },
     {
       "id": "UX-02",
@@ -102,7 +108,13 @@
           "checkpoint_id": "refs-remotes-push-result",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "Push stops at a dry run",
+        "note": "Push still stops at a dry run."
+      }
     },
     {
       "id": "UX-03",
@@ -172,7 +184,13 @@
           "png_sha256": "47057c343db53d1b2aac865ade65f88274ea50c99c6fe36ee79e8a5471973814",
           "state_sha256": "f51c440cfec9e3a66e3200c258966d0d10bcf3750e6b26a568aa955c059626d9"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "Squash and restore can\u2019t take part of a change",
+        "note": "Squash and restore still act on whole changes."
+      }
     },
     {
       "id": "UX-04",
@@ -367,7 +385,13 @@
           "png_sha256": "3aec4a090ed7a5cf91deda33bb890916421439fb6293c285ff4af2c44b8075b9",
           "state_sha256": "90e7442a070ef4b612a5578f8b64013154cc70f470ef4591cab1cef6ce667abf"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "narrowed",
+        "title": "Restore shows IDs, and marks outlive a merge",
+        "note": "Rebase, squash, abandon and undo name the changes and show the result in the graph. Restore still shows commit IDs only, and marks stay after New creates a merge."
+      }
     },
     {
       "id": "UX-05",
@@ -413,7 +437,13 @@
           "png_sha256": "e3cef3adf94f173a422f1bd648a799667aa61cce036e201d1ed4a38ae0dbd412",
           "state_sha256": "5b02de71eec5e397129434cf2c31bf3a4c26ad741e6fbdc6b8ba596fe4373c0e"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "The abandon diff ignores your diff format",
+        "note": "The confirmation lists the files and shows the result in the graph. Its diff still uses the Git format instead of your configured one."
+      }
     },
     {
       "id": "UX-06",
@@ -613,7 +643,13 @@
           "png_sha256": "3aec4a090ed7a5cf91deda33bb890916421439fb6293c285ff4af2c44b8075b9",
           "state_sha256": "90e7442a070ef4b612a5578f8b64013154cc70f470ef4591cab1cef6ce667abf"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "fixed",
+        "title": "Dialogs left the log cursor lit",
+        "note": "The log cursor turns gray while a panel has the keys."
+      }
     },
     {
       "id": "UX-07",
@@ -669,7 +705,13 @@
           "checkpoint_id": "manual-rebase-revision-onto-selector",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "narrowed",
+        "title": "Rebase only offers changes in the log",
+        "note": "Several changes can move at once, onto several destinations. Destinations still have to be in the loaded log."
+      }
     },
     {
       "id": "UX-08",
@@ -721,7 +763,13 @@
           "source": "crates/jk/src/command_history.rs:118",
           "evidence_scope": "Source-confirmed error routing; failed Run Options recordings stopped at this fallback, while later recordings inspect the retained mutation transcript."
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "Operation errors are hidden",
+        "note": "A failed read of an operation still shows no message."
+      }
     },
     {
       "id": "UX-09",
@@ -776,7 +824,13 @@
           "checkpoint_id": "command-alternatives-commit",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "The log goes stale after a : command",
+        "note": "The log is not refreshed after a : command changes the repository. Press r."
+      }
     },
     {
       "id": "UX-10",
@@ -840,7 +894,13 @@
           "checkpoint_id": "manual-run-options-invalid-operation",
           "source": "crates/jk/src/run_options.rs:319"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "A failed workspace action loses what you typed",
+        "note": "A failed add or rename still loses what you typed. Its error is in command history."
+      }
     },
     {
       "id": "UX-11",
@@ -959,7 +1019,13 @@
           "state_sha256": "0c441b0d27df4b850d838a0bc8751c71bbe918c2974b79bbb177f93edef8f537"
         }
       ],
-      "correction": "The first CI capture disproved the initial source-only claim that ? help was also hidden; actions.rs54\u201376 handles native bookmark help before generic discovery."
+      "correction": "The first CI capture disproved the initial source-only claim that ? help was also hidden; actions.rs54\u201376 handles native bookmark help before generic discovery.",
+      "release_status": {
+        "version": "0.4.0",
+        "state": "fixed",
+        "title": "Bookmark actions were invisible",
+        "note": "Bookmarks have their own action menu, opened with a."
+      }
     },
     {
       "id": "UX-12",
@@ -1096,7 +1162,13 @@
           "png_sha256": "ea04fe39e1cdb0f3b1899af91a7f80586b33586a88443ba4c88781e454dca2c5",
           "state_sha256": "333a8a539373629be8a736fd8d487990d9a50ae8b4da9434adb35cfd1df1d8a9"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "The prompt doesn\u2019t say which workspace it uses",
+        "note": "The prompt still doesn't say that it runs in the workspace jk started in."
+      }
     },
     {
       "id": "UX-13",
@@ -1138,7 +1210,13 @@
           "checkpoint_id": "inspect-history-failure",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "The prompt only edits at the end",
+        "note": "The : and ! prompts still edit only at the end of the line."
+      }
     },
     {
       "id": "UX-14",
@@ -1187,7 +1265,13 @@
           "checkpoint_id": "refs-bookmarks-move",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "fixed",
+        "title": "Bookmark changes gave no message",
+        "note": "Creating, moving or deleting a bookmark reports success."
+      }
     },
     {
       "id": "UX-15",
@@ -1471,7 +1555,13 @@
           "png_sha256": "88122f986a469a222ca5a06a68dfbdf9e039a4f0bba3d18b2668a5ffb037312a",
           "state_sha256": "775b5fb7ad62acb29e9004420e60a4ac3c4849eff173c0345fd1524a149ca53c"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "Long output lines are cut off",
+        "note": "Output has no sideways scrolling, so long lines are cut off."
+      }
     },
     {
       "id": "UX-16",
@@ -1558,7 +1648,13 @@
           "checkpoint_id": "inspect-history-interdiff",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "fixed",
+        "title": "Esc quit from inspection screens",
+        "note": "Esc goes back one step on every screen and never quits."
+      }
     },
     {
       "id": "UX-17",
@@ -1657,7 +1753,13 @@
           "png_sha256": "a74bb610f32415bf6608d698ffc47682d8f3b427e3f0d091f7736583eda1abfa",
           "state_sha256": "e7ab42bf202a6caf8444b75e720085a12ca3d2ee3f6061a713eb629e348bb741"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "narrowed",
+        "title": "jj\u2019s own diff can\u2019t move by hunk",
+        "note": "jk's own reader moves by hunk and file in every change. In jj's own diff (v d), hunk keys do nothing, and the Git format has no file list."
+      }
     },
     {
       "id": "UX-18",
@@ -1706,7 +1808,13 @@
           "checkpoint_id": "startup-container-log",
           "review_status": "pending-manual-run"
         }
-      ]
+      ],
+      "release_status": {
+        "version": "0.4.0",
+        "state": "open",
+        "title": "jk can\u2019t find a workspace from a container",
+        "note": "jk still does not find a workspace from a container without a working copy. Use jk -R with a workspace directory."
+      }
     }
   ],
   "visual_review": [

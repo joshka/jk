@@ -327,4 +327,3 @@ opens it, except `log`, which prints its output.
 - Command History is in-memory for the current `jk` session.
 - Split, file/hunk restore, and real remote pushes remain planned workflows.
 - Squash is whole-change only; file and hunk selection remain planned.
-- Public README, crates.io, and website media still need a release-media refresh.
