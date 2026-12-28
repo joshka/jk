@@ -194,7 +194,14 @@ fn current_workspace_has_no_working_copy() -> bool {
         return false;
     };
 
-    status.lines().any(|line| line.trim() == "No working copy")
+    reports_no_working_copy(&status)
+}
+
+/// Whether `jj status` says there is no working copy. jj ends the sentence with a period.
+fn reports_no_working_copy(status: &str) -> bool {
+    status
+        .lines()
+        .any(|line| line.trim().trim_end_matches('.') == "No working copy")
 }
 
 /// Runs a read-only jj query used before the TUI chooses its repository target.
@@ -512,6 +519,15 @@ impl StatusArgs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognizes_a_repository_without_a_working_copy() {
+        assert!(reports_no_working_copy("No working copy.\n"));
+        assert!(reports_no_working_copy("No working copy\n"));
+        assert!(!reports_no_working_copy(
+            "The working copy has no changes.\nWorking copy  (@) : aaa 111 No working copy.\n"
+        ));
+    }
 
     #[test]
     fn parses_workspace_candidates_from_jj_template_rows() {

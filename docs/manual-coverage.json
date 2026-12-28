@@ -253,7 +253,7 @@
     },
     {
       "path": "crates/jk/src/cli.rs",
-      "sha256": "5907a96f976473913ddf247038722ba12e2ec3a5c472ca2e4ed67068a2139724"
+      "sha256": "18d5564879ddfa5ebad30370b54d0758d057f4c3dbc1eb956d96c8fa5a0823a2"
     },
     {
       "path": "crates/jk/src/command_mode.rs",
@@ -1953,7 +1953,7 @@
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "b1ee5d77940e24bef0c7325013efea4da0b2808970a56c903af19bcbf689001a",
+      "tape_sha256": "ae4459948aa0c48b240a513586d89ad1cc9f633ee9f928a98013cb2d3dfe0d27",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -1963,14 +1963,9 @@
         "video": "target/manual/startup-container.mp4",
         "checkpoints": [
           {
-            "id": "startup-container-missing",
-            "png": "target/manual/startup-container-missing.png",
-            "state": "target/manual/startup-container-missing.json"
-          },
-          {
-            "id": "startup-container-recovered-log",
-            "png": "target/manual/startup-container-recovered-log.png",
-            "state": "target/manual/startup-container-recovered-log.json"
+            "id": "startup-container-log",
+            "png": "target/manual/startup-container-log.png",
+            "state": "target/manual/startup-container-log.json"
           },
           {
             "id": "startup-container-status",
@@ -2164,7 +2159,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "fn select_workspace_root",
-          "line": 241
+          "line": 248
         }
       ],
       "scenario_ids": [
@@ -2316,7 +2311,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct LogArgs",
-          "line": 376
+          "line": 383
         }
       ],
       "scenario_ids": [
@@ -3434,7 +3429,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct ShowArgs",
-          "line": 486
+          "line": 493
         }
       ],
       "scenario_ids": [
@@ -3510,7 +3505,7 @@
         {
           "path": "crates/jk/src/cli.rs",
           "symbol": "pub struct StatusArgs",
-          "line": 500
+          "line": 507
         }
       ],
       "scenario_ids": [
