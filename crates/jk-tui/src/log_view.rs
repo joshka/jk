@@ -5,7 +5,7 @@
 //! effects the view intentionally does not perform itself, such as refreshing from `jj` or quitting
 //! the terminal app.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use jk_core::LogSnapshot;
 use ratatui::Frame;
@@ -557,6 +557,8 @@ impl LogView {
         let first = shown.state.scroll_offset();
         let candidate = candidate.map(|(change, text)| Part::new(change, text, Hue::Blue));
         let (mut above, mut below) = (Vec::new(), Vec::new());
+        // One change can have several parts, such as moving and gaining a conflict.
+        let mut tags = BTreeMap::<usize, Vec<(&str, Hue)>>::new();
         for part in parts.iter().chain(&candidate) {
             let Some(line) = shown.state.rendered_line_for_change_id(&part.change) else {
                 continue;
@@ -566,13 +568,16 @@ impl LogView {
             } else if line >= first + usize::from(area.height) {
                 below.push(part);
             } else {
-                let row = Rect {
-                    y: area.y + u16::try_from(line - first).unwrap_or(0),
-                    height: 1,
-                    ..area
-                };
-                surface::tag_row(frame, row, &part.text, part.hue);
+                tags.entry(line).or_default().push((&part.text, part.hue));
             }
+        }
+        for (line, tags) in tags {
+            let row = Rect {
+                y: area.y + u16::try_from(line - first).unwrap_or(0),
+                height: 1,
+                ..area
+            };
+            surface::tag_row(frame, row, &tags);
         }
         // A part that is out of view still says where it is.
         for (parts, arrow, y) in [
@@ -1228,6 +1233,43 @@ mod tests {
 
         let rendered = buffer_to_string(terminal.backend().buffer());
         assert!(!rendered.contains("│  body"));
+    }
+
+    /// The first row of a log, with two parts for its change and the cursor on the other one.
+    fn row_with_two_parts(width: u16) -> String {
+        let view = LogView::new(LogSnapshot::new(
+            "×  aaa rae@orchard.test slow-retries\n○  bbb second\n",
+            vec![
+                LogEntry::new("aaa", "111", "first").with_rendered_line(0),
+                LogEntry::new("bbb", "222", "second").with_rendered_line(1),
+            ],
+        ));
+        let parts = [
+            Part::new("aaa", "moves here", Hue::Magenta),
+            Part::new("aaa", "conflict", Hue::Red),
+        ];
+        let mut terminal = Terminal::new(TestBackend::new(width, 8)).expect("terminal");
+        terminal
+            .draw(|frame| view.render_choosing(frame, &parts, Some(("bbb", "onto this"))))
+            .expect("draw");
+        buffer_line(terminal.backend().buffer(), 1)
+    }
+
+    #[test]
+    fn a_change_with_two_parts_shows_both_labels() {
+        let row = row_with_two_parts(80);
+        assert!(
+            row.contains("slow-retries   moves here   conflict "),
+            "{row:?}"
+        );
+    }
+
+    #[test]
+    fn labels_cover_a_narrow_row_rather_than_each_other() {
+        let row = row_with_two_parts(40);
+        assert!(row.contains("aaa rae@"), "{row:?}");
+        assert!(!row.contains("slow-retries"), "{row:?}");
+        assert!(row.contains(" moves here   conflict "), "{row:?}");
     }
 
     #[test]
