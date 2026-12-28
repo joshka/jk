@@ -25,35 +25,15 @@ Type@0ms "cd \"$container_repo\"; jk() { \"$bin\" \"$@\"; }; clear"
 Enter
 Wait+Line
 Show
-Caption "Start jk from a metadata container, then check which working copy it selected."
+Caption "This directory holds the repository, but its working copies are in directories inside it."
 Type "jk"
 Enter
 Wait+Screen "Container workspace review"
-Sleep 2s
-Type "gs"
-Wait+Screen "jk  status"
-Wait+Screen "No working copy"
 Sleep 3s
-Screenshot target/manual/startup-container-missing.png
-State target/manual/startup-container-missing.json
+Screenshot target/manual/startup-container-log.png
+State target/manual/startup-container-log.json
 
-Caption "Automatic selection fails here. Quit and explicitly select the default child workspace."
-Sleep 3s
-Ctrl+c
-Sleep 300ms
-Hide
-Type@0ms "clear"
-Enter
-Wait+Line
-Show
-Type "jk -R default"
-Enter
-Wait+Screen "Container workspace review"
-Sleep 3s
-Screenshot target/manual/startup-container-recovered-log.png
-State target/manual/startup-container-recovered-log.json
-
-Caption "Status now shows the default child's working copy and its parent."
+Caption "jk opened the default workspace, so status shows its working copy and parent."
 Type "gs"
 Wait+Screen "jk  status"
 Wait+Screen "Working copy  (@)"
