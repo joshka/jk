@@ -663,9 +663,11 @@ mod tests {
 
     #[test]
     fn bookmark_preview_requires_visible_controls_and_fresh_enter() {
-        use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
         use jk_cli::{BookmarkMutation, JjBookmarks, JjLog};
         use jk_tui::bookmark_view::{BookmarkView, BookmarkViewSnapshot};
+        use uncurses::event::Key;
+
+        use crate::test_support::key;
 
         let mut state = AppState::new(AppView::Bookmarks {
             view: BookmarkView::new(BookmarkViewSnapshot::new(Vec::new())),
@@ -681,7 +683,7 @@ mod tests {
             },
         );
 
-        let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        let enter = &key("enter");
         crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, &workspaces, enter);
         assert!(matches!(
             state.modes.active(),
@@ -708,9 +710,9 @@ mod tests {
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
             if pending.can_confirm)
         );
-        let repeated_enter = KeyEvent {
-            kind: KeyEventKind::Repeat,
-            ..enter
+        let repeated_enter = &Key {
+            repeat: true,
+            ..enter.clone()
         };
         crate::handle_command_preview_mode(
             &mut state,
@@ -729,7 +731,7 @@ mod tests {
             &mut log,
             &bookmarks,
             &workspaces,
-            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &key("esc"),
         );
         assert!(state.modes.active().is_none());
     }

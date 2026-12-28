@@ -4,7 +4,6 @@
 //! replaces only that preview's spec and resets its confirmation guard. No option persists into
 //! another command or changes the repository that supplied the selected operands.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use jk_core::{
     ExecutionMode, GlobalOptions, ImmutabilityPolicy, JjCommandSpec, OperationIntegrationPolicy,
     OperationLoadPolicy, SafetyClass, WorkingCopyPolicy,
@@ -14,6 +13,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Span, Text};
 use ratatui::widgets::{Clear, Paragraph, Wrap};
+use uncurses::event::Key;
 
 use crate::state::{AppState, InputMode, InputModeResult};
 
@@ -47,7 +47,7 @@ pub(crate) fn open(state: &mut AppState) {
 }
 
 /// Applies or discards draft options without invoking a command runner.
-pub(crate) fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+pub(crate) fn handle_input(state: &mut AppState, key: &Key) -> InputModeResult {
     let Some(InputMode::RunOptions { dialog }) = state.modes.active_mut() else {
         return InputModeResult::Unhandled;
     };
@@ -192,34 +192,34 @@ impl RunOptionsDialog {
         Ok(self.spec.clone().with_global_options(globals))
     }
 
-    fn input(&mut self, key: KeyEvent) -> Decision {
-        if key.kind != KeyEventKind::Press {
+    fn input(&mut self, key: &Key) -> Decision {
+        if key.repeat {
             return Decision::Stay;
         }
-        if key.code == KeyCode::Esc || (key.code == KeyCode::Char('q') && !self.editing) {
+        if key.matches("esc") || (key.matches("q") && !self.editing) {
             return Decision::Cancel;
         }
         if self.editing {
             self.edit_operation(key);
             return Decision::Stay;
         }
-        match key.code {
-            KeyCode::Up | KeyCode::Char('k') => {
-                self.selected = self.selected.checked_sub(1).unwrap_or(ROWS.len() - 1);
-                self.scroll = 0;
-            }
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.selected = (self.selected + 1) % ROWS.len();
-                self.scroll = 0;
-            }
-            KeyCode::PageDown => self.scroll = self.scroll.saturating_add(5).min(self.max_scroll),
-            KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(5),
-            KeyCode::Char(' ') => self.activate(),
-            KeyCode::Enter if self.can_apply => match self.command() {
+        if key.matches_any(["up", "k"]) {
+            self.selected = self.selected.checked_sub(1).unwrap_or(ROWS.len() - 1);
+            self.scroll = 0;
+        } else if key.matches_any(["down", "j"]) {
+            self.selected = (self.selected + 1) % ROWS.len();
+            self.scroll = 0;
+        } else if key.matches("pgdown") {
+            self.scroll = self.scroll.saturating_add(5).min(self.max_scroll);
+        } else if key.matches("pgup") {
+            self.scroll = self.scroll.saturating_sub(5);
+        } else if key.matches("space") {
+            self.activate();
+        } else if key.matches("enter") && self.can_apply {
+            match self.command() {
                 Ok(spec) => return Decision::Apply(spec),
                 Err(error) => self.error = Some(error),
-            },
-            _ => {}
+            }
         }
         Decision::Stay
     }
@@ -252,22 +252,18 @@ impl RunOptionsDialog {
         }
     }
 
-    fn edit_operation(&mut self, key: KeyEvent) {
+    fn edit_operation(&mut self, key: &Key) {
         self.error = None;
-        match key.code {
-            KeyCode::Enter => self.editing = false,
-            KeyCode::Backspace => {
-                self.operation_input.pop();
-            }
-            KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => {
-                self.operation_input.clear()
-            }
-            KeyCode::Char(character)
-                if key.modifiers == KeyModifiers::NONE && character.is_ascii_hexdigit() =>
-            {
-                self.operation_input.push(character);
-            }
-            _ => {}
+        if key.matches("enter") {
+            self.editing = false;
+        } else if key.matches("backspace") {
+            self.operation_input.pop();
+        } else if key.matches("ctrl+u") {
+            self.operation_input.clear();
+        } else if let Some(text) = &key.text
+            && text.chars().all(|character| character.is_ascii_hexdigit())
+        {
+            self.operation_input.push_str(text);
         }
     }
 
@@ -479,6 +475,7 @@ mod tests {
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
     use ratatui::prelude::{Color, Style};
+    use uncurses::event::{KeyCode, KeyModifiers};
 
     use super::*;
     use crate::mutation_preview::PendingCommandPreview;
@@ -498,8 +495,8 @@ mod tests {
         .with_repository("/fixture with spaces")
     }
 
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent::new(code, KeyModifiers::NONE)
+    fn key(code: KeyCode) -> Key {
+        Key::new(code, KeyModifiers::empty()).normalized()
     }
 
     fn state_with_preview() -> AppState {
@@ -576,8 +573,8 @@ mod tests {
         let mut state = state_with_preview();
         let original = state.modes.active().cloned();
         open(&mut state);
-        handle_input(&mut state, key(KeyCode::Enter));
-        handle_input(&mut state, key(KeyCode::Esc));
+        handle_input(&mut state, &key(KeyCode::Enter));
+        handle_input(&mut state, &key(KeyCode::Escape));
         assert_eq!(state.modes.active(), original.as_ref());
         assert!(state.history.records().next().is_none());
     }
@@ -590,8 +587,8 @@ mod tests {
             panic!("run options opened");
         };
         render(dialog, 80, 24);
-        dialog.input(key(KeyCode::Char(' ')));
-        handle_input(&mut state, key(KeyCode::Enter));
+        dialog.input(&key(KeyCode::Space));
+        handle_input(&mut state, &key(KeyCode::Enter));
         let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
             panic!("returned to preview");
         };
@@ -721,7 +718,7 @@ mod tests {
             assert!(dialog.can_apply);
             if width == 40 {
                 assert!(dialog.max_scroll > 0);
-                dialog.input(key(KeyCode::PageDown));
+                dialog.input(&key(KeyCode::PageDown));
                 assert!(dialog.scroll > 0);
             }
         }
@@ -731,17 +728,19 @@ mod tests {
     fn unrendered_or_too_small_drawer_cannot_apply_and_repeat_is_ignored() {
         let mut dialog = RunOptionsDialog::new(rebase_spec()).expect("preview");
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('a'))),
+            dialog.input(&key(KeyCode::Char('a'))),
             Decision::Stay
         ));
         render(&mut dialog, 30, 10);
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('a'))),
+            dialog.input(&key(KeyCode::Char('a'))),
             Decision::Stay
         ));
         render(&mut dialog, 80, 24);
-        let repeat =
-            KeyEvent::new_with_kind(KeyCode::Enter, KeyModifiers::NONE, KeyEventKind::Repeat);
+        let repeat = &Key {
+            repeat: true,
+            ..key(KeyCode::Enter)
+        };
         dialog.input(repeat);
         assert_eq!(
             dialog.draft.working_copy(),
@@ -755,12 +754,12 @@ mod tests {
         dialog.selected = 1;
         dialog.activate();
         for ch in "012345abcdef".chars() {
-            dialog.input(key(KeyCode::Char(ch)));
+            dialog.input(&key(KeyCode::Char(ch)));
         }
         let spec = dialog.command().expect("historical options");
         assert!(success_message(&spec, "normal success").contains("historical operation"));
-        dialog.input(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
-        dialog.input(key(KeyCode::Enter));
+        dialog.input(&Key::new(KeyCode::Char('u'), KeyModifiers::CTRL));
+        dialog.input(&key(KeyCode::Enter));
         let spec = dialog.command().expect("latest options");
         assert_eq!(
             spec.global_options().operation(),

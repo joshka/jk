@@ -261,67 +261,31 @@ fn start_recovery(state: &mut AppState, sources: &mut AppSources<'_>, command: R
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
     use jk_cli::JjDescribe;
     use jk_tui::bookmark_view::{BookmarkRow, BookmarkView, BookmarkViewSnapshot};
     use jk_tui::command_discovery::{BindingContext, Menu, menu_rows};
+    use uncurses::event::{Key, KeyCode, KeyModifiers};
 
     use super::*;
-    use crate::test_support::log_app_view_with_changes;
+    use crate::test_support::{key, log_app_view_with_changes};
 
     #[test]
     fn repeated_key_keeps_moving() {
         let mut state = AppState::new(log_app_view_with_changes(["aaa", "bbb", "ccc"]));
 
-        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Press);
-        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Repeat);
+        send_key(&mut state, &key("j"));
+        send_key(
+            &mut state,
+            &Key {
+                repeat: true,
+                ..key("j")
+            },
+        );
 
         let AppView::Log(log) = state.views.active() else {
             panic!("log view");
         };
         assert_eq!(log.selected_change_id(), Some("ccc"));
-    }
-
-    #[test]
-    fn releasing_a_movement_key_does_not_move_again() {
-        let mut state = AppState::new(log_app_view_with_changes(["aaa", "bbb", "ccc"]));
-
-        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Press);
-        send_key(&mut state, KeyCode::Char('j'), KeyEventKind::Release);
-
-        let AppView::Log(log) = state.views.active() else {
-            panic!("log view");
-        };
-        assert_eq!(log.selected_change_id(), Some("bbb"));
-    }
-
-    #[test]
-    fn releasing_the_prompt_key_leaves_the_prompt_empty() {
-        let mut state = AppState::new(log_app_view_with_changes(["aaa"]));
-
-        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Press);
-        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Release);
-
-        assert_eq!(
-            state.modes.active(),
-            Some(&InputMode::JjCommand {
-                input: String::new(),
-                error: None,
-            })
-        );
-    }
-
-    #[test]
-    fn releasing_escape_after_closing_a_prompt_does_not_quit() {
-        let mut state = AppState::new(log_app_view_with_changes(["aaa"]));
-        send_key(&mut state, KeyCode::Char(':'), KeyEventKind::Press);
-
-        let press = send_key(&mut state, KeyCode::Esc, KeyEventKind::Press);
-        let release = send_key(&mut state, KeyCode::Esc, KeyEventKind::Release);
-
-        assert_eq!(press, DispatchResult::Continue);
-        assert_eq!(release, DispatchResult::Continue);
-        assert_eq!(state.modes.active(), None);
     }
 
     fn bookmark_state() -> AppState {
@@ -333,26 +297,26 @@ mod tests {
     }
 
     /// Sends one key event through the same routing as the event loop.
-    fn send_key(state: &mut AppState, code: KeyCode, kind: KeyEventKind) -> DispatchResult {
-        let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);
+    fn send_key(state: &mut AppState, key: &Key) -> DispatchResult {
         with_default_sources(|sources| {
             crate::handle_key(state, sources, &JjDescribe::default(), None, key)
         })
     }
 
     fn press(state: &mut AppState, character: char) -> DispatchResult {
-        send_key(state, KeyCode::Char(character), KeyEventKind::Press)
+        let code = match character {
+            ' ' => KeyCode::Space,
+            character => KeyCode::Char(character),
+        };
+        send_key(state, &Key::new(code, KeyModifiers::empty()).normalized())
     }
 
     fn press_control(state: &mut AppState, character: char) -> DispatchResult {
-        let key = KeyEvent::new(KeyCode::Char(character), KeyModifiers::CONTROL);
-        with_default_sources(|sources| {
-            crate::handle_key(state, sources, &JjDescribe::default(), None, key)
-        })
+        send_key(state, &key(&format!("ctrl+{character}")))
     }
 
     fn escape(state: &mut AppState) -> DispatchResult {
-        send_key(state, KeyCode::Esc, KeyEventKind::Press)
+        send_key(state, &key("esc"))
     }
 
     fn selected(state: &AppState) -> Option<&str> {
@@ -385,7 +349,7 @@ mod tests {
         press(&mut state, ' ');
         press(&mut state, '/');
         press(&mut state, 'b');
-        send_key(&mut state, KeyCode::Enter, KeyEventKind::Press);
+        send_key(&mut state, &key("enter"));
         state.views.push(crate::test_support::diff_app_view("aaa"));
 
         assert_eq!(escape(&mut state), DispatchResult::Continue);
@@ -424,7 +388,7 @@ mod tests {
         assert_eq!(press_control(&mut state, 'c'), DispatchResult::Continue);
         assert_eq!(state.modes.active(), None);
 
-        send_key(&mut state, KeyCode::Enter, KeyEventKind::Press);
+        send_key(&mut state, &key("enter"));
         press(&mut state, '/');
         assert_eq!(press_control(&mut state, 'c'), DispatchResult::Continue);
         assert!(state.reader.zoomed(state.views.active()));
@@ -451,7 +415,7 @@ mod tests {
                 ..
             })
         ));
-        send_key(&mut state, KeyCode::Enter, KeyEventKind::Press);
+        send_key(&mut state, &key("enter"));
         assert!(matches!(
             state.modes.active(),
             Some(InputMode::DescribeMessage { .. })
@@ -461,7 +425,7 @@ mod tests {
     #[test]
     fn a_menu_wraps_and_closes() {
         let mut state = AppState::new(log_app_view_with_changes(["aaa"]));
-        for close in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Backspace] {
+        for close in ["esc", "q", "backspace"] {
             press(&mut state, 'v');
             press(&mut state, 'k');
             let rows = menu_rows(Menu::View, BindingContext::Log).len();
@@ -469,7 +433,7 @@ mod tests {
                 state.modes.active(),
                 Some(InputMode::Menu { selected, .. }) if *selected == rows - 1
             ));
-            send_key(&mut state, close, KeyEventKind::Press);
+            send_key(&mut state, &key(close));
             assert_eq!(state.modes.active(), None);
         }
     }
@@ -497,7 +461,7 @@ mod tests {
     #[test]
     fn a_full_screen_change_has_help_and_the_same_menus() {
         let mut state = AppState::new(log_app_view_with_changes(["aaa", "bbb"]));
-        send_key(&mut state, KeyCode::Enter, KeyEventKind::Press);
+        send_key(&mut state, &key("enter"));
 
         press(&mut state, '?');
         assert_eq!(
@@ -556,7 +520,7 @@ mod tests {
         }
         press_control(&mut state, 'u');
         press(&mut state, 'b');
-        send_key(&mut state, KeyCode::Enter, KeyEventKind::Press);
+        send_key(&mut state, &key("enter"));
         assert_eq!(selected(&state), Some("bbb"));
         press(&mut state, 'n');
         assert_eq!(selected(&state), Some("abb"));

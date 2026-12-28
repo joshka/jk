@@ -29,6 +29,8 @@ ratatui-textarea.workspace = true
 terminal-colorsaurus = "1.0"
 tracing.workspace = true
 tracing-subscriber.workspace = true
+uncurses.workspace = true
+uncurses-ratatui.workspace = true
 
 # Keep this URL in sync with scripts/package-release-archive.sh and the
 # release-plz asset workflow. cargo-binstall expands these placeholders and

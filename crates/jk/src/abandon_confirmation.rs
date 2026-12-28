@@ -1,13 +1,14 @@
 //! The decision to abandon a change: inspect its contents, cancel, or explicitly confirm.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use jk_cli::{AbandonDetails, JjCommandRunner, JjLog};
 use jk_tui::styles;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Span, Style, Stylize};
 use ratatui::widgets::{Clear, Paragraph};
+use uncurses::event::{Key, KeyModifiers};
 
+use crate::key::bound;
 use crate::mutations::confirm_command_preview_with_runner;
 use crate::state::{AppState, InputMode};
 
@@ -72,29 +73,18 @@ impl AbandonConfirmation {
         &self.revision
     }
 
-    fn input(&mut self, key: KeyEvent) -> Decision {
-        if key.kind == KeyEventKind::Release
-            || (key.kind == KeyEventKind::Repeat
-                && !matches!(
-                    key.code,
-                    KeyCode::Up
-                        | KeyCode::Down
-                        | KeyCode::PageUp
-                        | KeyCode::PageDown
-                        | KeyCode::Home
-                        | KeyCode::End
-                ))
-        {
+    fn input(&mut self, key: &Key) -> Decision {
+        if key.repeat && !key.matches_any(["up", "down", "pgup", "pgdown", "home", "end"]) {
             return Decision::Stay;
         }
         if key
             .modifiers
-            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+            .intersects(KeyModifiers::CTRL | KeyModifiers::ALT)
         {
             return Decision::Stay;
         }
         self.copy_status = None;
-        let closes = matches!(key.code, KeyCode::Esc | KeyCode::Char('q'));
+        let closes = key.matches_any(["esc", "q"]);
         if !self.can_review {
             return if closes {
                 Decision::Cancel
@@ -102,33 +92,36 @@ impl AbandonConfirmation {
                 Decision::Stay
             };
         }
-        match (self.page, key.code) {
-            (Page::Diff, _) if closes || key.code == KeyCode::Char('d') => {
+        match self.page {
+            Page::Diff if closes || key.matches("d") => {
                 self.page = Page::Summary;
             }
-            (Page::Summary, _) if closes => return Decision::Cancel,
-            (Page::Summary, KeyCode::Enter) => return Decision::Abandon,
-            (Page::Summary, KeyCode::Char('y')) => return Decision::Copy,
-            (Page::Summary, KeyCode::Char('d')) if self.details.is_ok() => self.page = Page::Diff,
-            (_, code) => self.scroll(code),
+            Page::Summary if closes => return Decision::Cancel,
+            Page::Summary if key.matches("enter") => return Decision::Abandon,
+            Page::Summary if key.matches("y") => return Decision::Copy,
+            Page::Summary if key.matches("d") && self.details.is_ok() => self.page = Page::Diff,
+            _ => self.scroll(key),
         }
         Decision::Stay
     }
 
-    fn scroll(&mut self, key: KeyCode) {
+    fn scroll(&mut self, key: &Key) {
         let offset = match self.page {
             Page::Summary => &mut self.summary_scroll,
             Page::Diff => &mut self.diff_scroll,
         };
-        *offset = match key {
-            KeyCode::Up => offset.saturating_sub(1),
-            KeyCode::Down => offset.saturating_add(1),
-            KeyCode::PageUp => offset.saturating_sub(self.page_size),
-            KeyCode::PageDown => offset.saturating_add(self.page_size),
-            KeyCode::Home => 0,
-            KeyCode::End => self.max_scroll,
-            _ => *offset,
-        }
+        *offset = bound(
+            key,
+            [
+                ("up", Some(offset.saturating_sub(1))),
+                ("down", Some(offset.saturating_add(1))),
+                ("pgup", Some(offset.saturating_sub(self.page_size))),
+                ("pgdown", Some(offset.saturating_add(self.page_size))),
+                ("home", Some(0)),
+                ("end", Some(self.max_scroll)),
+            ],
+        )
+        .unwrap_or(*offset)
         .min(self.max_scroll);
     }
 
@@ -393,14 +386,14 @@ impl AbandonConfirmation {
 }
 
 /// Routes only explicit confirmation through the existing recorded mutation gateway.
-pub fn handle_input(state: &mut AppState, source: &mut JjLog, key: KeyEvent) {
+pub fn handle_input(state: &mut AppState, source: &mut JjLog, key: &Key) {
     handle_input_with_runner(state, source, key, crate::runner::system_runner());
 }
 
 fn handle_input_with_runner(
     state: &mut AppState,
     source: &mut JjLog,
-    key: KeyEvent,
+    key: &Key,
     runner: impl JjCommandRunner,
 ) {
     let Some(InputMode::AbandonConfirmation { dialog, .. }) = state.modes.active_mut() else {
@@ -509,10 +502,11 @@ mod tests {
     use ratatui::backend::TestBackend;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Position;
+    use uncurses::event::KeyCode;
 
     use super::*;
     use crate::mutation_preview::PendingCommandPreview;
-    use crate::test_support::{SequencedRunner, buffer_line, log_app_view, output};
+    use crate::test_support::{SequencedRunner, buffer_line, key, log_app_view, output};
 
     fn dialog(file_count: usize) -> AbandonConfirmation {
         let details = AbandonDetails {
@@ -547,7 +541,7 @@ mod tests {
     }
 
     fn press(dialog: &mut AbandonConfirmation, code: KeyCode) -> Decision {
-        dialog.input(KeyEvent::new(code, KeyModifiers::NONE))
+        dialog.input(&Key::new(code, KeyModifiers::empty()).normalized())
     }
 
     #[test]
@@ -565,14 +559,14 @@ mod tests {
     fn only_enter_abandons() {
         for (code, decision) in [
             (KeyCode::Enter, Decision::Abandon),
-            (KeyCode::Esc, Decision::Cancel),
+            (KeyCode::Escape, Decision::Cancel),
             (KeyCode::Char('q'), Decision::Cancel),
             // Copying is all that `y` ever does.
             (KeyCode::Char('y'), Decision::Copy),
             (KeyCode::Char('Y'), Decision::Stay),
             (KeyCode::Char('n'), Decision::Stay),
             (KeyCode::Char('a'), Decision::Stay),
-            (KeyCode::Char(' '), Decision::Stay),
+            (KeyCode::Space, Decision::Stay),
             (KeyCode::Tab, Decision::Stay),
         ] {
             let mut dialog = dialog(3);
@@ -587,7 +581,7 @@ mod tests {
         draw(&mut dialog, 100, 30);
         press(&mut dialog, KeyCode::Down);
         assert_eq!(dialog.summary_scroll, 1);
-        for back in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('d')] {
+        for back in [KeyCode::Escape, KeyCode::Char('q'), KeyCode::Char('d')] {
             press(&mut dialog, KeyCode::Char('d'));
             assert_eq!(dialog.page, Page::Diff);
             draw(&mut dialog, 100, 30);
@@ -677,15 +671,16 @@ mod tests {
     }
 
     #[test]
-    fn held_and_released_keys_do_not_answer() {
+    fn held_keys_do_not_answer() {
         let mut dialog = dialog(40);
         draw(&mut dialog, 100, 30);
-        for kind in [KeyEventKind::Release, KeyEventKind::Repeat] {
-            for code in [KeyCode::Enter, KeyCode::Char('d'), KeyCode::Esc] {
-                let key = KeyEvent::new_with_kind(code, KeyModifiers::NONE, kind);
-                assert_eq!(dialog.input(key), Decision::Stay);
-                assert_eq!(dialog.page, Page::Summary);
-            }
+        for code in [KeyCode::Enter, KeyCode::Char('d'), KeyCode::Escape] {
+            let key = Key {
+                repeat: true,
+                ..Key::new(code, KeyModifiers::empty())
+            };
+            assert_eq!(dialog.input(&key), Decision::Stay);
+            assert_eq!(dialog.page, Page::Summary);
         }
     }
 
@@ -718,12 +713,12 @@ mod tests {
             for height in [0, 1, 8, 13] {
                 draw(&mut dialog, width, height);
                 assert_eq!(press(&mut dialog, KeyCode::Enter), Decision::Stay);
-                assert_eq!(press(&mut dialog, KeyCode::Esc), Decision::Cancel);
+                assert_eq!(press(&mut dialog, KeyCode::Escape), Decision::Cancel);
             }
         }
         dialog.page = Page::Diff;
         draw(&mut dialog, 30, 8);
-        assert_eq!(press(&mut dialog, KeyCode::Esc), Decision::Cancel);
+        assert_eq!(press(&mut dialog, KeyCode::Escape), Decision::Cancel);
     }
 
     #[test]
@@ -761,12 +756,7 @@ mod tests {
             output(0, "log\n", ""),
             output(0, "{}\n", ""),
         ]);
-        handle_input_with_runner(
-            &mut state,
-            &mut JjLog::default(),
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-            runner,
-        );
+        handle_input_with_runner(&mut state, &mut JjLog::default(), &key("enter"), runner);
         assert!(state.modes.active().is_none());
         assert_eq!(
             state
@@ -797,7 +787,7 @@ mod tests {
         handle_input_with_runner(
             &mut state,
             &mut JjLog::default(),
-            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &key("esc"),
             SequencedRunner::successes(vec![]),
         );
         assert!(state.modes.active().is_none());

@@ -7,6 +7,7 @@ use jk_tui::bookmark_view::{
     BookmarkAction, BookmarkActionResult, BookmarkView, BookmarkViewSnapshot,
 };
 use jk_tui::rendered_view::RenderedView;
+use uncurses::event::Key;
 
 use crate::mutation_preview::PendingCommandPreview;
 use crate::recording_runner;
@@ -186,49 +187,40 @@ fn open_remote_picker_with_runner(
 pub fn handle_remote_picker(
     state: &mut AppState,
     remotes: &JjGitRemote,
-    key: crossterm::event::KeyEvent,
+    key: &Key,
 ) -> crate::state::InputModeResult {
-    use crossterm::event::KeyCode;
-
     use crate::state::InputModeResult;
-    match key.code {
-        KeyCode::Esc | KeyCode::Char('q') => {
-            state.modes.pop();
+    if key.matches_any(["esc", "q"]) {
+        state.modes.pop();
+    } else if key.matches_any(["up", "k"]) {
+        if let Some(InputMode::RemotePicker { selected, .. }) = state.modes.active_mut() {
+            *selected = selected.saturating_sub(1);
         }
-        KeyCode::Up | KeyCode::Char('k') => {
-            if let Some(InputMode::RemotePicker { selected, .. }) = state.modes.active_mut() {
-                *selected = selected.saturating_sub(1);
-            }
+    } else if key.matches_any(["down", "j"]) {
+        if let Some(InputMode::RemotePicker {
+            names, selected, ..
+        }) = state.modes.active_mut()
+        {
+            *selected = (*selected + 1).min(names.len().saturating_sub(1));
         }
-        KeyCode::Down | KeyCode::Char('j') => {
-            if let Some(InputMode::RemotePicker {
-                names, selected, ..
-            }) = state.modes.active_mut()
-            {
-                *selected = (*selected + 1).min(names.len().saturating_sub(1));
-            }
-        }
-        KeyCode::Enter => {
-            if let Some(InputMode::RemotePicker {
-                names,
-                selected,
-                bookmark,
-            }) = state.modes.pop()
-                && let Some(remote) = names.get(selected)
-            {
-                let pending = if let Some(bookmark) = bookmark {
-                    PendingCommandPreview::git_push_dry_run(
-                        remotes
-                            .push_dry_run_spec(remote, &bookmark)
-                            .command_preview(),
-                    )
-                } else {
-                    PendingCommandPreview::git_fetch(remotes.fetch_spec(remote).command_preview())
-                };
-                state.modes.push(InputMode::CommandPreview { pending });
-            }
-        }
-        _ => {}
+    } else if key.matches("enter")
+        && let Some(InputMode::RemotePicker {
+            names,
+            selected,
+            bookmark,
+        }) = state.modes.pop()
+        && let Some(remote) = names.get(selected)
+    {
+        let pending = if let Some(bookmark) = bookmark {
+            PendingCommandPreview::git_push_dry_run(
+                remotes
+                    .push_dry_run_spec(remote, &bookmark)
+                    .command_preview(),
+            )
+        } else {
+            PendingCommandPreview::git_fetch(remotes.fetch_spec(remote).command_preview())
+        };
+        state.modes.push(InputMode::CommandPreview { pending });
     }
     InputModeResult::Handled
 }
@@ -263,24 +255,25 @@ fn bookmark_view_snapshot(snapshot: BookmarkSnapshot) -> BookmarkViewSnapshot {
 
 #[cfg(test)]
 mod tests {
+    use uncurses::event::KeyCode;
+
     use super::*;
     use crate::state::InputMode;
-    use crate::test_support::{SequencedRunner, log_app_view, output};
+    use crate::test_support::{SequencedRunner, key, log_app_view, output};
 
-    fn prompt_key(state: &mut AppState, code: crossterm::event::KeyCode) {
+    fn prompt_key(state: &mut AppState, code: KeyCode) {
         let _ = crate::handle_input_mode(
             state,
             &mut jk_cli::JjLog::default(),
             &jk_cli::JjDiff::default(),
             &jk_cli::JjDescribe::default(),
             None,
-            crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE),
+            &Key::new(code, uncurses::event::KeyModifiers::empty()).normalized(),
         );
     }
 
     #[test]
     fn create_prompt_validates_and_survives_canceled_preview() {
-        use crossterm::event::KeyCode;
         let mut state = AppState::new(log_app_view("abc"));
         open_bookmark_create_prompt(&mut state);
         prompt_key(&mut state, KeyCode::Enter);
@@ -295,7 +288,7 @@ mod tests {
             state.modes.active(),
             Some(InputMode::CommandPreview { .. })
         ));
-        prompt_key(&mut state, KeyCode::Esc);
+        prompt_key(&mut state, KeyCode::Escape);
         assert!(
             matches!(state.modes.active(), Some(InputMode::BookmarkMutation { name, revision, error: None, .. }) if name == "topic" && revision == "@")
         );
@@ -304,7 +297,6 @@ mod tests {
 
     #[test]
     fn move_prompt_keeps_selected_name_fixed() {
-        use crossterm::event::KeyCode;
         let mut state = AppState::new(log_app_view("abc"));
         open_bookmark_move_prompt(&mut state, "topic".into());
         prompt_key(&mut state, KeyCode::Tab);
@@ -328,14 +320,7 @@ mod tests {
         assert!(
             matches!(state.modes.active(), Some(InputMode::RemotePicker { names, .. }) if names.len() == 2)
         );
-        handle_remote_picker(
-            &mut state,
-            &JjGitRemote::default(),
-            crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Esc,
-                crossterm::event::KeyModifiers::NONE,
-            ),
-        );
+        handle_remote_picker(&mut state, &JjGitRemote::default(), &key("esc"));
         assert!(state.modes.active().is_none());
         assert_eq!(state.history.records().count(), 1);
         assert!(
@@ -370,7 +355,6 @@ mod tests {
 
     #[test]
     fn push_preview_freezes_selected_local_bookmark_and_named_remote() {
-        use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
         use jk_tui::bookmark_view::BookmarkRow;
         let mut state = AppState::new(AppView::Bookmarks {
             view: BookmarkView::new(BookmarkViewSnapshot::new(vec![BookmarkRow::new(
@@ -385,16 +369,8 @@ mod tests {
             true,
             SequencedRunner::successes(vec![output(0, "one /fixture/one\ntwo /fixture/two\n", "")]),
         );
-        handle_remote_picker(
-            &mut state,
-            &source,
-            KeyEvent::new(KeyCode::Down, KeyModifiers::NONE),
-        );
-        handle_remote_picker(
-            &mut state,
-            &source,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
-        );
+        handle_remote_picker(&mut state, &source, &key("down"));
+        handle_remote_picker(&mut state, &source, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
             panic!("preview");
         };
@@ -469,14 +445,7 @@ mod tests {
             false,
             SequencedRunner::successes(vec![output(0, "fixture /local/fixture\n", "")]),
         );
-        handle_remote_picker(
-            &mut state,
-            &JjGitRemote::default(),
-            crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Enter,
-                crossterm::event::KeyModifiers::NONE,
-            ),
-        );
+        handle_remote_picker(&mut state, &JjGitRemote::default(), &key("enter"));
         assert!(
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
             if pending.preview.command_line.contains("git fetch")

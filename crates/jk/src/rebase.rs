@@ -3,7 +3,6 @@
 //! This module freezes revision identity before opening its selector. The selector only creates a
 //! confirmation preview; command execution remains owned by the shared mutation boundary.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use jk_cli::{JjRebase, RebaseDestinationRole, RebaseQuery, RebaseSourceRole};
 use jk_tui::log_view::{LogView, Part};
 use jk_tui::styles::{dialog, dialog_accent, dialog_error, dialog_supporting, dialog_warning};
@@ -12,6 +11,7 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Clear, Paragraph};
+use uncurses::event::Key;
 
 use crate::choosing::{
     Picker, change_of, choices_line, command_line, label, lead_span, named_line, nothing_matches,
@@ -472,7 +472,7 @@ pub fn open_rebase_destination(state: &mut AppState, command_source: &JjRebase) 
 }
 
 /// Handles selector input. Confirming creates a preview and never executes a command.
-pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+pub fn handle_input(state: &mut AppState, key: &Key) -> InputModeResult {
     let Some(InputMode::RebaseDestination { pending }) = state.modes.active_mut() else {
         return InputModeResult::Unhandled;
     };
@@ -481,36 +481,39 @@ pub fn handle_input(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         pending.error = None;
         return InputModeResult::Handled;
     }
-    match key.code {
+    if key.matches("esc") && pending.picker.clear_search() {
         // The search was opened last, so it closes first.
-        KeyCode::Esc if pending.picker.clear_search() => {}
-        KeyCode::Esc | KeyCode::Char('q') => {
-            state.modes.pop();
-        }
-        KeyCode::Char(' ') => pending.keep_destination(),
-        KeyCode::Char('r') => pending.source_role = RebaseSourceRole::Revision,
-        KeyCode::Char('b') => pending.source_role = RebaseSourceRole::Branch,
-        KeyCode::Char('s') => pending.source_role = RebaseSourceRole::Source,
-        KeyCode::Char('o') => pending.destination_role = RebaseDestinationRole::Onto,
-        KeyCode::Char('A') => pending.destination_role = RebaseDestinationRole::InsertAfter,
-        KeyCode::Char('B') => pending.destination_role = RebaseDestinationRole::InsertBefore,
+    } else if key.matches_any(["esc", "q"]) {
+        state.modes.pop();
+    } else if key.matches("space") {
+        pending.keep_destination();
+    } else if key.matches("r") {
+        pending.source_role = RebaseSourceRole::Revision;
+    } else if key.matches("b") {
+        pending.source_role = RebaseSourceRole::Branch;
+    } else if key.matches("s") {
+        pending.source_role = RebaseSourceRole::Source;
+    } else if key.matches("o") {
+        pending.destination_role = RebaseDestinationRole::Onto;
+    } else if key.matches("A") {
+        pending.destination_role = RebaseDestinationRole::InsertAfter;
+    } else if key.matches("B") {
+        pending.destination_role = RebaseDestinationRole::InsertBefore;
+    } else if key.matches_any(["enter", "f"]) && !key.repeat {
         // `f` reviews the command instead, which is where its flags are. One of them may be what a
         // refused command needs, such as rewriting an immutable change.
-        KeyCode::Enter | KeyCode::Char('f') if key.kind != KeyEventKind::Repeat => {
-            // jj already refused this one, and the panel says why.
-            let question = pending.question();
-            if key.code == KeyCode::Enter
-                && let Some((Err(_), true)) = state.forecaster.latest(question.as_ref())
-            {
-                return InputModeResult::Handled;
-            }
-            let preview = pending.preview();
-            if let Some(pending) = preview {
-                state.modes.pop();
-                state.modes.push(InputMode::CommandPreview { pending });
-            }
+        // jj already refused this one, and the panel says why.
+        let question = pending.question();
+        if key.matches("enter")
+            && let Some((Err(_), true)) = state.forecaster.latest(question.as_ref())
+        {
+            return InputModeResult::Handled;
         }
-        _ => {}
+        let preview = pending.preview();
+        if let Some(pending) = preview {
+            state.modes.pop();
+            state.modes.push(InputMode::CommandPreview { pending });
+        }
     }
     InputModeResult::Handled
 }
@@ -573,7 +576,6 @@ fn short_id(id: &str) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
     use jk_core::{LogEntry, LogSnapshot, SourceAction};
     use jk_tui::log_view::LogAction;
     use ratatui::Terminal;
@@ -582,7 +584,7 @@ mod tests {
 
     use super::*;
     use crate::state::AppView;
-    use crate::test_support::{SequencedRunner, output};
+    use crate::test_support::{SequencedRunner, key, output};
 
     const SOURCE_CHANGE: &str = "source-change";
     const SOURCE_COMMIT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -590,16 +592,10 @@ mod tests {
     const TARGET_COMMIT: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     const OTHER_COMMIT: &str = "cccccccccccccccccccccccccccccccccccccccc";
 
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent::new(code, KeyModifiers::NONE)
-    }
-
-    fn repeated_key(code: KeyCode) -> KeyEvent {
-        KeyEvent {
-            code,
-            modifiers: KeyModifiers::NONE,
-            kind: KeyEventKind::Repeat,
-            state: KeyEventState::NONE,
+    fn repeated_key(pattern: &str) -> Key {
+        Key {
+            repeat: true,
+            ..key(pattern)
         }
     }
 
@@ -697,7 +693,7 @@ mod tests {
         open_rebase_destination(&mut state, &JjRebase::default());
 
         assert_eq!(
-            handle_input(&mut state, key(KeyCode::Esc)),
+            handle_input(&mut state, &key("esc")),
             InputModeResult::Handled
         );
         assert!(state.modes.active().is_none());
@@ -708,17 +704,17 @@ mod tests {
     fn search_enter_opens_preview_without_executing() {
         let mut state = AppState::new(AppView::Log(log()));
         open_rebase_destination(&mut state, &JjRebase::default());
-        let _ = handle_input(&mut state, key(KeyCode::Char('/')));
+        let _ = handle_input(&mut state, &key("/"));
         for character in "other".chars() {
-            let _ = handle_input(&mut state, key(KeyCode::Char(character)));
+            let _ = handle_input(&mut state, &key(&character.to_string()));
         }
 
-        let _ = handle_input(&mut state, repeated_key(KeyCode::Enter));
+        let _ = handle_input(&mut state, &repeated_key("enter"));
         assert!(matches!(
             state.modes.active(),
             Some(InputMode::RebaseDestination { .. })
         ));
-        let _ = handle_input(&mut state, key(KeyCode::Enter));
+        let _ = handle_input(&mut state, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
             panic!("search selection opens a separate preview");
         };
@@ -740,15 +736,15 @@ mod tests {
         open_rebase_destination(&mut state, &JjRebase::default());
         for search in ["/target", "/other"] {
             for character in search.chars() {
-                let _ = handle_input(&mut state, key(KeyCode::Char(character)));
+                let _ = handle_input(&mut state, &key(&character.to_string()));
             }
-            let _ = handle_input(&mut state, key(KeyCode::Enter));
+            let _ = handle_input(&mut state, &key("enter"));
             if search == "/target" {
-                let _ = handle_input(&mut state, key(KeyCode::Char(' ')));
+                let _ = handle_input(&mut state, &key("space"));
             }
         }
 
-        let _ = handle_input(&mut state, key(KeyCode::Enter));
+        let _ = handle_input(&mut state, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
             panic!("the second match opens a preview");
         };
@@ -779,7 +775,7 @@ mod tests {
         open_rebase_destination(&mut state, &JjRebase::default());
 
         assert_eq!(
-            handle_input(&mut state, repeated_key(KeyCode::Enter)),
+            handle_input(&mut state, &repeated_key("enter")),
             InputModeResult::Handled
         );
         assert!(matches!(
@@ -793,7 +789,7 @@ mod tests {
     fn preview_cancel_and_repeat_enter_preserve_log_and_marks() {
         let mut state = marked_source_state();
         open_rebase_destination(&mut state, &JjRebase::default());
-        let _ = handle_input(&mut state, key(KeyCode::Enter));
+        let _ = handle_input(&mut state, &key("enter"));
         assert!(matches!(
             state.modes.active(),
             Some(InputMode::CommandPreview { .. })
@@ -806,7 +802,7 @@ mod tests {
                 &mut source,
                 &jk_cli::JjBookmarks::default(),
                 &jk_cli::JjWorkspaces::default(),
-                repeated_key(KeyCode::Enter),
+                &repeated_key("enter"),
             ),
             InputModeResult::Handled
         );
@@ -820,7 +816,7 @@ mod tests {
                 &mut source,
                 &jk_cli::JjBookmarks::default(),
                 &jk_cli::JjWorkspaces::default(),
-                key(KeyCode::Esc)
+                &key("esc")
             ),
             InputModeResult::Handled
         );
@@ -837,7 +833,7 @@ mod tests {
     fn confirmed_rebase_records_operation_and_refreshes() {
         let mut state = marked_source_state();
         open_rebase_destination(&mut state, &JjRebase::default());
-        let _ = handle_input(&mut state, key(KeyCode::Enter));
+        let _ = handle_input(&mut state, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = state.modes.pop() else {
             panic!("expected rebase preview");
         };
@@ -887,7 +883,7 @@ mod tests {
     fn immutable_or_spawn_failure_keeps_selection_without_refresh() {
         let mut immutable_state = marked_source_state();
         open_rebase_destination(&mut immutable_state, &JjRebase::default());
-        let _ = handle_input(&mut immutable_state, key(KeyCode::Enter));
+        let _ = handle_input(&mut immutable_state, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = immutable_state.modes.pop() else {
             panic!("expected rebase preview");
         };
@@ -914,7 +910,7 @@ mod tests {
 
         let mut spawn_state = marked_source_state();
         open_rebase_destination(&mut spawn_state, &JjRebase::default());
-        let _ = handle_input(&mut spawn_state, key(KeyCode::Enter));
+        let _ = handle_input(&mut spawn_state, &key("enter"));
         let Some(InputMode::CommandPreview { pending }) = spawn_state.modes.pop() else {
             panic!("expected rebase preview");
         };

@@ -1,12 +1,12 @@
 //! Choosing a change in the graph for a command: the choice itself, and the panel that explains it.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_tui::log_view::{LogView, RevisionChoice};
 use jk_tui::styles::{TITLE, dialog_accent, dialog_action, dialog_error, dialog_supporting};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::Paragraph;
+use uncurses::event::{Key, KeyModifiers};
 
 /// The changes that can be chosen, a search to narrow them, and the current one.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -67,57 +67,49 @@ impl Picker {
     }
 
     /// Handles moving and searching. Returns whether the key was one of those.
-    pub fn input(&mut self, key: KeyEvent) -> bool {
+    pub fn input(&mut self, key: &Key) -> bool {
         if self.searching {
-            match key.code {
+            if key.matches("enter") {
                 // The match is found, and choosing it is a decision of its own.
-                KeyCode::Enter => self.searching = false,
-                KeyCode::Esc => {
-                    self.searching = false;
-                    self.clear_search();
-                }
-                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                    self.query.clear();
-                    self.selected = 0;
-                }
-                KeyCode::Backspace => {
-                    self.query.pop();
-                    self.selected = 0;
-                }
-                KeyCode::Up => self.step(false),
-                KeyCode::Down => self.step(true),
-                KeyCode::Char(character)
-                    if !key
-                        .modifiers
-                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-                {
-                    self.query.push(character);
-                    self.selected = 0;
-                }
-                _ => {}
+                self.searching = false;
+            } else if key.matches("esc") {
+                self.searching = false;
+                self.clear_search();
+            } else if key.matches("ctrl+u") {
+                self.query.clear();
+                self.selected = 0;
+            } else if key.matches("backspace") {
+                self.query.pop();
+                self.selected = 0;
+            } else if key.matches("up") {
+                self.step(false);
+            } else if key.matches("down") {
+                self.step(true);
+            } else if let Some(text) = &key.text {
+                self.query.push_str(text);
+                self.selected = 0;
             }
             return true;
         }
         if key
             .modifiers
-            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+            .intersects(KeyModifiers::CTRL | KeyModifiers::ALT)
         {
             return true;
         }
-        match key.code {
-            // A new search, not more of the last one. The change it found stays current until
-            // typing.
-            KeyCode::Char('/') => {
-                self.clear_search();
-                self.searching = true;
-            }
-            KeyCode::Up | KeyCode::Char('k') => self.step(false),
-            KeyCode::Down | KeyCode::Char('j') => self.step(true),
-            KeyCode::Home | KeyCode::Char('g') => self.selected = 0,
-            KeyCode::End | KeyCode::Char('G') => {
-                self.selected = self.filtered().len().saturating_sub(1);
-            }
-            _ => return false,
+        if key.matches("/") {
+            self.clear_search();
+            self.searching = true;
+        } else if key.matches_any(["up", "k"]) {
+            self.step(false);
+        } else if key.matches_any(["down", "j"]) {
+            self.step(true);
+        } else if key.matches_any(["home", "g"]) {
+            self.selected = 0;
+        } else if key.matches_any(["end", "G"]) {
+            self.selected = self.filtered().len().saturating_sub(1);
+        } else {
+            return false;
         }
         true
     }
@@ -245,8 +237,10 @@ pub fn render_panel(
 #[cfg(test)]
 mod tests {
     use jk_core::{LogEntry, LogSnapshot};
+    use uncurses::event::KeyCode;
 
     use super::*;
+    use crate::test_support::key;
 
     fn log() -> LogView {
         let entries = ["one", "two", "three"]
@@ -261,7 +255,7 @@ mod tests {
     }
 
     fn press(picker: &mut Picker, code: KeyCode) -> bool {
-        picker.input(KeyEvent::new(code, KeyModifiers::NONE))
+        picker.input(&Key::new(code, KeyModifiers::empty()).normalized())
     }
 
     #[test]
@@ -334,7 +328,7 @@ mod tests {
         assert_eq!(picker.chosen().as_deref(), Some("commit-two"));
 
         // Escape clears the new search. It does not bring the first one back.
-        press(&mut picker, KeyCode::Esc);
+        press(&mut picker, KeyCode::Escape);
         assert!(!picker.searching && picker.query.is_empty());
         assert_eq!(picker.chosen().as_deref(), Some("commit-two"));
     }
@@ -345,7 +339,7 @@ mod tests {
         for character in "/thr".chars() {
             press(&mut picker, KeyCode::Char(character));
         }
-        picker.input(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL));
+        picker.input(&key("ctrl+u"));
         assert!(picker.searching && picker.query.is_empty());
     }
 }
