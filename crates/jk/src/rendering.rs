@@ -665,7 +665,6 @@ mod tests {
     fn bookmark_preview_requires_visible_controls_and_fresh_enter() {
         use jk_cli::{BookmarkMutation, JjBookmarks, JjLog};
         use jk_tui::bookmark_view::{BookmarkView, BookmarkViewSnapshot};
-        use uncurses::event::Key;
 
         use crate::test_support::key;
 
@@ -710,16 +709,34 @@ mod tests {
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
             if pending.can_confirm)
         );
-        let repeated_enter = &Key {
+        #[cfg(unix)]
+        let repeated_enter = {
+            use std::io::Write as _;
+            use std::time::Duration;
+
+            use uncurses::event::EventSource;
+
+            let (reader, mut writer) = std::io::pipe().expect("pipe");
+            writer.write_all(b"\x1b[13;1:2u").expect("write");
+            let event = EventSource::new(reader)
+                .expect("event source")
+                .read_timeout(Duration::from_millis(200))
+                .expect("read")
+                .expect("Enter repeat event");
+            crate::terminal_session::screen_key(event).expect("Enter repeat key")
+        };
+        #[cfg(not(unix))]
+        let repeated_enter = uncurses::event::Key {
             repeat: true,
             ..enter.clone()
         };
+        assert!(repeated_enter.matches("enter") && repeated_enter.repeat);
         crate::handle_command_preview_mode(
             &mut state,
             &mut log,
             &bookmarks,
             &workspaces,
-            repeated_enter,
+            &repeated_enter,
         );
         assert!(matches!(
             state.modes.active(),

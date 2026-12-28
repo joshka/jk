@@ -9,13 +9,20 @@ use uncurses_ratatui::{DefaultTerminal, KittyKeyboardFlags, UncursesBackend};
 
 /// Puts the terminal on standard input and output in raw mode and on the alternate screen. It asks
 /// the terminal to mark pasted text, and a terminal with the Kitty keyboard protocol to tell
-/// Shift-Enter from Enter. The backend gives the terminal back when it is restored or dropped.
+/// Shift-Enter and repeats from a new Enter press. The backend gives the terminal back when it is
+/// restored or dropped.
 pub fn start() -> io::Result<DefaultTerminal> {
     let mut backend = UncursesBackend::stdio()?;
     backend.init()?;
     backend.enter_alt_screen()?;
     backend.enable_bracketed_paste()?;
-    backend.set_kitty_keyboard(Some(KittyKeyboardFlags::DISAMBIGUATE_ESCAPE_CODES))?;
+    // Enter stays a legacy carriage return unless the terminal reports every key.
+    backend.set_kitty_keyboard(Some(
+        KittyKeyboardFlags::DISAMBIGUATE_ESCAPE_CODES
+            | KittyKeyboardFlags::REPORT_EVENT_TYPES
+            | KittyKeyboardFlags::REPORT_ALL_KEYS_AS_ESCAPE
+            | KittyKeyboardFlags::REPORT_ASSOCIATED_TEXT,
+    ))?;
     ratatui::Terminal::new(backend)
 }
 
