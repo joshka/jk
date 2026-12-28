@@ -5,7 +5,9 @@ use jk_core::{CommandHistory, CommandSource, JjCommandSpec};
 
 /// Gives each jj invocation the width left after jk's interaction gutter.
 ///
-/// Samples terminal width when constructed; create a new runner after a resize.
+/// Samples terminal width when constructed; create a new runner after a resize. The width comes
+/// from the same standard output handle that the UI backend sizes its frame from, so jj wraps to
+/// the width that jk draws at.
 pub(crate) struct TuiJjCommandRunner<R> {
     inner: R,
     columns: Option<u16>,
@@ -13,9 +15,10 @@ pub(crate) struct TuiJjCommandRunner<R> {
 
 impl<R> TuiJjCommandRunner<R> {
     pub(crate) fn new(inner: R) -> Self {
-        let columns = crossterm::terminal::size()
+        let columns = uncurses::terminal::Terminal::stdio()
+            .get_window_size()
             .ok()
-            .map(|(columns, _)| jk_tui::content_width(columns).max(1));
+            .map(|size| jk_tui::content_width(size.col).max(1));
         Self { inner, columns }
     }
 }

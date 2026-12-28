@@ -7,7 +7,8 @@ type Palette = [(u8, u8, u8); 16];
 /// Reads the palette, or nothing when the terminal doesn't report all of it.
 ///
 /// Call before anything else reads input. The last part of the query is one every terminal answers,
-/// so a terminal without this feature costs no wait.
+/// so a terminal without this feature costs no wait. The terminal goes back to the mode it had
+/// before the query, so a caller that already made it raw keeps it raw.
 #[cfg(unix)]
 pub fn query(timeout: Duration) -> Option<Palette> {
     use std::fmt::Write as _;
@@ -18,10 +19,8 @@ pub fn query(timeout: Duration) -> Option<Palette> {
         let _ = write!(request, "\x1b]4;{index};?\x07");
     }
     request.push_str("\x1b[c");
-    let was_raw = crossterm::terminal::is_raw_mode_enabled().ok()?;
-    if !was_raw {
-        crossterm::terminal::enable_raw_mode().ok()?;
-    }
+    let mut terminal = uncurses::terminal::Terminal::stdio();
+    terminal.make_raw().ok()?;
     let mut out = std::io::stdout();
     let sent = out
         .write_all(request.as_bytes())
@@ -32,9 +31,7 @@ pub fn query(timeout: Duration) -> Option<Palette> {
     } else {
         Vec::new()
     };
-    if !was_raw {
-        let _ = crossterm::terminal::disable_raw_mode();
-    }
+    let _ = terminal.restore();
     parse(&String::from_utf8_lossy(&reply))
 }
 
