@@ -2108,16 +2108,16 @@
         "-R",
         "--repository"
       ],
-      "intent": "Open a repository without changing shell directories.",
+      "intent": "Open a repository from any directory.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "All native views use the selected repository.",
+      "result": "Every screen shows that repository.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
       "limitations": [
-        "The repository flag is a top-level jk option; supply it before a subcommand."
+        "Put `-R` before the subcommand."
       ],
       "source_anchors": [
         {
@@ -2143,17 +2143,17 @@
         "jk from a no-working-copy container"
       ],
       "options": [],
-      "intent": "Find a child workspace when the repository root has no working copy.",
+      "intent": "Open jk in a directory that holds workspaces but has no working copy itself.",
       "starting_state": "A local jj outer container with no working-copy commit and at least one registered child workspace under its repository root.",
       "affected_objects": [],
-      "result": "The resolver intends to select the default child, otherwise the lexicographically first child. With jj 0.48.0, its exact diagnostic check misses No working copy. (with a period), so automatic selection fails and startup lacks the intended working-copy context.",
+      "result": "jk should open the workspace named `default`, or the first one by name. In 0.4.0 it finds neither.",
       "verification": "Observe the no-working-copy result from bare jk, then quit and run jk -R default; status must show the child working copy and workspace inspection must list it.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "From the container, run jk -R default or change into the intended child workspace before launching.",
       "limitations": [
-        "Known defect UX-18: automatic child selection fails with the No working copy. diagnostic emitted by jj 0.48.0. Use an explicit repository path.",
-        "A sibling workspace outside the container is not selected automatically."
+        "Use `jk -R PATH` with a workspace directory for now.",
+        "jk only looks inside this directory."
       ],
       "source_anchors": [
         {
@@ -2186,10 +2186,10 @@
         "dark",
         "light"
       ],
-      "intent": "Keep dialogs readable against the terminal.",
+      "intent": "Set the dialog background if jk guesses wrong.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Changes jk dialog surfaces; jj controls its own repository output colors.",
+      "result": "Changes jk's dialogs. The log keeps jj's colors.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
@@ -2221,18 +2221,18 @@
         "jk"
       ],
       "options": [],
-      "intent": "See the repository using its jj default command and template.",
+      "intent": "Open what plain `jj` shows.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy snapshot"
       ],
-      "result": "Renders jj output and uses a separate semantic pass for stable navigation.",
+      "result": "Runs your `ui.default-command` and shows its output.",
       "verification": "Match the rendered descriptions and working-copy marker against jj log; loading may snapshot changed files.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "The configured default must be log-like and accept the semantic template query."
+        "Your default command has to be a log. jk runs it a second time with its own template to find the changes."
       ],
       "source_anchors": [
         {
@@ -2259,12 +2259,12 @@
         "g l"
       ],
       "options": [],
-      "intent": "Open log even when the configured home command differs.",
+      "intent": "Open the log, even if plain `jj` shows something else.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy snapshot"
       ],
-      "result": "Shows the explicit log; g h returns to the configured home view.",
+      "result": "Shows `jj log`. `g h` goes back to your default view.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2298,10 +2298,10 @@
         "-n",
         "--limit"
       ],
-      "intent": "Keep the initial graph bounded.",
+      "intent": "Load fewer changes.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Subcommand limit takes precedence over top-level limit.",
+      "result": "If you give both, the limit after `log` wins.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
@@ -2331,10 +2331,10 @@
         "v t \u2192 configured"
       ],
       "options": [],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2367,10 +2367,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2403,10 +2403,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2439,10 +2439,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2475,10 +2475,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2511,10 +2511,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2547,10 +2547,10 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -2583,16 +2583,16 @@
         "-T",
         "--template"
       ],
-      "intent": "Choose the amount of detail visible per change.",
+      "intent": "Change how much the log shows for each change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Only rendered text changes; semantic revision navigation remains stable.",
+      "result": "Redraws the log with this template.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
       "recovery": "Correct the startup argument, path or repository configuration and restart jk.",
       "limitations": [
-        "Custom is selectable only after starting jk log -T TEMPLATE."
+        "The menu offers your template only if you started jk with it."
       ],
       "source_anchors": [
         {
@@ -2618,16 +2618,16 @@
         "Enter or Right on a ~ row"
       ],
       "options": [],
-      "intent": "Reveal revisions hidden by the current graph.",
+      "intent": "Show the changes behind a `~` row.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Pushes a drill-down graph; Left or Escape returns to the previous graph.",
+      "result": "Opens a log of the hidden changes. `h` or `Esc` goes back.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "This is an elision action, not an arbitrary revset input."
+        "To see other changes, start jk with a revset."
       ],
       "source_anchors": [
         {
@@ -2658,17 +2658,17 @@
         "--revision",
         "positional REV alias"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj patch output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff in the format you configured.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "Known defect UX-17: hunk controls do not work with ordinary jj output. File navigation depends on the configured diff format; Git-format output is not parsed into files."
+        "To limit it to some files, use the `:` prompt.",
+        "Hunk keys do nothing here, and file keys don't work in the Git format."
       ],
       "source_anchors": [
         {
@@ -2707,16 +2707,16 @@
         "positional REV alias",
         "--summary"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj summary output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with a letter for how it changed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand."
+        "To limit it to some files, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -2753,16 +2753,16 @@
         "positional REV alias",
         "--stat"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj stat output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with how many lines changed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand."
+        "To limit it to some files, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -2799,16 +2799,16 @@
         "positional REV alias",
         "--types"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj types output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with its type before and after.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand."
+        "To limit it to some files, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -2845,16 +2845,16 @@
         "positional REV alias",
         "--name-only"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
+      "result": "Lists the changed files.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand."
+        "To limit it to some files, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -2891,17 +2891,17 @@
         "positional REV alias",
         "--git"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj git output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff in Git's format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "Known defect UX-17: hunk movement and folding are ineffective for this output format. Git-format output also lacks parsed file navigation and file folding."
+        "To limit it to some files, use the `:` prompt.",
+        "File and hunk keys do nothing in this format."
       ],
       "source_anchors": [
         {
@@ -2940,17 +2940,17 @@
         "positional REV alias",
         "--color-words"
       ],
-      "intent": "Review a change against its parent.",
+      "intent": "See what a change did, compared with its parent.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff with changed words colored.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "Known defect UX-17: hunk movement and folding are ineffective for this output format. File navigation and file folding work for recognized regular-file sections."
+        "To limit it to some files, use the `:` prompt.",
+        "File keys work in this format. Hunk keys do nothing."
       ],
       "source_anchors": [
         {
@@ -2987,18 +2987,18 @@
         "--from",
         "--to"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj patch output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff in the format you configured.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them.",
-        "Known defect UX-17: hunk controls do not work with ordinary jj output. File navigation depends on the configured diff format; Git-format output is not parsed into files."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`.",
+        "Hunk keys do nothing here, and file keys don't work in the Git format."
       ],
       "source_anchors": [
         {
@@ -3037,17 +3037,17 @@
         "--to",
         "--summary"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj summary output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with a letter for how it changed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`."
       ],
       "source_anchors": [
         {
@@ -3085,17 +3085,17 @@
         "--to",
         "--stat"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj stat output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with how many lines changed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`."
       ],
       "source_anchors": [
         {
@@ -3133,17 +3133,17 @@
         "--to",
         "--types"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj types output with navigation appropriate to the rendered format.",
+      "result": "Lists each changed file with its type before and after.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`."
       ],
       "source_anchors": [
         {
@@ -3181,17 +3181,17 @@
         "--to",
         "--name-only"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj name-only output with navigation appropriate to the rendered format.",
+      "result": "Lists the changed files.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`."
       ],
       "source_anchors": [
         {
@@ -3229,18 +3229,18 @@
         "--to",
         "--git"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj git output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff in Git's format.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them.",
-        "Known defect UX-17: hunk movement and folding are ineffective for this output format. Git-format output also lacks parsed file navigation and file folding."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`.",
+        "File and hunk keys do nothing in this format."
       ],
       "source_anchors": [
         {
@@ -3279,18 +3279,18 @@
         "--to",
         "--color-words"
       ],
-      "intent": "Review the tree difference between two explicit revisions.",
+      "intent": "Compare any two revisions.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Displays jj color-words output with navigation appropriate to the rendered format.",
+      "result": "Shows the diff with changed words colored.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native diff fileset operand.",
-        "FROM and TO must be supplied together; revision form cannot be combined with them.",
-        "Known defect UX-17: hunk movement and folding are ineffective for this output format. File navigation and file folding work for recognized regular-file sections."
+        "To limit it to some files, use the `:` prompt.",
+        "Give both `--from` and `--to`, and don't combine them with `-r`.",
+        "File keys work in this format. Hunk keys do nothing."
       ],
       "source_anchors": [
         {
@@ -3324,17 +3324,17 @@
         "[ / ] files; { / } hunks; f file list; h / l file folds; - / + hunk folds; / n N search"
       ],
       "options": [],
-      "intent": "Find text and recognized file sections in a rendered diff.",
+      "intent": "Move around and search in jj's own diff.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Text search and scrolling work. Color-words regular-file sections support file navigation and file folding. Normal Git and color-words output do not produce recognized hunk sections, so hunk movement and folding are ineffective.",
+      "result": "Scrolling and search work in every format. Moving between files and folding them needs the color-words format.",
       "verification": "Check that f lists the color-words file paths and that a folded file hides its body. Search must reach the matching text. Do not treat pressing hunk keys as proof that a hunk was recognized.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "Known defect UX-17: Git-format headers are not parsed into file sections, so file-list navigation and file folding are unavailable in that format.",
-        "Known defect UX-17: color-words file sections lack @@ headers, while Git @@ headers lack recognized file sections; native hunk movement and folding do not work on ordinary output."
+        "File keys do nothing in the Git format.",
+        "Hunk keys do nothing in any format. Read the change with `d` to move by hunk."
       ],
       "source_anchors": [
         {
@@ -3375,10 +3375,10 @@
         "jk show REV"
       ],
       "options": [],
-      "intent": "Read a change description and patch together.",
+      "intent": "Read a change's description and diff.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows the selected revision; marks do not replace the selected row.",
+      "result": "Opens the selected change full screen. Marks are ignored.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3409,16 +3409,16 @@
         "jk show REV REV..."
       ],
       "options": [],
-      "intent": "Read several explicit revisions in one view.",
+      "intent": "Read several changes on one screen.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Passes revisions in argument order to jj.",
+      "result": "Shows them in the order you gave.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "The startup form requires at least one revision."
+        "Name at least one revision."
       ],
       "source_anchors": [
         {
@@ -3450,12 +3450,12 @@
         "jk status"
       ],
       "options": [],
-      "intent": "Find changed files and current working-copy metadata.",
+      "intent": "See which files changed in the working copy.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy snapshot"
       ],
-      "result": "Displays jj status for the active repository.",
+      "result": "Shows `jj status`.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3485,12 +3485,12 @@
         "jk status FILESET..."
       ],
       "options": [],
-      "intent": "Check a subset of working-copy paths.",
+      "intent": "See the status of some files only.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy snapshot"
       ],
-      "result": "Passes each fileset directly to jj.",
+      "result": "Shows `jj status` for the filesets you name.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3525,16 +3525,16 @@
         "v e on a log row"
       ],
       "options": [],
-      "intent": "Understand earlier versions of the selected change.",
+      "intent": "See earlier versions of a change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows the evolution log for the selected revision.",
+      "result": "Shows `jj evolog` for the change.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native evolog display or patch options."
+        "For other evolog options, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -3560,13 +3560,13 @@
         "a n on a log row"
       ],
       "options": [],
-      "intent": "Begin work on a new change above the selected revision.",
+      "intent": "Start a new change on top of the selected one.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new change",
         "working-copy files"
       ],
-      "result": "Creates a new working-copy change and selects it.",
+      "result": "Creates an empty change, moves `@` to it and selects it.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when a n is chosen; Escape can close the action menu before choosing it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3601,13 +3601,13 @@
         "Space to mark parents in order, then a n"
       ],
       "options": [],
-      "intent": "Start a change with multiple parents.",
+      "intent": "Start a merge.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new merge change",
         "working-copy files"
       ],
-      "result": "Creates a new working-copy change using ordered marks instead of the cursor.",
+      "result": "Creates a change whose parents are the marked changes, in the order you marked them.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when a n is chosen; clear marks with Escape or leave the action menu before choosing it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3639,13 +3639,13 @@
         "a e on a log row"
       ],
       "options": [],
-      "intent": "Make an existing change the working copy.",
+      "intent": "Go back to working on an existing change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy change",
         "working-copy files"
       ],
-      "result": "Switches the working-copy revision and updates its files.",
+      "result": "Moves `@` to the change and updates your files.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately when a e is chosen; Escape closes the action menu before selection.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -3678,19 +3678,19 @@
       "options": [
         "-m MESSAGE"
       ],
-      "intent": "Explain the selected change.",
+      "intent": "Write a change's description.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "selected revision",
         "descendants"
       ],
-      "result": "Rewrites the selected revision description using the inline editor.",
+      "result": "Opens an editor inside jk and saves what you type.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape discards the inline draft.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Foreground editor handoff and author/reset-author options have no native form."
+        "It can't open your own editor or change the author."
       ],
       "source_anchors": [
         {
@@ -3721,20 +3721,20 @@
         "a a on a log row"
       ],
       "options": [],
-      "intent": "Remove an empty revision without a confirmation.",
+      "intent": "Remove an empty change with no description. jk doesn't ask first.",
       "starting_state": "A selected mutable revision whose tree matches its parent tree; the emptiness probe succeeds.",
       "affected_objects": [
         "selected revision",
         "descendants",
         "possibly working-copy files"
       ],
-      "result": "Abandons the selected revision and lets jj rebase descendants.",
+      "result": "Removes the change. Its descendants move onto its parents.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Runs immediately after a successful empty probe.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
       "limitations": [
-        "One revision at a time in the native form."
+        "One change at a time."
       ],
       "source_anchors": [
         {
@@ -3765,20 +3765,20 @@
         "a a on a log row"
       ],
       "options": [],
-      "intent": "Inspect the content being abandoned before removing it.",
+      "intent": "Remove a change after checking what's in it.",
       "starting_state": "A selected mutable revision with file changes that must be reviewed before abandonment.",
       "affected_objects": [
         "selected revision",
         "descendants",
         "possibly working-copy files"
       ],
-      "result": "Abandons the selected revision and lets jj rebase descendants.",
+      "result": "Removes the change. Its descendants move onto its parents.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape or q cancels. In embedded diff, Escape returns to the summary.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
       "limitations": [
-        "One revision at a time in the native form."
+        "One change at a time."
       ],
       "source_anchors": [
         {
@@ -3811,20 +3811,20 @@
         "a a on a log row"
       ],
       "options": [],
-      "intent": "Require review when the emptiness probe fails.",
+      "intent": "Remove a change when jk can't tell whether it's empty. It asks first.",
       "starting_state": "A selected revision for which the emptiness probe returns an error; the fixture injects this failure.",
       "affected_objects": [
         "selected revision",
         "descendants",
         "possibly working-copy files"
       ],
-      "result": "Abandons the selected revision and lets jj rebase descendants.",
+      "result": "Removes the change. Its descendants move onto its parents.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape or q cancels. In embedded diff, Escape returns to the summary.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation and use a u while it remains the latest operation.",
       "limitations": [
-        "One revision at a time in the native form."
+        "One change at a time."
       ],
       "source_anchors": [
         {
@@ -3860,21 +3860,21 @@
         "-r",
         "-o"
       ],
-      "intent": "Change the parent of one change.",
+      "intent": "Move one change onto another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
         "source descendants"
       ],
-      "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves only this change. Its children stay behind, on its old parents. It goes on top of the destination, beside anything already there. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -3913,7 +3913,7 @@
         "-r",
         "-A"
       ],
-      "intent": "Make one change come after an existing destination in the graph.",
+      "intent": "Insert one change after another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -3922,14 +3922,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves only this change. Its children stay behind, on its old parents. It goes on top of the destination, and its existing children move on top of it. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -3967,7 +3967,7 @@
         "-r",
         "-B"
       ],
-      "intent": "Make one change come before an existing destination in the graph.",
+      "intent": "Insert one change before another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -3977,14 +3977,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "Only SOURCE is selected for movement. Its former children are reconnected to its old parents. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION and its descendants are then rebased onto the moved set, placing the moved work immediately before the destination. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves only this change. Its children stay behind, on its old parents. It goes underneath the destination, which moves on top of it with its descendants. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4022,21 +4022,21 @@
         "-s",
         "-o"
       ],
-      "intent": "Change the parent of a change and its descendants.",
+      "intent": "Move a change and its descendants onto another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
         "source descendants"
       ],
-      "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves this change and all its descendants. They go on top of the destination, beside anything already there. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4074,7 +4074,7 @@
         "-s",
         "-A"
       ],
-      "intent": "Make a change and its descendants come after an existing destination in the graph.",
+      "intent": "Insert a change and its descendants after another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -4083,14 +4083,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves this change and all its descendants. They go on top of the destination, and its existing children move on top of them. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4128,7 +4128,7 @@
         "-s",
         "-B"
       ],
-      "intent": "Make a change and its descendants come before an existing destination in the graph.",
+      "intent": "Insert a change and its descendants before another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -4138,14 +4138,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "SOURCE and all its descendants move together; the moved descendants retain their relationships within that set. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves this change and all its descendants. They go underneath the destination, which moves on top of them with its descendants. The result can contain conflicts.",
       "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4183,21 +4183,21 @@
         "-b",
         "-o"
       ],
-      "intent": "Change the parent of a branch.",
+      "intent": "Move a branch onto another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
         "rewritten source commits",
         "source descendants"
       ],
-      "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination children outside the moved set are not inserted behind it. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves the whole branch: the ancestors the destination doesn't have, and all their descendants. They go on top of the destination, beside anything already there. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Confirm unrelated destination children kept their parents. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4235,7 +4235,7 @@
         "-b",
         "-A"
       ],
-      "intent": "Make a branch come after an existing destination in the graph.",
+      "intent": "Insert a branch after another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -4244,14 +4244,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set become children of DESTINATION. Existing destination descendants are rebased onto the moved set, placing the moved work between DESTINATION and that later work. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves the whole branch: the ancestors the destination doesn't have, and all their descendants. They go on top of the destination, and its existing children move on top of them. The result can contain conflicts.",
       "verification": "Check the moved revisions\u2019 parent edges and the former source location. Check the destination and its existing descendants after insertion, including changes checked out by other workspaces. Inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4289,7 +4289,7 @@
         "-b",
         "-B"
       ],
-      "intent": "Make a branch come before an existing destination in the graph.",
+      "intent": "Insert a branch before another change.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination in the loaded log.",
       "affected_objects": [
         "selected source scope",
@@ -4299,14 +4299,14 @@
         "destination descendants",
         "possibly other workspaces\u2019 working-copy revisions"
       ],
-      "result": "The moved set includes SOURCE, its ancestors that are not ancestors of DESTINATION, and every descendant of those revisions. The roots of the moved set take DESTINATION\u2019s previous parents. DESTINATION becomes a child of the tips of the moved set, and its descendants keep their relationships to the rewritten destination. For a linear SOURCE-to-CHILD stack, the resulting order is the old destination parent, SOURCE, CHILD, then DESTINATION. jj preserves each revision\u2019s changes while rewriting commits; content conflicts can remain after success.",
+      "result": "Moves the whole branch: the ancestors the destination doesn't have, and all their descendants. They go underneath the destination, which moves on top of them with its descendants. The result can contain conflicts.",
       "verification": "Check that the moved roots have the destination\u2019s old parents and that the destination has the moved tips as parents. When SOURCE has moved descendants, the destination follows those descendants, not SOURCE directly. Check preserved internal edges and any revisions checked out by other workspaces; inspect diffs for conflicts, then open g c and the resulting operation.",
       "cancel": "Escape first leaves a search, then closes the rebase. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Destinations come from the changes the log is showing.",
-        "In a terminal that does not report its colors, a review dialog replaces the graph forecast."
+        "The destination has to be in the log.",
+        "If your terminal doesn't report its colors, you get a dialog instead of the graph."
       ],
       "source_anchors": [
         {
@@ -4346,21 +4346,21 @@
         "--use-destination-message (u)",
         "--message (b combines them all)"
       ],
-      "intent": "Move all content from the source changes into another change.",
+      "intent": "Combine changes into another one.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination.",
       "affected_objects": [
         "source revisions",
         "destination revision",
         "descendants"
       ],
-      "result": "Keeps the destination description unless you press b; jj may abandon emptied sources.",
+      "result": "Moves everything from the sources into the destination and removes the emptied sources. The destination keeps its description unless you press `b`.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Whole changes only. The destination cannot also be a source.",
-        "In a terminal that does not report its colors, mark the sources and select the destination first; a review dialog replaces the graph forecast."
+        "Whole changes only.",
+        "If your terminal doesn't report its colors, mark the sources and select the destination before you press `a s`."
       ],
       "source_anchors": [
         {
@@ -4396,21 +4396,21 @@
         "--use-destination-message (u)",
         "--message (b combines them all)"
       ],
-      "intent": "Move all content from the source changes into another change.",
+      "intent": "Combine changes into another one.",
       "starting_state": "One or more mutable source changes, marked or selected, and a different destination.",
       "affected_objects": [
         "source revisions",
         "destination revision",
         "descendants"
       ],
-      "result": "Keeps the destination description unless you press b; jj may abandon emptied sources.",
+      "result": "Moves everything from the sources into the destination and removes the emptied sources. The destination keeps its description unless you press `b`.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "Whole changes only. The destination cannot also be a source.",
-        "In a terminal that does not report its colors, mark the sources and select the destination first; a review dialog replaces the graph forecast."
+        "Whole changes only.",
+        "If your terminal doesn't report its colors, mark the sources and select the destination before you press `a s`."
       ],
       "source_anchors": [
         {
@@ -4443,20 +4443,20 @@
         "--from",
         "--into @"
       ],
-      "intent": "Replace the working-copy tree with all paths from the selected source.",
+      "intent": "Replace your files with the ones from another change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy tree"
       ],
-      "result": "Uses an exact source commit and the latest working-copy destination.",
+      "result": "Every file in the working copy becomes the version from the selected change.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the operation log before choosing undo; undo affects the latest repository operation.",
       "limitations": [
-        "All paths only.",
-        "Any revision marks are rejected.",
-        "Historical operation execution is unavailable for restore."
+        "To restore only some files, use the `:` prompt.",
+        "Clear any marks first.",
+        "Run options can't use an earlier operation here."
       ],
       "source_anchors": [
         {
@@ -4486,17 +4486,15 @@
         "g b"
       ],
       "options": [],
-      "intent": "Inspect named revisions and their local and remote state.",
+      "intent": "See your bookmarks.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows exact names and targets.",
+      "result": "Lists bookmarks as jj prints them, with the selected one's changes below.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Refresh the list after correcting repository configuration.",
-      "limitations": [
-        "Native list uses its own structured template."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk-cli/src/bookmarks.rs",
@@ -4522,20 +4520,20 @@
         "g b, a c"
       ],
       "options": [],
-      "intent": "Inspect named revisions and create a bookmark.",
+      "intent": "Create a bookmark.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark reference"
       ],
-      "result": "Refreshes bookmarks and retains the command result in history.",
+      "result": "Runs the command and updates the list.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
-        "Remote or conflicted rows cannot use local mutation actions.",
-        "These mutations are rejected in : command mode.",
-        "The revision field defaults to @, not the previous log selection."
+        "Move and delete need a local bookmark without a conflict.",
+        "The `:` prompt refuses this command.",
+        "The revision starts as `@`, not the change selected in the log."
       ],
       "source_anchors": [
         {
@@ -4562,20 +4560,20 @@
         "g b, select local bookmark, a m"
       ],
       "options": [],
-      "intent": "Inspect named revisions and move a bookmark.",
+      "intent": "Point a bookmark at another change.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark reference"
       ],
-      "result": "Refreshes bookmarks and retains the command result in history.",
+      "result": "Runs the command and updates the list.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
-        "Remote or conflicted rows cannot use local mutation actions.",
-        "These mutations are rejected in : command mode.",
-        "The revision field defaults to @; --allow-backwards has no native control."
+        "Move and delete need a local bookmark without a conflict.",
+        "The `:` prompt refuses this command.",
+        "The target starts as `@`. There's no `--allow-backwards`."
       ],
       "source_anchors": [
         {
@@ -4602,19 +4600,19 @@
         "g b, select local bookmark, a d"
       ],
       "options": [],
-      "intent": "Inspect named revisions and delete a local bookmark.",
+      "intent": "Delete a local bookmark.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark reference"
       ],
-      "result": "Refreshes bookmarks and retains the command result in history.",
+      "result": "Runs the command and updates the list.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and op log; a u can undo the latest local bookmark operation.",
       "limitations": [
-        "Remote or conflicted rows cannot use local mutation actions.",
-        "These mutations are rejected in : command mode."
+        "Move and delete need a local bookmark without a conflict.",
+        "The `:` prompt refuses this command."
       ],
       "source_anchors": [
         {
@@ -4641,16 +4639,16 @@
         "a f or a p in bookmarks when a remote must be chosen"
       ],
       "options": [],
-      "intent": "Bind a network command to an explicit remote.",
+      "intent": "Choose which remote to fetch from or push to.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Lists configured remotes before the command preview.",
+      "result": "Lists the repository's remotes.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "No native add/remove/rename/set-url form."
+        "To add, rename or remove remotes, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -4678,20 +4676,20 @@
       "options": [
         "--remote"
       ],
-      "intent": "Bring remote commits and references into the local repository.",
+      "intent": "Fetch from a remote.",
       "starting_state": "A jj Git repository with at least one configured remote; an empty bookmark list is allowed.",
       "affected_objects": [
         "local commit store",
         "remote bookmark references",
         "tracking references"
       ],
-      "result": "Runs fetch after confirmation, then refreshes bookmark state.",
+      "result": "Shows the command, runs it when you press `Enter`, and updates the list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect the resulting operation before undoing local reference changes; downloaded objects may remain.",
       "limitations": [
-        "Rejected in : command mode."
+        "The `:` prompt refuses this command."
       ],
       "source_anchors": [
         {
@@ -4722,19 +4720,19 @@
         "--bookmark",
         "--remote"
       ],
-      "intent": "See what jj would publish for one bookmark and remote.",
+      "intent": "See what a push would send.",
       "starting_state": "A normal local bookmark with one unconflicted target and at least one configured Git remote.",
       "affected_objects": [
         "remote connection"
       ],
-      "result": "Contacts the remote if needed but publishes no changes.",
+      "result": "Runs `jj git push --dry-run` for one bookmark. Nothing is pushed.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Read the dry-run result. Leave jk and run an explicit jj git push when ready to publish.",
       "limitations": [
-        "This never performs a real push.",
-        "Rejected in : command mode, including --dry-run."
+        "To push for real, use another terminal.",
+        "The `:` prompt refuses this command, even with `--dry-run`."
       ],
       "source_anchors": [
         {
@@ -4763,10 +4761,10 @@
         "g w or jk workspaces"
       ],
       "options": [],
-      "intent": "Inspect the selected workspace without changing the app origin repository.",
+      "intent": "Look into a workspace. jk stays in the one it started in.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows registered workspace names, paths and working-copy state. g w opens this list from another view; jk workspaces starts here.",
+      "result": "Lists the workspaces, with the selected one's changes below.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -4796,10 +4794,10 @@
         "g w, select workspace, v s"
       ],
       "options": [],
-      "intent": "Inspect the selected workspace without changing the app origin repository.",
+      "intent": "Look into a workspace. jk stays in the one it started in.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
+      "result": "Shows the output for that workspace. `Esc` goes back to the list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -4832,10 +4830,10 @@
         "g w, select workspace, v l"
       ],
       "options": [],
-      "intent": "Inspect the selected workspace without changing the app origin repository.",
+      "intent": "Look into a workspace. jk stays in the one it started in.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
+      "result": "Shows the output for that workspace. `Esc` goes back to the list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -4867,10 +4865,10 @@
         "g w, select workspace, d"
       ],
       "options": [],
-      "intent": "Inspect the selected workspace without changing the app origin repository.",
+      "intent": "Look into a workspace. jk stays in the one it started in.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows workspace-specific output; Escape returns to the workspace list.",
+      "result": "Shows the output for that workspace. `Esc` goes back to the list.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -4904,19 +4902,19 @@
       "options": [
         "PATH; name is derived from destination basename"
       ],
-      "intent": "Create another directory attached to the same jj repository.",
+      "intent": "Add a workspace in a new directory.",
       "starting_state": "A selected workspace row with a known root and an unused destination path.",
       "affected_objects": [
         "workspace metadata",
         "workspace files"
       ],
-      "result": "Creates a directory and registration, based on the commit shown as Starts from.",
+      "result": "Creates the directory, starting from the commit the preview shows.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the created directory. Forget metadata only after checking that the directory has no needed work.",
       "limitations": [
-        "Add accepts a path and derives the workspace name from its basename; independent name, revision, message and sparse-pattern options require command mode."
+        "The workspace is named after the directory. For another name or starting revision, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -4944,12 +4942,12 @@
         "g w, select workspace, a r"
       ],
       "options": [],
-      "intent": "Change a workspace name without moving its directory.",
+      "intent": "Rename a workspace.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "workspace metadata"
       ],
-      "result": "Updates the selected workspace name.",
+      "result": "Changes the name. The directory keeps its own.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -4981,12 +4979,12 @@
         "g w, select workspace, a f"
       ],
       "options": [],
-      "intent": "Remove workspace registration without deleting its files.",
+      "intent": "Stop tracking a workspace.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "workspace metadata"
       ],
-      "result": "Removes registration; the directory remains.",
+      "result": "jj forgets the workspace. Its files stay on disk.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -5018,13 +5016,13 @@
         "g w, select workspace, a s"
       ],
       "options": [],
-      "intent": "Bring a workspace working copy up to date after shared history changed.",
+      "intent": "Update a workspace whose files are out of date.",
       "starting_state": "A registered workspace whose working copy is stale relative to shared repository history.",
       "affected_objects": [
         "workspace metadata",
         "workspace files"
       ],
-      "result": "Updates the selected workspace files and stale metadata.",
+      "result": "Updates the workspace's files on disk.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape closes the pending dialog without running it.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
@@ -5056,16 +5054,16 @@
         "g o"
       ],
       "options": [],
-      "intent": "Understand repository-wide changes independently of commit history.",
+      "intent": "See what has been done to the repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Renders jj operation output for the selected operation.",
+      "result": "Shows jj's output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape closes an open overlay, then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "Operation display flags and from/to comparisons require command mode."
+        "To compare two operations or change the format, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -5093,16 +5091,16 @@
         "g o, select operation, Enter"
       ],
       "options": [],
-      "intent": "Understand repository-wide changes independently of commit history.",
+      "intent": "See what has been done to the repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Renders jj operation output for the selected operation.",
+      "result": "Shows jj's output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "Operation display flags and from/to comparisons require command mode."
+        "To compare two operations or change the format, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -5130,16 +5128,16 @@
         "g o, select operation, d"
       ],
       "options": [],
-      "intent": "Understand repository-wide changes independently of commit history.",
+      "intent": "See what has been done to the repository.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Renders jj operation output for the selected operation.",
+      "result": "Shows jj's output for the selected operation.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape or Backspace returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "Operation display flags and from/to comparisons require command mode."
+        "To compare two operations or change the format, use the `:` prompt."
       ],
       "source_anchors": [
         {
@@ -5167,19 +5165,19 @@
         "a u"
       ],
       "options": [],
-      "intent": "Recover the repository state before the latest operation.",
+      "intent": "Undo the last operation.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "repository operation state",
         "possibly working-copy files"
       ],
-      "result": "Runs jj undo and refreshes the log.",
+      "result": "Previews the result, then runs `jj undo` when you press `Enter`.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape cancels the preview. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
       "limitations": [
-        "Outside the log, the preview shows the command without the graph."
+        "In bookmarks and workspaces you see the command without the graph."
       ],
       "source_anchors": [
         {
@@ -5206,19 +5204,19 @@
         "a o"
       ],
       "options": [],
-      "intent": "Recover the operation most recently undone.",
+      "intent": "Redo what you last undid.",
       "starting_state": "A repository whose current operation has an undone operation that jj can redo.",
       "affected_objects": [
         "repository operation state",
         "possibly working-copy files"
       ],
-      "result": "Runs jj redo and refreshes the log.",
+      "result": "Previews the result, then runs `jj redo` when you press `Enter`.",
       "verification": "Inspect the refreshed log and Command History (g c); compare the resulting operation with the preview.",
       "cancel": "Escape cancels the preview. Nothing runs until Enter.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect op log and use the opposite recovery action only after checking the current operation state.",
       "limitations": [
-        "Outside the log, the preview shows the command without the graph."
+        "In bookmarks and workspaces you see the command without the graph."
       ],
       "source_anchors": [
         {
@@ -5244,16 +5242,16 @@
         "g c; Enter output; v o operation; y copy"
       ],
       "options": [],
-      "intent": "Connect a command, its output and resulting repository operation.",
+      "intent": "See the commands you ran and their output.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows commands and diagnostics for the current jk session; an exact operation link opens when available.",
+      "result": "Lists this session's commands. `v o` opens the operation a command made.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape leaves the output for the history, then returns to the preceding view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "Session history is not a persistent audit log."
+        "The list is gone when you quit."
       ],
       "source_anchors": [
         {
@@ -5285,18 +5283,18 @@
       "options": [
         "Working copy"
       ],
-      "intent": "Control execution of the pending command without changing future defaults.",
+      "intent": "Set a global jj flag for one command.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "pending command options"
       ],
-      "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
+      "result": "`Enter` adds the flag to the command in the review, and `Enter` again runs it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
-        "Only rebase, squash and restore previews expose Run options."
+        "Works for rebase, squash and restore."
       ],
       "source_anchors": [
         {
@@ -5332,21 +5330,21 @@
       "options": [
         "Operation"
       ],
-      "intent": "Control execution of the pending command without changing future defaults.",
+      "intent": "Set a global jj flag for one command.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "pending command options"
       ],
-      "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
+      "result": "`Enter` adds the flag to the command in the review, and `Enter` again runs it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
-        "Only rebase, squash and restore previews expose Run options.",
-        "Restore does not allow a historical operation.",
-        "Operation IDs require at least 12 hexadecimal characters.",
-        "Historical operation loading implies ignoring working-copy files; the serializer omits a redundant --ignore-working-copy flag."
+        "Works for rebase, squash and restore.",
+        "Restore doesn't offer this.",
+        "Give at least 12 digits of the operation ID.",
+        "This also ignores the working copy."
       ],
       "source_anchors": [
         {
@@ -5382,18 +5380,18 @@
       "options": [
         "Immutable commits"
       ],
-      "intent": "Control execution of the pending command without changing future defaults.",
+      "intent": "Set a global jj flag for one command.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "pending command options"
       ],
-      "result": "a applies the draft to the preview; a fresh Enter confirmation executes it.",
+      "result": "`Enter` adds the flag to the command in the review, and `Enter` again runs it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape discards the drawer draft; cancel the preview to discard applied options.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Open g c to inspect exact executed options; historical execution may create concurrent operation history.",
       "limitations": [
-        "Only rebase, squash and restore previews expose Run options."
+        "Works for rebase, squash and restore."
       ],
       "source_anchors": [
         {
@@ -5425,18 +5423,17 @@
         ": then arguments; Enter run"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form without leaving the app.",
+      "intent": "Run any jj command that doesn't need an editor.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Captures stdout, stderr and exit status with stdin closed; e reopens the command for correction.",
+      "result": "Runs the command and shows its output. `e` edits and reruns it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels the prompt before execution, and returns from the output afterwards.",
       "failure": "Parse errors stay in the prompt. Command failures open captured output; e edits and retries.",
       "recovery": "Inspect the output and g c before returning to log and refreshing after a mutation.",
       "limitations": [
-        "No shell expansion or foreground editor/tool handoff.",
-        "Bookmark create/move/delete and Git fetch/push are rejected.",
-        "Aliases and advanced forms depend on the installed jj version."
+        "Commands can't open an editor or ask for input, and there's no shell.",
+        "Bookmark create, move and delete, and Git fetch and push, are refused. Use the bookmarks screen."
       ],
       "source_anchors": [
         {
@@ -5475,17 +5472,17 @@
         "! then executable and arguments"
       ],
       "options": [],
-      "intent": "Inspect output from a noninteractive program.",
+      "intent": "Run another program and read its output.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Runs an argv vector in the origin repository directory, capturing output with stdin closed.",
+      "result": "Runs the program in the repository jk started in and shows its output.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels the prompt before execution, and returns from the output afterwards.",
       "failure": "Spawn errors and nonzero exits appear in captured output; e reopens the input.",
       "recovery": "Inspect program output before retrying; jk cannot infer the side effects of an arbitrary executable.",
       "limitations": [
-        "No implicit shell expansion; sh -c must be explicit for shell syntax.",
-        "No foreground terminal handoff."
+        "There's no shell. For pipes and variables, run `sh -c '...'`.",
+        "Programs that take over the terminal don't work."
       ],
       "source_anchors": [
         {
@@ -5517,16 +5514,16 @@
         "r; r again while refreshing"
       ],
       "options": [],
-      "intent": "Replace a slow graph refresh with a new request while keeping the prior graph usable.",
+      "intent": "Restart a slow refresh.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Cancels the older load; only the newest applicable result can replace the visible graph.",
+      "result": "Stops the old refresh and starts again. The log stays usable meanwhile.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "A second r supersedes the first request. Escape does not cancel a refresh.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Read a failed refresh in g c, correct its cause, and refresh again. Retained rows are the previous snapshot.",
       "limitations": [
-        "This cancellation does not cover synchronous mutation or command-mode execution."
+        "It can't stop a command that is already changing the repository."
       ],
       "source_anchors": [
         {
@@ -5552,21 +5549,20 @@
         ":commit -m MESSAGE"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A working-copy change with content to commit; the log cursor may point elsewhere.",
       "affected_objects": [
         "working-copy revision",
         "affected content paths",
         "possibly ancestors or descendants"
       ],
-      "result": "Describes/commits the working-copy change and starts a new working-copy child according to jj commit behavior; the selected log row is not the operand.",
+      "result": "Describes the working-copy change and starts a new one on top. The change selected in the log isn't used.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5596,20 +5592,19 @@
         ":duplicate REV"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new revisions",
         "possibly working-copy files"
       ],
-      "result": "Creates new copies of the explicit revisions; originals remain. Inspect the new change identities.",
+      "result": "Copies the changes. The originals stay.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5636,20 +5631,19 @@
         ":revert -r REV -o DESTINATION"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new revisions",
         "possibly working-copy files"
       ],
-      "result": "Creates changes applying the inverse of the selected revisions onto the explicit destination; original changes remain.",
+      "result": "Adds changes that reverse the ones you name. The originals stay.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5676,21 +5670,20 @@
         ":absorb"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy revision",
         "affected content paths",
         "possibly ancestors or descendants"
       ],
-      "result": "Moves eligible working-copy edits into their ancestor changes; inspect every rewritten ancestor and any remaining working-copy content.",
+      "result": "Moves each edit into the ancestor that last touched those lines. Edits it can't place stay where they are.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5717,17 +5710,16 @@
         ":interdiff --from FROM --to TO"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5754,17 +5746,16 @@
         ":log -r REVSET"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5791,21 +5782,20 @@
         ":split FILESET... -m MESSAGE"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A nonempty working-copy change containing selected filesets and remaining changes; a message is supplied to avoid an editor.",
       "affected_objects": [
         "working-copy revision",
         "affected content paths",
         "possibly ancestors or descendants"
       ],
-      "result": "Splits selected files into one revision and remaining changes into another. The message names the selected part; no native fileset picker is involved.",
+      "result": "Puts the files you name in one change and the rest in another. The message goes on the files you named.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5835,21 +5825,20 @@
         ":restore --from SOURCE FILESET..."
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy revision",
         "affected content paths",
         "possibly ancestors or descendants"
       ],
-      "result": "Copies only matching source paths into the working-copy destination; other paths remain as they were.",
+      "result": "Restores the files you name and leaves the rest.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5878,21 +5867,20 @@
         ":restore --changes-in REV FILESET..."
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "working-copy revision",
         "affected content paths",
         "possibly ancestors or descendants"
       ],
-      "result": "Undoes the selected revision\u2019s changes in matching paths relative to its merged parents; other paths remain unchanged.",
+      "result": "Takes a change's edits to the files you name back out. Other files stay as they are.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5920,21 +5908,20 @@
         ":squash --from SOURCE --into DESTINATION FILESET... --use-destination-message"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "selected source paths",
         "destination revision",
         "descendants"
       ],
-      "result": "Moves matching paths from source to destination while retaining the destination description.",
+      "result": "Moves the files you name into the destination, which keeps its description.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -5962,21 +5949,20 @@
         ":abandon REV..."
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "explicit source revisions",
         "descendants",
         "possibly working-copy files"
       ],
-      "result": "Abandons all explicit revisions and rebases descendants with no native confirmation dialog.",
+      "result": "Removes every change you name, without asking first. Descendants move onto their parents.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6002,20 +5988,19 @@
         ":new -m MESSAGE PARENT..."
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new revisions",
         "possibly working-copy files"
       ],
-      "result": "Creates a new working-copy change above the explicit parents with the supplied message.",
+      "result": "Starts a change on the parents you name, with your message.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6041,21 +6026,20 @@
         ":rebase -r SOURCE -r SOURCE -o DESTINATION"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "explicit source revisions",
         "descendants",
         "possibly working-copy files"
       ],
-      "result": "Rebases every explicit source revision to the destination; inspect both moved revisions and reconnected descendants.",
+      "result": "Moves every change you name onto the destination.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6083,19 +6067,18 @@
         ":bookmark track exact:NAME --remote exact:REMOTE"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark or tracking metadata"
       ],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6122,19 +6105,18 @@
         ":bookmark untrack exact:NAME --remote exact:REMOTE"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark or tracking metadata"
       ],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6161,19 +6143,18 @@
         ":bookmark rename OLD NEW"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark or tracking metadata"
       ],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6200,19 +6181,18 @@
         ":bookmark forget NAME"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "local bookmark or tracking metadata"
       ],
-      "result": "Shows captured command output; return to log and refresh to inspect repository changes.",
+      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6239,20 +6219,19 @@
         ":workspace add PATH --name NAME -r REV"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "new workspace directory",
         "workspace metadata"
       ],
-      "result": "Creates a workspace at an unused destination with the supplied name and parent revision.",
+      "result": "Creates a workspace with the name and starting revision you give.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6278,21 +6257,20 @@
         ":op restore OPERATION"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "repository operation history",
         "repository view",
         "possibly working-copy files"
       ],
-      "result": "Creates a new operation restoring the earlier repository view. Inspect current files and references before continuing.",
+      "result": "Returns the repository to how it was at that operation. `a u` undoes it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6318,21 +6296,20 @@
         ":op integrate OPERATION"
       ],
       "options": [],
-      "intent": "Use a noninteractive jj form that has no dedicated jk control.",
+      "intent": "jk has no screen for this. Run it from the `:` prompt.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "repository operation history",
         "repository view",
         "possibly working-copy files"
       ],
-      "result": "Makes the identified operation part of the operation log; divergent histories can require integration.",
+      "result": "Adds an operation that isn't in the operation log yet.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Inspect g c and the operation log before undoing a repository change.",
       "limitations": [
-        "Command mode forwards arguments to installed jj; this row is not a native form.",
-        "Provide all operands and messages needed to avoid an interactive tool."
+        "Name the revisions, and pass `-m` where jj would open an editor."
       ],
       "source_anchors": [
         {
@@ -6358,17 +6335,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "The terminal is not handed to an editor.",
+      "result": "Run it in another terminal, or edit the description in jk with `a d`.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "The terminal is not handed to an editor."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6398,17 +6373,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Interactive diff tools require leaving jk.",
+      "result": "Run it in another terminal, then press `r` in jk.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "Interactive diff tools require leaving jk."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6439,17 +6412,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Interactive diff tools require leaving jk.",
+      "result": "Run it in another terminal, then press `r` in jk.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "Interactive diff tools require leaving jk."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6480,17 +6451,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Interactive merge tools require leaving jk.",
+      "result": "Run it in another terminal, then press `r` in jk.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "Interactive merge tools require leaving jk."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6520,17 +6489,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Native push is dry-run only; : rejects git push.",
+      "result": "jk only does a dry run. Push from another terminal, then press `r` in jk.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "Native push is dry-run only; : rejects git push."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6560,17 +6527,15 @@
         "Leave jk and run the appropriate jj command"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "No native shared fileset or hunk mutation selection exists.",
+      "result": "Name files at the `:` prompt. To choose hunks, use jj in another terminal.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
       "cancel": "No native dialog exists for this form.",
       "failure": "This form has no supported native interaction.",
       "recovery": "Finish or cancel the foreground jj workflow in the shell, then reopen jk and inspect status and operation history.",
-      "limitations": [
-        "No native shared fileset or hunk mutation selection exists."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
@@ -6600,16 +6565,16 @@
         ":--at-operation OPERATION restore --from SOURCE --into DESTINATION"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Captured command mode accepts explicit historical restore operands. Native Run options refuses historical restore into symbolic @.",
+      "result": "Run it from the `:` prompt with `--at-operation` and both revisions named.",
       "verification": "Inspect the exact command, captured output and operation IDs in g c; compare operation history and affected content.",
       "cancel": "Escape cancels the : prompt before execution; Enter runs the captured command.",
       "failure": "Inspect captured stderr and g c before retrying; command-mode execution has no native result/recovery dialog.",
       "recovery": "Inspect the resulting operation ID before using op restore or op integrate; working-copy files may be unchanged.",
       "limitations": [
-        "Run options rejects historical restore to preserve the meaning of @."
+        "`@` could be a different change at that operation, so run options doesn't offer it."
       ],
       "source_anchors": [
         {
@@ -6640,21 +6605,19 @@
         ":--no-integrate-operation COMMAND"
       ],
       "options": [],
-      "intent": "Use a workflow that is outside the current native surface.",
+      "intent": "jk can't do this yet.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [
         "repository operation history",
         "repository view",
         "possibly working-copy files"
       ],
-      "result": "Command mode forwards the option and captures its operation ID; no dedicated native recovery flow is provided.",
+      "result": "Run it from the `:` prompt and note the operation ID in the output.",
       "verification": "Inspect the exact command, captured output and operation IDs in g c; compare operation history and affected content.",
       "cancel": "Escape cancels the : prompt before execution; Enter runs the captured command.",
       "failure": "Inspect captured stderr and g c before retrying; command-mode execution has no native result/recovery dialog.",
       "recovery": "Inspect the resulting operation ID before using op restore or op integrate; working-copy files may be unchanged.",
-      "limitations": [
-        "No native detached-operation result/recovery workflow exists."
-      ],
+      "limitations": [],
       "source_anchors": [
         {
           "path": "crates/jk/src/command_mode.rs",
