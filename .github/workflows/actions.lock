@@ -9,13 +9,13 @@ workflows:
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.91.5'
     '.github/workflows/betamax-report.yml':
-        - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
+        - 'joshka/betamax-action@v3.0.0'
     '.github/workflows/betamax.yml':
         - 'actions/checkout@v6.1.0'
         - 'actions/download-artifact@v4.3.0'
         - 'actions/upload-artifact@v4.6.2'
         - 'dtolnay/rust-toolchain@3c5f7ea28cd621ae0bf5283f0e981fb97b8a7af9'
-        - 'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2'
+        - 'joshka/betamax-action@v3.0.0'
         - 'swatinem/rust-cache@v2.9.3'
         - 'taiki-e/install-action@v2.91.5'
     '.github/workflows/ci.yml':
@@ -101,9 +101,9 @@ dependencies:
         commit: 'sha1-33d7b85da1a04171e211befe2c739303b9a4c066'
         owner_id: 9919
         repo_id: 259445878
-    'joshka/betamax-action@34b48d5acd439f60d3e03ccabf2539dfe93527f2':
-        ref: 'main'
-        commit: 'sha1-34b48d5acd439f60d3e03ccabf2539dfe93527f2'
+    'joshka/betamax-action@v3.0.0':
+        ref: 'v3.0.0'
+        commit: 'sha1-7f598a043d92834ecedf4cd5a2e8e79ca94b61a5'
         owner_id: 381361
         repo_id: 1376637017
     'pnpm/action-setup@v4.4.0':

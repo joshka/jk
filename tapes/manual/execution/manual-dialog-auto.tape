@@ -31,7 +31,7 @@ State target/manual/manual-dialog-auto-actions.json
 Sleep 2s
 Escape
 Type "ad"
-Wait+Screen "Describe revision"
+Wait+Screen "Ctrl-j newline"
 Sleep 1s
 Screenshot target/manual/manual-dialog-auto-description.png
 State target/manual/manual-dialog-auto-description.json

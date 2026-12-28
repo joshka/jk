@@ -10,6 +10,7 @@ Set Padding 0
 Set Margin 0
 Set WindowBar ""
 Set BorderRadius 0
+Set WindowBorder 0
 Set CursorBlink false
 Set Framerate 15
 Set KeyboardOverlay Input

@@ -23,9 +23,9 @@ Enter
 Wait+Screen "Rebase source"
 Show
 Sleep 2s
-Caption "Move revision scope onto the destination; review the affected descendants."
+Caption "Move revision scope onto the destination; the graph shows where everything would end up."
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Type "ro"
 Type "/Rebase destination"
 Sleep 1s
@@ -33,14 +33,13 @@ Screenshot target/manual/manual-rebase-revision-onto-selector.png
 State target/manual/manual-rebase-revision-onto-selector.json
 Sleep 2s
 Enter
-Sleep 1s
-Enter
-Wait+Screen "Source role:"
-Caption "Read the exact source, destination, scope, and command before changing history."
+Wait+Screen "no new conflicts"
+Caption "Dotted lines are not real yet. Read the command and its result, then press Enter to run it."
 Sleep 1s
 Screenshot target/manual/manual-rebase-revision-onto-preview.png
 State target/manual/manual-rebase-revision-onto-preview.json
 Sleep 2s
+Escape
 Escape
 Wait+Screen "Rebase source"
 Sleep 2s
@@ -57,12 +56,10 @@ Wait+Screen "Rebase source"
 Show
 Sleep 2s
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Type "/Rebase destination"
 Enter
-Sleep 1s
-Enter
-Wait+Screen "Source role:"
+Wait+Screen "no new conflicts"
 Sleep 2s
 Enter
 Wait+Screen "Rebased revisions"

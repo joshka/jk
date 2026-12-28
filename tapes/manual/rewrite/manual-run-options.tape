@@ -27,11 +27,11 @@ Wait+Screen "Rebase source"
 Space
 Type "j"
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Type "/destination"
 Enter
-Sleep 1s
-Enter
+Wait+Screen "no new conflicts"
+Type "f"
 Wait+Screen "Source role:"
 Show
 Caption "Run options apply to this exact command and its fixed repository."

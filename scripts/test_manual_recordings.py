@@ -49,7 +49,7 @@ class EvidenceContract(unittest.TestCase):
         (directory / "sample-0.png").write_bytes(b"\x89PNG\r\n\x1a\n")
         recordings.write_json(directory / "sample-0.json", {
             "viewport_text": "Revision selected",
-            "styles": [{"fg": "#123456"}],
+            "styles": [{"fg": "#123456"}, {"bg": "#162033"}],
             "viewport": [["Revision selected"]],
             "size": [80, 24],
         })
@@ -128,6 +128,20 @@ class EvidenceContract(unittest.TestCase):
         data["renderer_passed"] = False
         recordings.write_json(path, data)
         self.assertFalse(recordings.verify(directory))
+
+    def test_untinted_screens_fail_unless_the_tape_asks_for_them(self):
+        directory = self.evidence()
+        state = json.loads((directory / "sample-0.json").read_text())
+        state["styles"] = [{"fg": "#123456"}]
+        recordings.write_json(directory / "sample-0.json", state)
+        (directory / "source.tape").write_text("Output sample.mp4\n")
+        with redirect_stderr(io.StringIO()):
+            self.assertFalse(recordings.verify(directory))
+        problems = json.loads((directory / "capture-metadata.json").read_text())["problems"]
+        self.assertEqual(len(problems), 1)
+        self.assertIn("no tinted surfaces", problems[0])
+        (directory / "source.tape").write_text("Type 'JK_TINTS=off jk'\n")
+        self.assertTrue(recordings.verify(directory))
 
     def test_reusing_evidence_directory_is_rejected(self):
         item = recordings.scenario(self.tape())

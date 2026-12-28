@@ -27,7 +27,7 @@ Type " "
 Type "j"
 Type " "
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-rebase.png
 State target/manual/manual-invalid-operands-rebase.json
@@ -42,13 +42,16 @@ Screenshot target/manual/manual-invalid-operands-restore.png
 State target/manual/manual-invalid-operands-restore.json
 Sleep 2s
 Escape
-Caption "Squash requires marked source changes and a different destination cursor."
+Caption "Without marks, squash takes the selected change and starts at its parent."
 Type "as"
-Wait+Screen "Mark at least one source"
+Wait+Screen "jj squash --from"
+Wait+Screen "/Result +[^ …]/"
 Sleep 1s
 Screenshot target/manual/manual-invalid-operands-squash.png
 State target/manual/manual-invalid-operands-squash.json
 Sleep 2s
+Escape
+Wait+Screen "enter read"
 Hide
 Caption ""
 Type "q"

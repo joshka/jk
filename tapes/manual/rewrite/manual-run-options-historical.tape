@@ -25,11 +25,11 @@ Show
 Sleep 2s
 Caption "Run a rebase from a recorded operation while preserving later repository work."
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Type "/Rebase destination"
 Enter
-Sleep 1s
-Enter
+Wait+Screen "no new conflicts"
+Type "f"
 Wait+Screen "Source role:"
 Type "f"
 Wait+Screen "Flags"

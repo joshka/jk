@@ -23,7 +23,7 @@ jobs:
     steps:
       # Never check out or execute PR code in this privileged job.
       - name: Update preview comment
-        uses: joshka/betamax-action/report@34b48d5acd439f60d3e03ccabf2539dfe93527f2
+        uses: joshka/betamax-action/report@v3.0.0
         with:
           workflow: betamax.yml
           # Gallery artifacts have per-variant limits. Inline attachments would

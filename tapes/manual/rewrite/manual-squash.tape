@@ -27,7 +27,8 @@ Caption "Mark the source, move to its destination, and review the whole-change s
 Type " "
 Type "j"
 Type "as"
-Wait+Screen "Source 1:"
+Wait+Screen "jj squash --from"
+Wait+Screen "No conflicts"
 Sleep 1s
 Screenshot target/manual/manual-squash-preview.png
 State target/manual/manual-squash-preview.json
@@ -50,7 +51,8 @@ Sleep 2s
 Type " "
 Type "j"
 Type "as"
-Wait+Screen "Source 1:"
+Wait+Screen "jj squash --from"
+Wait+Screen "No conflicts"
 Sleep 2s
 Enter
 Wait+Screen "Squashed source changes"

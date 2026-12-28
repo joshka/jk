@@ -29,7 +29,8 @@ Type "j"
 Type " "
 Type "j"
 Type "as"
-Wait+Screen "Source 2:"
+Wait+Screen "jj squash --from"
+Wait+Screen "No conflicts"
 Sleep 1s
 Screenshot target/manual/manual-squash-multiple-preview.png
 State target/manual/manual-squash-multiple-preview.json
@@ -54,7 +55,8 @@ Type "j"
 Type " "
 Type "j"
 Type "as"
-Wait+Screen "Source 2:"
+Wait+Screen "jj squash --from"
+Wait+Screen "No conflicts"
 Sleep 2s
 Enter
 Wait+Screen "Squashed source changes"
