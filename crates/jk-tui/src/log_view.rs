@@ -17,6 +17,7 @@ use crate::graph::{self, Grid};
 use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::log_state::LogState;
 use crate::rendered_log::{ExpandedDetails, RenderedLog, rendered_text};
+use crate::scrollbar;
 use crate::selected_row::{interaction_areas, paint_cursor, paint_extent, paint_mark};
 use crate::surface::{self, Hue};
 
@@ -660,6 +661,7 @@ impl LogView {
         let content_width = usize::from(content.width);
         let rendered = rendered_log.render_with_width(content_width);
         let text = rendered_text(&rendered);
+        let rows = text.lines.len();
         let scroll = u16::try_from(self.state.scroll_offset()).unwrap_or(u16::MAX);
         let paragraph = Paragraph::new(text).scroll((scroll, 0));
         frame.render_widget(paragraph, content);
@@ -693,6 +695,7 @@ impl LogView {
             }
             paint_cursor(frame, gutter, line, self.state.scroll_offset(), focused);
         }
+        scrollbar::beside(frame, content, rows, self.state.scroll_offset());
     }
 }
 
@@ -1302,12 +1305,31 @@ mod tests {
             let buffer = terminal.backend().buffer();
             assert_eq!(buffer[(0, 1)].symbol(), "›");
             assert_eq!(buffer[(1, 1)].symbol(), "*");
-            assert_eq!(buffer[(width - 1, 1)].symbol(), "x");
+            assert_eq!(buffer[(width - 2, 1)].symbol(), "x");
+            assert_eq!(buffer[(width - 1, 1)].symbol(), " ");
             assert_eq!(
-                buffer_line(buffer, 1).strip_prefix("›* "),
+                buffer_line(buffer, 1).trim_end().strip_prefix("›* "),
                 Some(text.as_str())
             );
         }
+    }
+
+    #[test]
+    fn a_scrollbar_shows_only_while_changes_are_hidden() {
+        let mut view = LogView::new(snapshot(["aaa", "bbb", "ccc", "ddd"]));
+        // The title and hints take two rows.
+        let edge = |view: &mut LogView, height| {
+            let mut terminal = Terminal::new(TestBackend::new(40, height)).expect("terminal");
+            terminal.draw(|frame| view.render(frame)).expect("draw");
+            let buffer = terminal.backend().buffer();
+            (1..height - 1)
+                .map(|y| buffer[(39, y)].symbol())
+                .collect::<String>()
+        };
+        assert_eq!(edge(&mut view, 6), "    ");
+        assert_eq!(edge(&mut view, 4), "█ ");
+        let _ = view.apply(LogAction::Last);
+        assert_eq!(edge(&mut view, 4), " █");
     }
 
     fn snapshot<const N: usize>(change_ids: [&str; N]) -> LogSnapshot {

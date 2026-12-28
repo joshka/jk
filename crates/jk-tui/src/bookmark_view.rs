@@ -6,6 +6,7 @@ use ratatui::widgets::Paragraph;
 
 use crate::chrome::ViewChrome;
 use crate::keymap::{BindingContext, adaptive_hotbar};
+use crate::scrollbar;
 use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor};
 
 /// Snapshot consumed by [`BookmarkView`].
@@ -358,6 +359,7 @@ impl BookmarkView {
         if let Some(selected) = self.selected {
             paint_cursor(frame, gutter, selected, self.scroll_offset, true);
         }
+        scrollbar::beside(frame, content, self.snapshot.rows.len(), self.scroll_offset);
     }
 
     fn move_page(&mut self, to: PageMove) -> BookmarkActionResult {

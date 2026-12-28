@@ -15,6 +15,7 @@ jk-core = { path = "../jk-core", version = "0.4.0" }
 ratatui = { workspace = true, features = ["unstable-rendered-line-info"] }
 ratatui-diff = { version = "0.2.1", features = ["syntax-fancy"] }
 textwrap.workspace = true
+tui-scrollbar.workspace = true
 
 [lints]
 workspace = true

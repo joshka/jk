@@ -6,7 +6,7 @@ use jk_tui::styles;
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Span, Style, Stylize};
-use ratatui::widgets::{Clear, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState};
+use ratatui::widgets::{Clear, Paragraph};
 
 use crate::mutations::confirm_command_preview_with_runner;
 use crate::state::{AppState, InputMode};
@@ -233,16 +233,11 @@ impl AbandonConfirmation {
             .cloned()
             .collect();
         frame.render_widget(Paragraph::new(visible), body_area);
-        if self.max_scroll > 0 {
-            let mut scrollbar = ScrollbarState::new(body.len())
-                .position(*offset)
-                .viewport_content_length(self.page_size);
-            frame.render_stateful_widget(
-                Scrollbar::new(ScrollbarOrientation::VerticalRight),
-                Rect::new(panel.x + 1, body_area.y, panel.width - 2, body_area.height),
-                &mut scrollbar,
-            );
-        }
+        let beside_bar = Rect {
+            width: body_area.width + 1,
+            ..body_area
+        };
+        jk_tui::scrollbar::in_panel(frame, beside_bar, body.len(), *offset);
         let consequence_area = Rect::new(
             inner.x,
             body_area.bottom(),

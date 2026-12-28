@@ -214,6 +214,8 @@ impl RenderedView {
         if crate::surface::has_tints() {
             // Text starts in the same column on every screen.
             areas.content = crate::selected_row::interaction_areas(whole).1;
+        } else {
+            areas.content.width = whole.width.saturating_sub(1);
         }
         self.state
             .set_viewport_height(usize::from(areas.content.height));
@@ -236,12 +238,20 @@ impl RenderedView {
         if self.body_style == RenderedBodyStyle::CommandOutput {
             render_command_output_regions(frame, whole, &body, self.state.scroll_offset());
         }
-        let paragraph = Paragraph::new(rendered_text(&body)).scroll((
+        let text = rendered_text(&body);
+        let rows = text.lines.len();
+        let paragraph = Paragraph::new(text).scroll((
             u16::try_from(self.state.scroll_offset()).unwrap_or(u16::MAX),
             0,
         ));
         frame.render_widget(paragraph, areas.content);
-        crate::surface::band_file_headings(frame, areas.content);
+        // Bands run to the edge, behind the scrollbar.
+        let banded = Rect {
+            width: whole.right().saturating_sub(areas.content.x),
+            ..areas.content
+        };
+        crate::surface::band_file_headings(frame, banded);
+        crate::scrollbar::beside(frame, areas.content, rows, self.state.scroll_offset());
     }
 }
 

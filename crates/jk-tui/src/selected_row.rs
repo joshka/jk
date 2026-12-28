@@ -11,20 +11,24 @@ use crate::styles::FOCUS;
 use crate::surface;
 
 const GUTTER_WIDTH: u16 = 3;
+/// The column at the right edge that is kept for [`crate::scrollbar`].
+const SCROLLBAR_WIDTH: u16 = 1;
 
-/// Returns the width available to jj after reserving the interaction gutter.
+/// Returns the width available to jj after reserving the interaction gutter and the scrollbar.
 #[must_use]
 pub const fn content_width(terminal_width: u16) -> u16 {
-    terminal_width.saturating_sub(GUTTER_WIDTH)
+    terminal_width.saturating_sub(GUTTER_WIDTH + SCROLLBAR_WIDTH)
 }
 
 /// Separates cursor/mark cells from repository content without overwriting either.
+///
+/// The column right of the content stays free for a scrollbar.
 pub fn interaction_areas(area: Rect) -> (Rect, Rect) {
     let width = GUTTER_WIDTH.min(area.width);
     let gutter = Rect { width, ..area };
     let content = Rect {
         x: area.x.saturating_add(width),
-        width: area.width.saturating_sub(width),
+        width: content_width(area.width),
         ..area
     };
     (gutter, content)

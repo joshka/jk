@@ -261,7 +261,7 @@
     },
     {
       "path": "crates/jk/src/run_options.rs",
-      "sha256": "0dddcd058d01b63bb1433d6ece3838fc80cde1a76efef99f1ccf1d718bd04d11"
+      "sha256": "639df4d7f28ef0c0f27d6a96153a9306217480d27c05a434b80793acda626d2b"
     }
   ],
   "scenarios": [
@@ -2537,7 +2537,7 @@
         {
           "path": "crates/jk-tui/src/log_view.rs",
           "symbol": "pub fn selected_elision_revset",
-          "line": 362
+          "line": 363
         }
       ],
       "scenario_ids": [

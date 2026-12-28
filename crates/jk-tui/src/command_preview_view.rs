@@ -144,6 +144,12 @@ impl CommandPreviewView {
                 .scroll((self.scroll.min(max_scroll), 0)),
             body_area,
         );
+        crate::scrollbar::in_panel(
+            frame,
+            body_area,
+            usize::from(max_scroll) + usize::from(body_height),
+            usize::from(self.scroll),
+        );
         let footer = footer_text(self.run_options, max_scroll > 0, content_width);
         let docked = match footer.lines.as_slice() {
             [hints] => surface::show_hints(frame, hints.clone()),

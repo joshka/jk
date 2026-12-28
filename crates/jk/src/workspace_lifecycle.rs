@@ -287,6 +287,7 @@ impl WorkspaceLifecycleDialog {
         let max_scroll = content_height.saturating_sub(usize::from(inner.height));
         self.scroll = self.scroll.min(max_scroll.try_into().unwrap_or(u16::MAX));
         frame.render_widget(paragraph.scroll((self.scroll, 0)), inner);
+        jk_tui::scrollbar::in_panel(frame, inner, content_height, usize::from(self.scroll));
         if jk_tui::surface::show_hints(frame, self.footer(area.width < 56)) {
             return;
         }

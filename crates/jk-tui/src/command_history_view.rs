@@ -19,7 +19,7 @@ use crate::ansi_text::strip_ansi;
 use crate::chrome::ViewChrome;
 use crate::keymap::{BindingContext, adaptive_hotbar};
 use crate::selected_row::{Page, PageMove, interaction_areas, paint_cursor};
-use crate::surface;
+use crate::{scrollbar, surface};
 
 const DEFAULT_TITLE: &str = "command history";
 const DEFAULT_ROW_LIMIT: usize = 128;
@@ -575,6 +575,7 @@ impl CommandHistoryView {
         if let Some(selected) = self.selected {
             paint_cursor(frame, gutter, selected, self.scroll_offset, true);
         }
+        scrollbar::beside(frame, content, self.snapshot.rows.len(), self.scroll_offset);
     }
 
     fn visible_text(&self) -> Text<'_> {

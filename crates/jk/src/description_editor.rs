@@ -306,12 +306,19 @@ impl DescriptionEditor {
         if cursor_row >= self.scroll_top + self.page_height {
             self.scroll_top = cursor_row + 1 - self.page_height;
         }
+        let row_count = rows.len();
         let visible = rows
             .into_iter()
             .skip(self.scroll_top)
             .take(self.page_height)
             .collect::<Vec<_>>();
         frame.render_widget(Paragraph::new(visible), editor);
+        // The column after the text is for the cursor.
+        let beside_bar = Rect {
+            width: editor.width + 1,
+            ..editor
+        };
+        jk_tui::scrollbar::in_panel(frame, beside_bar, row_count, self.scroll_top);
         frame.set_cursor_position((
             editor.x + cursor_col.min(usize::from(editor.width)) as u16,
             editor.y
