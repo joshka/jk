@@ -175,9 +175,9 @@ rewrites the destination and its descendants. These broader modes can affect oth
 review their scope carefully. `o` returns to onto placement.
 
 Enter runs the command, and `f` opens a review with run options first. While you search, the first
-Enter keeps the match and the first Escape clears the search. Escape or `q` then cancels without a
-graph mutation. Commands use full commit IDs so later
-selection changes cannot retarget them.
+Enter keeps the match and the first Escape clears the search. Pressing `/` again starts a new search
+and leaves the destinations you added with `space` in place. Escape or `q` then cancels without a
+graph mutation. Commands use full commit IDs so later selection changes cannot retarget them.
 
 In a terminal that doesn't report its colors, there is no forecast: squash and rebase open a review
 instead, and undo and redo show only their command. Squash then needs marked sources, and the

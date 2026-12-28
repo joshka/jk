@@ -105,7 +105,12 @@ impl Picker {
             return true;
         }
         match key.code {
-            KeyCode::Char('/') => self.searching = true,
+            // A new search, not more of the last one. The change it found stays current until
+            // typing.
+            KeyCode::Char('/') => {
+                self.clear_search();
+                self.searching = true;
+            }
             KeyCode::Up | KeyCode::Char('k') => self.step(false),
             KeyCode::Down | KeyCode::Char('j') => self.step(true),
             KeyCode::Home | KeyCode::Char('g') => self.selected = 0,
@@ -308,6 +313,30 @@ mod tests {
         assert_eq!(picker.chosen().as_deref(), Some("commit-three"));
         assert_eq!(picker.filtered().len(), 3);
         assert!(!picker.clear_search());
+    }
+
+    #[test]
+    fn slash_after_a_search_starts_a_new_one() {
+        let mut picker = Picker::new(&log(), &[], None);
+        for character in "/thr".chars() {
+            press(&mut picker, KeyCode::Char(character));
+        }
+        press(&mut picker, KeyCode::Enter);
+
+        press(&mut picker, KeyCode::Char('/'));
+        assert!(picker.searching && picker.query.is_empty());
+        assert_eq!(picker.chosen().as_deref(), Some("commit-three"));
+
+        for character in "two".chars() {
+            press(&mut picker, KeyCode::Char(character));
+        }
+        assert_eq!(picker.query, "two");
+        assert_eq!(picker.chosen().as_deref(), Some("commit-two"));
+
+        // Escape clears the new search. It does not bring the first one back.
+        press(&mut picker, KeyCode::Esc);
+        assert!(!picker.searching && picker.query.is_empty());
+        assert_eq!(picker.chosen().as_deref(), Some("commit-two"));
     }
 
     #[test]
