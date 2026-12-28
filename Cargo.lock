@@ -979,7 +979,6 @@ version = "0.4.0"
 dependencies = [
  "clap",
  "color-eyre",
- "crossterm",
  "jk-cli",
  "jk-core",
  "jk-tui",
@@ -1537,7 +1536,6 @@ dependencies = [
  "instability",
  "ratatui-core",
  "ratatui-crossterm",
- "ratatui-macros",
  "ratatui-termina",
  "ratatui-termion",
  "ratatui-termwiz",
@@ -1592,16 +1590,6 @@ dependencies = [
  "two-face",
  "unicode-segmentation",
  "unicode-width",
-]
-
-[[package]]
-name = "ratatui-macros"
-version = "0.7.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ed7dc68daa7498a43e4d68e0eb078427e10c38fbcfbb1e42d955f1fa2140d814"
-dependencies = [
- "ratatui-core",
- "ratatui-widgets",
 ]
 
 [[package]]

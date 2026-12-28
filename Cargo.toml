@@ -20,8 +20,11 @@ repository = "https://github.com/joshka/jk"
 ansi-to-tui = "9.0.0"
 clap = { version = "4.6.1", features = ["derive", "wrap_help"] }
 color-eyre = "0.6.5"
-crossterm = "0.29.0"
-ratatui = "0.30.0"
+ratatui = { version = "0.30.0", default-features = false, features = [
+    "layout-cache",
+    "std",
+    "underline-color",
+] }
 ratatui-textarea = { version = "0.9.2", default-features = false }
 serde = { version = "1.0.219", features = ["derive"] }
 serde_json = "1.0.140"
