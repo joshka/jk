@@ -735,6 +735,45 @@ mod tests {
     }
 
     #[test]
+    fn a_second_search_adds_to_the_kept_destination() {
+        let mut state = AppState::new(AppView::Log(log()));
+        open_rebase_destination(&mut state, &JjRebase::default());
+        for search in ["/target", "/other"] {
+            for character in search.chars() {
+                let _ = handle_input(&mut state, key(KeyCode::Char(character)));
+            }
+            let _ = handle_input(&mut state, key(KeyCode::Enter));
+            if search == "/target" {
+                let _ = handle_input(&mut state, key(KeyCode::Char(' ')));
+            }
+        }
+
+        let _ = handle_input(&mut state, key(KeyCode::Enter));
+        let Some(InputMode::CommandPreview { pending }) = state.modes.active() else {
+            panic!("the second match opens a preview");
+        };
+        let argv = pending
+            .preview
+            .spec
+            .argv()
+            .iter()
+            .map(|argument| argument.to_string_lossy().into_owned())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            argv,
+            [
+                "rebase",
+                "-r",
+                SOURCE_COMMIT,
+                "-o",
+                TARGET_COMMIT,
+                "-o",
+                OTHER_COMMIT
+            ]
+        );
+    }
+
+    #[test]
     fn selector_repeat_enter_does_not_open_or_confirm_a_preview() {
         let mut state = AppState::new(AppView::Log(log()));
         open_rebase_destination(&mut state, &JjRebase::default());
