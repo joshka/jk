@@ -283,7 +283,8 @@ fn run_terminal(
                 };
                 let keys = match event {
                     Event::PasteEnd { .. } => {
-                        paste::receive(&mut state, &String::from_utf8_lossy(&pasted))
+                        let bytes = std::mem::take(&mut pasted);
+                        paste::receive(&mut state, &String::from_utf8_lossy(&bytes))
                     }
                     event => terminal_session::screen_key(event).into_iter().collect(),
                 };
@@ -301,7 +302,7 @@ fn run_terminal(
                 }
                 needs_redraw = true;
             }
-            Event::PasteStart => pasted.clear(),
+            Event::PasteStart | Event::PasteEnd { complete: false } => pasted = Vec::new(),
             Event::PasteChunk(bytes) => pasted.extend(bytes),
             Event::Resize(_) => {
                 refresh_active_view_for_resize(
