@@ -357,6 +357,21 @@ def import_action(directory, action_directory):
     write_json(directory / "capture-metadata.json", metadata)
 
 
+def untinted_checkpoints(directory, states):
+    """Name screens without jk's title tint, which is how jk looks when it can't read the colors.
+
+    jk also has different squash, rebase and undo screens then, so a renderer that stops reporting
+    its colors would quietly record the wrong interface.
+    """
+    tape = directory / "source.tape"
+    if not tape.exists() or "JK_TINTS=off" in tape.read_text():
+        return []
+    return [
+        state["checkpoint"] for state in states
+        if state["styles"] and not any("bg" in style for style in state["styles"])
+    ]
+
+
 def verify(directory):
     metadata_path = directory / "capture-metadata.json"
     metadata = json.loads(metadata_path.read_text())
@@ -411,6 +426,8 @@ def verify(directory):
             problems.append(f"{checkpoint}: {error}")
             row["state_error"] = str(error)
         states.append(row)
+    for checkpoint in untinted_checkpoints(directory, states):
+        problems.append(f"{checkpoint}: no tinted surfaces; does Betamax still report its colors?")
     total = 0
     for path in media:
         if not path.is_file() or path.stat().st_size == 0:

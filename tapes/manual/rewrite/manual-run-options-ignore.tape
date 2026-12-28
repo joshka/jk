@@ -24,11 +24,11 @@ Show
 Sleep 2s
 Caption "Rebase at the latest operation while leaving the working-copy files on disk unchanged."
 Type "ar"
-Wait+Screen "Choose rebase destination"
+Wait+Screen "add another"
 Type "/Rebase destination"
 Enter
-Sleep 1s
-Enter
+Wait+Screen "no new conflicts"
+Type "f"
 Wait+Screen "Source role:"
 Type "f"
 Wait+Screen "Flags"

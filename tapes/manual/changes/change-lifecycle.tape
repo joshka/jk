@@ -29,7 +29,7 @@ Type "a"
 Wait+Screen "Act"
 Sleep 2s
 Type "d"
-Wait+Screen "Describe revision"
+Wait+Screen "Ctrl-j newline"
 Sleep 3s
 Ctrl+u
 Type "Discard this draft"
@@ -56,7 +56,7 @@ Type "a"
 Wait+Screen "Act"
 Sleep 2s
 Type "d"
-Wait+Screen "Describe revision"
+Wait+Screen "Ctrl-j newline"
 Sleep 2s
 Ctrl+u
 Type "Tune forecast cache lifetime"

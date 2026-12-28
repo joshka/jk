@@ -37,7 +37,7 @@ def revisions(description):
     return log(f'description(substring:"{description}")', 'change_id ++ "\n"').splitlines()
 
 try:
-    if scenario.startswith('manual-dialog-') or scenario in {'inspection', 'manual-run-options', 'manual-command-mode', 'manual-cancel-refresh', 'startup-container', 'change-edit-failure', 'abandon-probe-failure', 'manual-invalid-operands'} or scenario.endswith(('-cancelled', '-undone')):
+    if scenario.startswith('manual-dialog-') or scenario in {'inspection', 'inspect-read-change', 'manual-untinted', 'manual-run-options', 'manual-command-mode', 'manual-cancel-refresh', 'startup-container', 'change-edit-failure', 'abandon-probe-failure', 'manual-invalid-operands'} or scenario.endswith(('-cancelled', '-undone')):
         unchanged()
     elif scenario == 'change-lifecycle-new':
         check('new working copy is empty', log('@', 'empty'), 'true')
@@ -98,6 +98,10 @@ try:
     elif scenario == 'manual-run-options-immutable-success':
         check('explicit immutable override rebases source', log('@', 'parents.map(|p| p.description().first_line()).join(",")'), 'Rebase destination')
         check('immutable override retains source content', contents('source.txt'), 'source contents\n')
+    elif scenario == 'manual-rebase-forecast':
+        check('source has both chosen parents', log('description(substring:"Rebase source")', 'parents.map(|p| p.description().first_line()).join(",")'), 'Rebase destination,Rebase sibling')
+        check('merge has no conflict', log('description(substring:"Rebase source")', 'conflict'), 'false')
+        check('merge keeps every file', all((repo / name).is_file() for name in ('source.txt', 'destination.txt', 'sibling.txt')))
     elif scenario.startswith('manual-rebase-'):
         role = scenario.removeprefix('manual-rebase-')
         check('source content retained', contents('source.txt'), 'source contents\n')

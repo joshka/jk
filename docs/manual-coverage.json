@@ -270,7 +270,7 @@
       "title": "Check which workspace a command will change",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
-      "tape_sha256": "6a7c3ad7d2f70d1badd075910f44e5db5c9bc61c6f0ce8777390a54b916c1038",
+      "tape_sha256": "10e6e9f7de35d86dd29ec01ac7af5d4f02538baf1c8192ec0dd62d65d46ecc18",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",
@@ -469,7 +469,7 @@
           }
         ]
       },
-      "tape_sha256": "619155cfb1866468a29322882bd18df01e6298f70593f0c9fc7c7081a621a336"
+      "tape_sha256": "74d66e969db4aacddb94166bbd2a01ea0bb3a0835d1bbbd341c201a82827c1a4"
     },
     {
       "id": "command-alternatives",
@@ -690,7 +690,7 @@
       "title": "Inspect automatic dialog appearance",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-auto.tape",
-      "tape_sha256": "c0fe36fc92afb090ba6b023ce6ad525ab7d53c56b320dc83da7b2624d6764223",
+      "tape_sha256": "e275abb0665fabe3644972c027ff4f69bc73b82f9d97d6d0c1dc5bfc7c3e3b27",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -722,7 +722,7 @@
       "title": "Review a preview with dark dialogs",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-dark.tape",
-      "tape_sha256": "6112c2c23979042fe0551d29724502a30496d61d28b4ec2547221353f67a1279",
+      "tape_sha256": "925973dc5ad7976586cc5ff5c6ee0c884e82d16e3ac59eab96614881feb72786",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -754,7 +754,7 @@
       "title": "Review a preview with light dialogs",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-light.tape",
-      "tape_sha256": "2eb837a5e20f3130d2885380db1368a1272de0ec28bdfa7ee336906ac21f8b62",
+      "tape_sha256": "581b3b672fed28a54ca47951e2825ff955d5e0d66980b0a7859be42501443a5c",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -786,7 +786,7 @@
       "title": "Correct ambiguous source selections",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-invalid-operands.tape",
-      "tape_sha256": "92f95cb1efd5bac3e3e240ce3813fedd799b79a3986696f2ea56c074e358f8a7",
+      "tape_sha256": "a8a8cd9136e817573e7496d8e790dbce9e7f6229c98ff0c82e55a5b86864ac5c",
       "manual_slug": "rebase",
       "manual_slugs": [
         "rebase",
@@ -810,6 +810,38 @@
             "id": "manual-invalid-operands-squash",
             "png": "target/manual/manual-invalid-operands-squash.png",
             "state": "target/manual/manual-invalid-operands-squash.json"
+          }
+        ]
+      }
+    },
+    {
+      "id": "manual-untinted",
+      "title": "Manual untinted",
+      "group": "execution",
+      "tape": "tapes/manual/execution/manual-untinted.tape",
+      "tape_sha256": "ca7e673f272681dd4e439a2ce81748e813e9f616f80519e5a335211057adfb1b",
+      "manual_slug": "shape-changes",
+      "manual_slugs": [
+        "shape-changes"
+      ],
+      "recording": {
+        "status": "planned",
+        "video": "target/manual/manual-untinted.mp4",
+        "checkpoints": [
+          {
+            "id": "manual-untinted-squash",
+            "png": "target/manual/manual-untinted-squash.png",
+            "state": "target/manual/manual-untinted-squash.json"
+          },
+          {
+            "id": "manual-untinted-rebase",
+            "png": "target/manual/manual-untinted-rebase.png",
+            "state": "target/manual/manual-untinted-rebase.json"
+          },
+          {
+            "id": "manual-untinted-undo",
+            "png": "target/manual/manual-untinted-undo.png",
+            "state": "target/manual/manual-untinted-undo.json"
           }
         ]
       }
@@ -849,7 +881,7 @@
           }
         ]
       },
-      "tape_sha256": "f0264e62cecfb802021aaff370d1c501f16f93f08cc17fa952e0b04399a71c89"
+      "tape_sha256": "86ab799f640aa16796f31f4792815fe82ac89a248f5574c0e02791eb12618e01"
     },
     {
       "id": "inspect-diff-formats",
@@ -1107,6 +1139,43 @@
       "tape_sha256": "fb18e583bd6f8a63542e8f220fabd641736d14d3a578ab8b2b7a2c0fb73e2e9c"
     },
     {
+      "id": "inspect-read-change",
+      "title": "Inspect read change",
+      "group": "inspect",
+      "tape": "tapes/manual/inspect/inspect-read-change.tape",
+      "tape_sha256": "30d369c4388e077d9dd5b2f15d6c48a908df2d5d1ea153bbcc5670120dc40ab4",
+      "manual_slug": "inspect",
+      "manual_slugs": [
+        "inspect"
+      ],
+      "recording": {
+        "status": "planned",
+        "video": "target/manual/inspect-read-change.mp4",
+        "checkpoints": [
+          {
+            "id": "inspect-read-change-description",
+            "png": "target/manual/inspect-read-change-description.png",
+            "state": "target/manual/inspect-read-change-description.json"
+          },
+          {
+            "id": "inspect-read-change-files",
+            "png": "target/manual/inspect-read-change-files.png",
+            "state": "target/manual/inspect-read-change-files.json"
+          },
+          {
+            "id": "inspect-read-change-side-by-side",
+            "png": "target/manual/inspect-read-change-side-by-side.png",
+            "state": "target/manual/inspect-read-change-side-by-side.json"
+          },
+          {
+            "id": "inspect-read-change-next",
+            "png": "target/manual/inspect-read-change-next.png",
+            "state": "target/manual/inspect-read-change-next.json"
+          }
+        ]
+      }
+    },
+    {
       "id": "inspect-root-forms",
       "title": "Open a specific view from your shell",
       "group": "inspect",
@@ -1149,7 +1218,7 @@
       "title": "Manage remote bookmark tracking",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
-      "tape_sha256": "4a2f994c3a3f6a6f57d18d9d3120bdc2fb23c0d816f35aca10237bca5c86dd0d",
+      "tape_sha256": "a9a3bc592acc218dea1e82cc58ecffe662ee510aa784c1ebff9a1c4c8a8aab90",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes"
@@ -1216,7 +1285,7 @@
           }
         ]
       },
-      "tape_sha256": "2fb0dc10c64ca042916d41479d060d8819a95637c5d96ede5541ae94d3f716b5"
+      "tape_sha256": "38d0fe21559bd51e77edfc079bf4a5fb2fa9a620a35aee5fd30eb4c15c9c3e24"
     },
     {
       "id": "refs-remotes",
@@ -1253,7 +1322,7 @@
           }
         ]
       },
-      "tape_sha256": "d9fb02037ee5c1e63e2eb563765a7ef61ecbedac0a8cc929cb0b5128a5f4fef4"
+      "tape_sha256": "295ddac8f3be32f7459f63494b651e830a0a7bb5449ce793abe323583bcd3905"
     },
     {
       "id": "manual-rebase-branch-after",
@@ -1290,7 +1359,7 @@
           }
         ]
       },
-      "tape_sha256": "6dd3b92c36f851bc4b87439767e1a690f15caad17f797aa712c475cd11590454"
+      "tape_sha256": "6baab1f5dfb5e413daecb93290a95cbc4388e5a22755cbef7629cd6d4cd873ee"
     },
     {
       "id": "manual-rebase-branch-before",
@@ -1327,7 +1396,7 @@
           }
         ]
       },
-      "tape_sha256": "ee049abf367c2155c047537b9123641ee6647e844cb1175f175d4472df810182"
+      "tape_sha256": "ea154a062ac6992a1da84ef7f5018a0fe01cbe817d7fff637746df8b8645ec73"
     },
     {
       "id": "manual-rebase-branch-onto",
@@ -1364,7 +1433,39 @@
           }
         ]
       },
-      "tape_sha256": "2f9623cfc5ac258deb4437b85c5bc2f43f70cb7d67bfdf7626bccfc6f1207673"
+      "tape_sha256": "f24a66eda6a37b1f6d2803ddc1dccd2a3d8ae772cbc6a4eab92d4c6d32bdb8d9"
+    },
+    {
+      "id": "manual-rebase-forecast",
+      "title": "Manual rebase forecast",
+      "group": "rewrite",
+      "tape": "tapes/manual/rewrite/manual-rebase-forecast.tape",
+      "tape_sha256": "6a1e18f3d664b6035caedd2221c88db5d07e062d1eeb3f7112857521391557bf",
+      "manual_slug": "rebase",
+      "manual_slugs": [
+        "rebase"
+      ],
+      "recording": {
+        "status": "planned",
+        "video": "target/manual/manual-rebase-forecast.mp4",
+        "checkpoints": [
+          {
+            "id": "manual-rebase-forecast-conflict",
+            "png": "target/manual/manual-rebase-forecast-conflict.png",
+            "state": "target/manual/manual-rebase-forecast-conflict.json"
+          },
+          {
+            "id": "manual-rebase-forecast-merge",
+            "png": "target/manual/manual-rebase-forecast-merge.png",
+            "state": "target/manual/manual-rebase-forecast-merge.json"
+          },
+          {
+            "id": "manual-rebase-forecast-success",
+            "png": "target/manual/manual-rebase-forecast-success.png",
+            "state": "target/manual/manual-rebase-forecast-success.json"
+          }
+        ]
+      }
     },
     {
       "id": "manual-rebase-revision-after",
@@ -1401,7 +1502,7 @@
           }
         ]
       },
-      "tape_sha256": "9408b48a360a99cefa4b38554f0afae2fce171bb4a9b45fd5146ed50269fe953"
+      "tape_sha256": "370175ce1f3c6c4348bb9093ec7470208a9c790d08b94ede61800cee8ad95c04"
     },
     {
       "id": "manual-rebase-revision-before",
@@ -1438,7 +1539,7 @@
           }
         ]
       },
-      "tape_sha256": "05a9e6086ba4dd8c5a341499514a84219f4a91d71ec61b777376a711739c683d"
+      "tape_sha256": "439aaaf3220f271679a7758b84fa6f5df7b4d4b682d79a99043c6f9c6b2e1e29"
     },
     {
       "id": "manual-rebase-revision-onto",
@@ -1475,7 +1576,7 @@
           }
         ]
       },
-      "tape_sha256": "d36d4f9ab8704a5237ecf8d5d98cd0fdecde6e64d848eacfe7669014513c0720"
+      "tape_sha256": "76e3ed9cb4cb7ca8f2471b285bf9d7755d55c3f6b59f0b347a4c72178b18e63c"
     },
     {
       "id": "manual-rebase-source-after",
@@ -1512,7 +1613,7 @@
           }
         ]
       },
-      "tape_sha256": "f41f21895eaff21ca10226516d389f2a54b298caa6d26f0c6687c465e9115413"
+      "tape_sha256": "0b155c2f24e4a0c5d842b0a96c64d46f0af8d4d39b0306267a1bb135f514f4e7"
     },
     {
       "id": "manual-rebase-source-before",
@@ -1549,7 +1650,7 @@
           }
         ]
       },
-      "tape_sha256": "a404072c6f60ff6e51232a8dae43d6c02f78d555748e0e922eb1f23e49fe8a9a"
+      "tape_sha256": "af844668012db69de982e0cc56b93190d301f6303760e7ae80c18fec1da2123a"
     },
     {
       "id": "manual-rebase-source-onto",
@@ -1586,7 +1687,7 @@
           }
         ]
       },
-      "tape_sha256": "db08614323620f43f3e9e175927b42c92487d4375475297cf859310b9ed40a20"
+      "tape_sha256": "b6213f4d927e4f33fc75e3e555cc3942dc99beedd1eb006ab197101c3c3bb595"
     },
     {
       "id": "manual-restore",
@@ -1625,7 +1726,7 @@
       "title": "Rebase from an earlier operation while preserving working-copy files",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-historical.tape",
-      "tape_sha256": "555a320b4ad0d3fcb5cfab0256f93628ddbd40d7cdb2b83ad38832a86bd03884",
+      "tape_sha256": "5237dda90ab97082568fbed0494b909843cbdbcd7f0b8a0803f6264d265a9030",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1662,7 +1763,7 @@
       "title": "Rebase history while leaving working-copy files unchanged",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-ignore.tape",
-      "tape_sha256": "472cc697e6c99a876e576eef78fb955a7d5e3aec05ff6cba2ed2bf920d828ae2",
+      "tape_sha256": "a8d958f824e348848e7c9f3cef557d55a3267df8374f01bdf245cf9fce9292a0",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1699,7 +1800,7 @@
       "title": "Review immutable protection before overriding it",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-immutable.tape",
-      "tape_sha256": "76f087f84b6a6c180eaeb18458b644a143020cf522c71822a009bf021eb6d33d",
+      "tape_sha256": "887b84d86e97b3cde307f0fce0a23ba975a0f24217328a319a57eea2dd34e0b4",
       "manual_slug": "run-options",
       "manual_slugs": [
         "run-options"
@@ -1781,14 +1882,14 @@
           }
         ]
       },
-      "tape_sha256": "884edd2127c030718a0416190e24518a3da77293d4ccf6209b2c309d7e7d2c1d"
+      "tape_sha256": "33f6b513a10a2fe3519cf3deee4bed5aa63fe6ebbd57145eceec1e1f51d4daa5"
     },
     {
       "id": "manual-squash-multiple",
       "title": "Combine several sources into one change",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-squash-multiple.tape",
-      "tape_sha256": "b6769048c1cd336b682857999d9bc141a1efa1b51b73d671ae53b12f478e2454",
+      "tape_sha256": "6e59fc2bad8065f6a8161097776346b970fab2bcf6b663a4202681974c681560",
       "manual_slug": "shape-changes",
       "manual_slugs": [
         "shape-changes"
@@ -1845,14 +1946,14 @@
           }
         ]
       },
-      "tape_sha256": "293ce0adcefff8bbabae652ecd5e0574b281fd75e243c0e40da1d39e09770034"
+      "tape_sha256": "0e245d671abaa10691f8de548c3c74a149aaa9d8871d1d4b7ad0c2bdf4be778e"
     },
     {
       "id": "startup-container",
       "title": "Recover startup from a repository container",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
-      "tape_sha256": "f57b825af8a30b194fef0f8d33bda7186d3a6470d543b3d544eea47c03e2048a",
+      "tape_sha256": "b1ee5d77940e24bef0c7325013efea4da0b2808970a56c903af19bcbf689001a",
       "manual_slug": "start",
       "manual_slugs": [
         "start"
@@ -1919,7 +2020,7 @@
           }
         ]
       },
-      "tape_sha256": "2a70c218cc5db12385784836ec28ec1d382da80c231f7bebb5e61fec72c5d2a6"
+      "tape_sha256": "b05dabea5224723a0cf693a07525b797f9dc8376d5190fac449280c67c0642bd"
     },
     {
       "id": "workspaces-lifecycle",
@@ -1956,7 +2057,7 @@
           }
         ]
       },
-      "tape_sha256": "ba607cafcd02a512397a5967f6246b31c08074715bee07d734db1ea700418b0c"
+      "tape_sha256": "f31c88a84dbd7778fead2fbeaa4e418210a075253621a49dc3a9abd8ccc22b7b"
     },
     {
       "id": "workspaces-stale",
@@ -1993,7 +2094,7 @@
           }
         ]
       },
-      "tape_sha256": "b758506d4817c2acb63b0e3c16637a78a883a0b4732652f7a34306854ad4fd3f"
+      "tape_sha256": "49c2ac91c3bbae84386d437b96081e4fa725a6d45e82b0ae6800b421d1edc6a3"
     }
   ],
   "commands": [
@@ -3314,7 +3415,8 @@
         }
       ],
       "scenario_ids": [
-        "inspect-orient"
+        "inspect-orient",
+        "inspect-read-change"
       ],
       "finding_ids": [
         "UX-16"
@@ -3826,7 +3928,8 @@
       ],
       "scenario_ids": [
         "manual-rebase-revision-onto",
-        "manual-invalid-operands"
+        "manual-invalid-operands",
+        "manual-rebase-forecast"
       ],
       "finding_ids": [
         "UX-04",
@@ -4322,7 +4425,8 @@
       ],
       "scenario_ids": [
         "manual-squash",
-        "manual-invalid-operands"
+        "manual-invalid-operands",
+        "manual-untinted"
       ],
       "finding_ids": [
         "UX-03",

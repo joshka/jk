@@ -2,9 +2,11 @@
 
 The manual scenarios exercise the workflows registered in
 [`manual-coverage.json`](manual-coverage.json). Every pull request records the entire collection,
-including proposed tape changes. Each scenario gets a gallery and a separate evidence archive.
-Scenarios live under `tapes/manual/`, grouped by the task they teach. Adding a registered tape adds
-it to the next PR run automatically; CI does not maintain a smaller smoke-test list.
+including proposed tape changes. Release pull requests are the exception: they change only versions
+and the changelog, and each change in them was recorded in its own pull request. Each scenario gets
+a gallery and a separate evidence archive. Scenarios live under `tapes/manual/`, grouped by the task
+they teach. Adding a registered tape adds it to the next PR run automatically; CI does not maintain
+a smaller smoke-test list.
 
 ## Run the complete collection locally
 
@@ -14,8 +16,9 @@ Install `jj`, Betamax, and the fonts and ffmpeg required by Betamax, then run:
 python3 scripts/manual-recordings.py run
 ```
 
-The runner builds this checkout with `cargo build --locked -p jk` and uses that executable by absolute
-path. It never selects an installed `jk` from `PATH`. To reuse a binary you have just built:
+The runner builds this checkout with `cargo build --locked -p jk` and uses that executable by
+absolute path. It never selects an installed `jk` from `PATH`. To reuse a binary you have just
+built:
 
 ```sh
 python3 scripts/manual-recordings.py run --binary "$PWD/target/debug/jk"
@@ -42,8 +45,8 @@ fixture paths inside the hidden setup section. The runner supplies `JK_SOURCE_RE
 
 Historical Run Options scenarios declare `# PreparedFixture run-options`. The runner creates that
 disposable fixture before recording, keeps `fixture-preparation.log` and explicit `fixture-env.sh`,
-and substitutes its real initial operation ID for `{{INITIAL_OPERATION}}` in the prepared tape.
-The tape reuses that exact fixture through `JK_MANUAL_PREPARED_FIXTURE`; it does not type a fabricated
+and substitutes its real initial operation ID for `{{INITIAL_OPERATION}}` in the prepared tape. The
+tape reuses that exact fixture through `JK_MANUAL_PREPARED_FIXTURE`; it does not type a fabricated
 ID or create a different repository when recording starts.
 
 ## What a scenario preserves
@@ -64,14 +67,17 @@ Each scenario evidence directory contains:
 - `checkpoint-summary.json` and `review.html`, placing pixels beside their terminal text and styles.
 
 CI builds `jk` once and distributes that exact binary to all scenarios. Each render job checks its
-hash and source hashes against `build-provenance.json`. The original binary, build log, and provenance
-remain in the `manual-source-binary` artifact. CI uses jj 0.48.0 and checksum-verified Betamax 0.1.21;
-local runs record the actual installed versions so differences are visible.
+hash and source hashes against `build-provenance.json`. The original binary, build log, and
+provenance remain in the `manual-source-binary` artifact. CI uses jj 0.48.0 and checksum-verified
+Betamax 0.6.0; local runs record the actual installed versions so differences are visible.
 
 The evidence verifier rejects missing or empty media, missing PNG/State pairs, empty terminal text,
 missing styled spans, absent or failed repository assertions, failed rendering, and gallery size
-violations. These checks do not certify visual quality. The metadata explicitly leaves visual review
-pending until someone inspects the actual output.
+violations. It also rejects a screen without tinted surfaces, unless the tape sets `JK_TINTS=off`.
+jk has different squash, rebase, and undo screens when a terminal doesn't report its colors, so an
+untinted recording shows an interface most people never see. These checks do not certify visual
+quality. The metadata explicitly leaves visual review pending until someone inspects the actual
+output.
 
 The runner checks helper hashes again when capture ends. Edits during a recording fail its evidence
 check; freeze authoring and rerun the affected scenarios. Completed evidence remains valid when the
@@ -107,17 +113,16 @@ with the observed failure and supporting checkpoint.
 ## Add or extend a scenario
 
 1. Add a tape under the appropriate `tapes/manual/<family>/` directory with a globally unique
-   basename using lowercase letters, digits, or hyphens. The family-prefixed gallery name must fit
-   within 40 characters; the planner checks it.
-1. Declare exactly one MP4 `Output`. Pair every PNG `Screenshot` with a same-stem JSON `State` after
-   a semantic `Wait+Screen` assertion. Use distinct checkpoint names, readable pauses, and hidden
-   fixture setup and cleanup.
-1. Source `manual-fixture.sh` with a suitable fixture and use its absolute `bin` and disposable `repo`.
-1. Check repository outcomes with `manual-assert.sh` after cancellation, completion, and recovery as
-   appropriate. Assertion JSON records the scenario ID, stage, status, and named boolean checks.
-1. Register its path and supported forms in `docs/manual-coverage.json`. The planner rejects omitted
-   tapes, nonexistent registered tapes, duplicate basenames, and unpaired checkpoint names.
-1. Run the scenario, inspect pixels and state, then run the complete collection before review.
+basename using lowercase letters, digits, or hyphens. The family-prefixed gallery name must fit
+within 40 characters; the planner checks it. 1. Declare exactly one MP4 `Output`. Pair every PNG
+`Screenshot` with a same-stem JSON `State` after    a semantic `Wait+Screen` assertion. Use distinct
+checkpoint names, readable pauses, and hidden    fixture setup and cleanup. 1. Source
+`manual-fixture.sh` with a suitable fixture and use its absolute `bin` and disposable `repo`. 1.
+Check repository outcomes with `manual-assert.sh` after cancellation, completion, and recovery as
+appropriate. Assertion JSON records the scenario ID, stage, status, and named boolean checks. 1.
+Register its path and supported forms in `docs/manual-coverage.json`. The planner rejects omitted
+tapes, nonexistent registered tapes, duplicate basenames, and unpaired checkpoint names. 1. Run the
+scenario, inspect pixels and state, then run the complete collection before review.
 
 Validate the collection and runner without recording:
 
@@ -129,23 +134,24 @@ python3 -m unittest discover -s scripts -p 'test_manual_recordings.py'
 
 ## PR galleries and security boundary
 
-`.github/workflows/betamax.yml` runs on every PR with read-only repository permissions and no secrets.
-It builds the exact source binary, discovers every registered scenario, and runs a matrix with
-failure isolation. Job labels and gallery names include the family and scenario. The pinned Betamax
-action publishes one gallery per scenario and its diagnostics. An unconditional upload preserves the
-complete evidence directory, including partial outputs from a failed or timed-out tape. Cancellation
-or infrastructure failure can prevent artifact upload; rerun that job if its archive is absent.
+`.github/workflows/betamax.yml` runs on every PR except release PRs, with read-only repository
+permissions and no secrets. It builds the exact source binary, discovers every registered scenario,
+and runs a matrix with failure isolation. Job labels and gallery names include the family and
+scenario. The pinned Betamax action publishes one gallery per scenario and its diagnostics. An
+unconditional upload preserves the complete evidence directory, including partial outputs from a
+failed or timed-out tape. Cancellation or infrastructure failure can prevent artifact upload; rerun
+that job if its archive is absent.
 
 One scenario corresponds to one render invocation. The planner permits at most 19 PNG checkpoints
 plus one MP4: the action limit is 20 media files, 10 MiB per file, and 40 MiB total per invocation.
 The verifier enforces the byte limits after rendering. Split an oversized scenario at a meaningful
 task boundary rather than dropping its checkpoints. The matrix supports up to 256 scenarios.
 
-`.github/workflows/betamax-report.yml` runs separately after rendering, with Actions read and PR write
-permissions. It uses only the pinned report action; it never checks out PR code, restores PR caches,
-or executes fixture scripts. Artifact mode groups all matrix galleries in one PR comment. Inline
-attachment mode would impose a 20-file and 40-MiB aggregate cap across the whole collection, so it is
-not used for the manual suite.
+`.github/workflows/betamax-report.yml` runs separately after rendering, with Actions read and PR
+write permissions. It uses only the pinned report action; it never checks out PR code, restores PR
+caches, or executes fixture scripts. Artifact mode groups all matrix galleries in one PR comment.
+Inline attachment mode would impose a 20-file and 40-MiB aggregate cap across the whole collection,
+so it is not used for the manual suite.
 
 CI evidence expires after the configured 30-day retention, subject to repository policy. Permanent
 manual media belongs to the website repository's `public/assets/` directory and follows that

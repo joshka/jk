@@ -115,7 +115,7 @@ PY
         manual_remote_graph=$(jj -R "$remote_repo" log --no-graph -r 'all()' -T 'commit_id ++ "\n"' | sort)
         ;;
 
-    rebase|squash|squash-multiple|restore|workspaces|workspaces-stale|run-options|run-options-immutable)
+    rebase|rebase-conflict|squash|squash-multiple|restore|workspaces|workspaces-stale|run-options|run-options-immutable)
         fixture_root=$(bash scripts/workflows-demo-fixture.sh "$manual_root")
         rebase_repo="$fixture_root/rebase"
         squash_repo="$fixture_root/squash"
@@ -131,12 +131,20 @@ PY
             printf 'source checks\n' > "$rebase_repo/source-checks.txt"
             jj -R "$rebase_repo" edit "$source_change" >/dev/null 2>&1
         fi
+        if [[ $manual_kind == rebase-conflict ]]; then
+            source_change=$(jj -R "$rebase_repo" log --no-graph -r @ -T change_id)
+            jj -R "$rebase_repo" new @- -m 'Rebase sibling' >/dev/null 2>&1
+            printf 'sibling contents\n' > "$rebase_repo/sibling.txt"
+            jj -R "$rebase_repo" new @- -m 'Rival source' >/dev/null 2>&1
+            printf 'rival contents\n' > "$rebase_repo/source.txt"
+            jj -R "$rebase_repo" edit "$source_change" >/dev/null 2>&1
+        fi
         if [[ $manual_kind == squash-multiple ]]; then
             jj -R "$squash_repo" new -m 'Squash second source' >/dev/null 2>&1
             printf 'second source contents\n' > "$squash_repo/second-source.txt"
         fi
         case "$manual_kind" in
-            run-options|run-options-immutable) repo=$rebase_repo ;;
+            rebase-conflict|run-options|run-options-immutable) repo=$rebase_repo ;;
             squash-multiple) repo=$squash_repo ;;
             workspaces-stale) repo=$workspaces_repo ;;
             *) variable="${manual_kind}_repo"; repo=${!variable} ;;

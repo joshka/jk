@@ -97,7 +97,7 @@ Type "jk diff -r @ --color-words"
 Enter
 
 Caption "Use an explicit format at startup when that is the comparison you intend to inspect."
-Wait+Screen "--color-words"
+Wait+Screen "jk  diff -r @ --color-words"
 Sleep 2500ms
 Screenshot target/manual/inspect-diff-compare-root-color-words.png
 State target/manual/inspect-diff-compare-root-color-words.json
