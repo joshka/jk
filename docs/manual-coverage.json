@@ -657,7 +657,7 @@
       "title": "Use the native confirmation for bookmarks and remotes",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-restrictions.tape",
-      "tape_sha256": "ff2c96b30a44963e5aa1bc1590b9e6370bf2462569b839b2d821b18768b1584b",
+      "tape_sha256": "509e17e588678485434417994d1006481f2559c3d3ef57ac2d7675304eda5c22",
       "manual_slug": "bookmarks-remotes",
       "manual_slugs": [
         "bookmarks-remotes",

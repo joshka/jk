@@ -78,6 +78,7 @@ Sleep 2s
 Escape
 Sleep 300ms
 Escape
+Sleep 300ms
 Hide
 Caption ""
 Ctrl+c
