@@ -28,6 +28,8 @@ export XDG_CONFIG_HOME="$manual_home/.config" XDG_CACHE_HOME="$manual_home/.cach
 mkdir -p "$manual_home" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME"
 export JJ_CONFIG=/dev/null JJ_USER='Alex Developer' JJ_EMAIL='alex@example.invalid'
 export JJ_TIMESTAMP='2026-01-01T12:00:00Z' JJ_OP_TIMESTAMP='2026-01-01T12:00:00Z'
+# The operation log shows these, and each CI runner has its own name.
+export JJ_OP_USERNAME='demo' JJ_OP_HOSTNAME='demo-host'
 unset NO_COLOR
 cd "$source_repo"
 case "$manual_kind" in
@@ -185,7 +187,7 @@ fi
 # Save only explicit fixture values for the optional historical-operation tape preflight.
 manual_exports=(source_repo bin manual_kind manual_real_jj manual_root manual_home
     XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME JJ_CONFIG JJ_USER JJ_EMAIL JJ_TIMESTAMP
-    JJ_OP_TIMESTAMP repo fixture fixture_root manual_initial_commit manual_initial_change
+    JJ_OP_TIMESTAMP JJ_OP_USERNAME JJ_OP_HOSTNAME repo fixture fixture_root manual_initial_commit manual_initial_change
     manual_initial_operation manual_initial_graph manual_artifacts JK_DEMO_REPO JK_DEMO_BIN
     rebase_repo squash_repo restore_repo workspaces_repo scratch_workspace remote_repo
     manual_remote_graph container_repo)

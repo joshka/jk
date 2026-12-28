@@ -1,7 +1,20 @@
 name: Betamax
 
+# Recordings of main are what pull requests are compared with. Anything outside these paths cannot
+# change a screen.
 on:
   pull_request:
+    paths: &paths
+      - 'crates/**'
+      - 'tapes/manual/**'
+      - 'scripts/**'
+      - 'docs/manual-*'
+      - 'Cargo.*'
+      - '.github/workflows/actions.lock'
+      - '.github/workflows/betamax.yml'
+  push:
+    branches: [main]
+    paths: *paths
 
 permissions: {}
 
@@ -69,7 +82,7 @@ jobs:
             --binary target/manual-build/jk \
             --output target/manual-build/binary-provenance.json
         env:
-          JK_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          JK_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Preserve exact binary and build diagnostics
         if: ${{ always() }}
@@ -110,7 +123,7 @@ jobs:
       - name: Prepare isolated scenario and provenance
         env:
           SCENARIO: ${{ matrix.id }}
-          JK_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          JK_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           chmod +x target/manual-build/jk
           python3 scripts/manual-recordings.py prepare \
@@ -120,24 +133,10 @@ jobs:
             --build-provenance target/manual-build/binary-provenance.json \
             --for-action
 
-      # The action downloads each font once and fails on a 503. It skips fonts that are already
-      # here with the right checksum. Remove this step once the action retries downloads.
-      - name: Download fonts with retries
-        run: |
-          fonts="$HOME/.local/share/fonts/betamax"
-          mkdir -p "$fonts"
-          for font in NotoSansCJK-Regular.ttc NotoSansCJK-Bold.ttc; do
-            curl --fail --silent --show-error --location --retry 6 --retry-connrefused \
-              --connect-timeout 20 --max-time 120 --output "$fonts/$font" \
-              "https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTC/$font"
-          done
-
       - name: Record human-paced scenario and gallery
         id: capture
-        uses: joshka/betamax-action@v3.0.0
+        uses: joshka/betamax-action@v4.0.0
         with:
-          version: "0.6.0"
-          sha256: faed79e438d485ebd808733972c482769911fe59708738ff71a4ff7ad9e47328
           working-directory: target/manual-ci/${{ matrix.id }}
           tapes: ${{ matrix.id }}.tape
           formats: mp4

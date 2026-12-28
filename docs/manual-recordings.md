@@ -68,8 +68,9 @@ Each scenario evidence directory contains:
 
 CI builds `jk` once and distributes that exact binary to all scenarios. Each render job checks its
 hash and source hashes against `build-provenance.json`. The original binary, build log, and
-provenance remain in the `manual-source-binary` artifact. CI uses jj 0.48.0 and checksum-verified
-Betamax 0.6.0; local runs record the actual installed versions so differences are visible.
+provenance remain in the `manual-source-binary` artifact. CI uses jj 0.48.0 and the
+checksum-verified Betamax that the pinned action installs; local runs record the actual installed
+versions so differences are visible.
 
 The evidence verifier rejects missing or empty media, missing PNG/State pairs, empty terminal text,
 missing styled spans, absent or failed repository assertions, failed rendering, and gallery size
@@ -134,13 +135,13 @@ python3 -m unittest discover -s scripts -p 'test_manual_recordings.py'
 
 ## PR galleries and security boundary
 
-`.github/workflows/betamax.yml` runs on every PR except release PRs, with read-only repository
-permissions and no secrets. It builds the exact source binary, discovers every registered scenario,
-and runs a matrix with failure isolation. Job labels and gallery names include the family and
-scenario. The pinned Betamax action publishes one gallery per scenario and its diagnostics. An
-unconditional upload preserves the complete evidence directory, including partial outputs from a
-failed or timed-out tape. Cancellation or infrastructure failure can prevent artifact upload; rerun
-that job if its archive is absent.
+`.github/workflows/betamax.yml` runs on PRs and merges that touch the code, tapes, scripts, or
+dependencies, with read-only repository permissions and no secrets. Release PRs are skipped. It
+builds the exact source binary, discovers every registered scenario, and runs a matrix with failure
+isolation. Job labels and gallery names include the family and scenario. The pinned Betamax action
+publishes one gallery per scenario and its diagnostics. An unconditional upload preserves the
+complete evidence directory, including partial outputs from a failed or timed-out tape. Cancellation
+or infrastructure failure can prevent artifact upload; rerun that job if its archive is absent.
 
 One scenario corresponds to one render invocation. The planner permits at most 19 PNG checkpoints
 plus one MP4: the action limit is 20 media files, 10 MiB per file, and 40 MiB total per invocation.
@@ -148,10 +149,20 @@ The verifier enforces the byte limits after rendering. Split an oversized scenar
 task boundary rather than dropping its checkpoints. The matrix supports up to 256 scenarios.
 
 `.github/workflows/betamax-report.yml` runs separately after rendering, with Actions read and PR
-write permissions. It uses only the pinned report action; it never checks out PR code, restores PR
-caches, or executes fixture scripts. Artifact mode groups all matrix galleries in one PR comment.
-Inline attachment mode would impose a 20-file and 40-MiB aggregate cap across the whole collection,
-so it is not used for the manual suite.
+write permissions. It runs `scripts/changed-screens.py` from the default branch and reads recordings
+only as data; it never checks out PR code, restores PR caches, or executes fixture scripts.
+
+Its PR comment names the screens that differ from the latest recording of `main` and links to one
+page with both screenshots of each. It compares the saved terminal text and styles, not pixels, and
+ignores what differs on every run: change and commit IDs, temporary folder names, and durations. A
+changed screen is something to look at, not a failure. To compare two runs yourself:
+
+```sh
+python3 scripts/changed-screens.py fetch --repository joshka/jk --run OLD_RUN --directory target/base
+python3 scripts/changed-screens.py fetch --repository joshka/jk --run NEW_RUN --directory target/head
+python3 scripts/changed-screens.py compare --base target/base --head target/head --output target/changed
+open target/changed/changed-screens.html
+```
 
 CI evidence expires after the configured 30-day retention, subject to repository policy. Permanent
 manual media belongs to the website repository's `public/assets/` directory and follows that
