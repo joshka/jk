@@ -102,15 +102,15 @@ fn list_shows_failure(state: &AppState) -> bool {
 
 /// Closes the active screen. The first one has nothing behind it, so that ends jk.
 fn close(state: &mut AppState, source: &mut JjLog) -> DispatchResult {
-    if state.pop_log_drill(source) || state.views.pop() {
+    if state.close_view(source) {
         DispatchResult::Continue
     } else {
         DispatchResult::Quit
     }
 }
 
-/// Takes one step back: out of a search, then marks, then an opened `~`, then the screen. On the
-/// first screen there is nothing left to leave.
+/// Takes one step back: out of a search, then marks, then the screen. On the first screen there is
+/// nothing left to leave.
 pub(crate) fn step_back(state: &mut AppState, source: &mut JjLog) {
     if clear_search(state) {
         return;
@@ -121,9 +121,7 @@ pub(crate) fn step_back(state: &mut AppState, source: &mut JjLog) {
         let _ = log.apply(LogAction::ClearMarks);
         return;
     }
-    if !state.pop_log_drill(source) {
-        state.views.pop();
-    }
+    state.close_view(source);
 }
 
 /// Forgets what was searched for on the active screen. Returns whether something was.

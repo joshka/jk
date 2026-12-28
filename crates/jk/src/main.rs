@@ -623,7 +623,7 @@ fn handle_input_mode_with_workspaces(
         return InputModeResult::Handled;
     }
     if matches!(state.modes.active(), Some(InputMode::JjCommand { .. })) {
-        return handle_jj_command_mode(state, command_repository, key);
+        return handle_jj_command_mode(state, source, command_repository, key);
     }
     if matches!(
         state.modes.active(),
@@ -966,6 +966,7 @@ fn handle_help_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
 
 fn handle_jj_command_mode(
     state: &mut AppState,
+    source: &mut JjLog,
     repository: Option<&Path>,
     key: KeyEvent,
 ) -> InputModeResult {
@@ -1001,7 +1002,7 @@ fn handle_jj_command_mode(
             code: KeyCode::Enter,
             ..
         } => {
-            submit_jj_command_mode(state, repository);
+            submit_jj_command_mode(state, source, repository);
             InputModeResult::Handled
         }
         KeyEvent {
@@ -1122,18 +1123,21 @@ fn edit_command_output(state: &mut AppState) {
     }
 }
 
-fn submit_jj_command_mode(state: &mut AppState, repository: Option<&Path>) {
+fn submit_jj_command_mode(state: &mut AppState, source: &mut JjLog, repository: Option<&Path>) {
     let input = match state.modes.active() {
         Some(InputMode::JjCommand { input, .. }) => input.clone(),
         _ => return,
     };
 
     // A command that has a view opens it, just as it would after `jk` in a shell.
-    if let Some(view) = root_views::view_for_input(&input, repository, &mut state.history) {
+    if let Some(opened) = root_views::view_for_input(&input, repository, &mut state.history) {
         state.modes.pop();
         state.cancel_log_refresh();
         state.reader.close();
-        state.views.push(view);
+        if let Some(log_source) = opened.log_source {
+            state.push_log_source(std::mem::replace(source, log_source));
+        }
+        state.views.push(opened.view);
         return;
     }
     match run_jj_command_mode_with_runner(state, repository, &input, crate::runner::system_runner())
@@ -3617,7 +3621,7 @@ mod tests {
         let mut state = AppState::new(log_app_view("abc123"));
         open_jj_command_mode(&mut state);
 
-        submit_jj_command_mode(&mut state, None);
+        submit_jj_command_mode(&mut state, &mut JjLog::default(), None);
 
         assert_eq!(
             state.modes.active(),

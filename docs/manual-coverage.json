@@ -2627,7 +2627,7 @@
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
       "recovery": "Return to the previous view, correct the operand or configuration, and refresh.",
       "limitations": [
-        "To see other changes, start jk with a revset."
+        "To see other changes, use `:log -r REVSET`."
       ],
       "source_anchors": [
         {
@@ -3581,7 +3581,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1312
+          "line": 1316
         }
       ],
       "scenario_ids": [
@@ -5736,32 +5736,32 @@
     },
     {
       "id": "log-revset-command-mode",
-      "title": "Run an arbitrary revset query",
-      "family": "command-mode",
+      "title": "Open a log of chosen changes",
+      "family": "log",
       "kind": "command",
       "jj_form": "jj log -r REVSET",
-      "support": "command-mode",
+      "support": "native",
       "manual_slug": "inspect",
       "entry_points": [
         ":log -r REVSET"
       ],
       "options": [],
-      "intent": "jk has no screen for this. Run it from the `:` prompt.",
+      "intent": "See only the changes that a revset selects.",
       "starting_state": "A jj repository with a working copy and visible history.",
       "affected_objects": [],
-      "result": "Shows the command's output. If it changed the repository, press `r` in the log.",
+      "result": "Opens a log of those changes. `Esc` goes back to the screen before it.",
       "verification": "Check the view title, selected object and rendered output; use Command History (g c) for the exact command.",
-      "cancel": "Escape cancels input before running; there is no foreground tool handoff.",
+      "cancel": "Escape cancels input before running, and then returns to the previous view.",
       "failure": "Read the error and Command History before retrying; jj owns repository validation.",
-      "recovery": "Inspect g c and the operation log before undoing a repository change.",
+      "recovery": "Press e to edit a command that failed, or return to the previous view.",
       "limitations": [
-        "Name the revisions, and pass `-m` where jj would open an editor."
+        "With options other than `-r`, `-n` and `-T`, jk shows what jj printed."
       ],
       "source_anchors": [
         {
-          "path": "crates/jk/src/command_mode.rs",
-          "symbol": "pub fn validate_command_mode_args",
-          "line": 143
+          "path": "crates/jk/src/root_views.rs",
+          "symbol": "pub fn view_for_input",
+          "line": 93
         }
       ],
       "scenario_ids": [

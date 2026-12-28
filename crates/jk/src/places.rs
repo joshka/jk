@@ -57,7 +57,7 @@ pub fn go(state: &mut AppState, sources: &mut AppSources<'_>, place: MenuAction)
 
 /// Closes everything that was opened from the first screen.
 fn return_to_first_screen(state: &mut AppState, source: &mut JjLog) {
-    while state.pop_log_drill(source) || state.views.pop() {}
+    while state.close_view(source) {}
 }
 
 /// Shows one of the two logs, in the first screen if that is a log.
