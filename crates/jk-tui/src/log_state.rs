@@ -748,23 +748,13 @@ fn graph_node_column(line: &str) -> Option<usize> {
         .find_map(|(index, character)| is_graph_node(character).then_some(index))
 }
 
-/// Returns whether a rendered line is a graph connector tail after an entry.
+/// Returns whether a rendered line only joins branches, with no text of the entry above it.
+///
+/// jj also draws a join beside an entry's last line of text, and that line is the entry's content.
 fn is_graph_connector_line(line: &str) -> bool {
     let line = strip_ansi(line);
-    let mut seen_graph = false;
-    let mut has_connector = false;
-
-    for character in line.trim_end().chars() {
-        if is_graph_prefix(character) {
-            seen_graph = true;
-            has_connector |= is_graph_connector(character);
-            continue;
-        }
-
-        break;
-    }
-
-    seen_graph && has_connector
+    let line = line.trim_end();
+    line.chars().any(is_graph_connector) && line.chars().all(is_graph_line)
 }
 
 /// Returns whether a character can appear before jj's elision marker in a graph line.
@@ -780,9 +770,17 @@ const fn is_graph_node(character: char) -> bool {
     matches!(character, '@' | '○' | '◆' | '×' | '◇')
 }
 
-/// Returns whether a graph-prefix character joins or closes lanes.
+/// Returns whether a character joins, crosses or closes lanes.
 const fn is_graph_connector(character: char) -> bool {
-    matches!(character, '─' | '├' | '╭' | '╮' | '╯' | '╰' | '╲' | '╱')
+    matches!(
+        character,
+        '─' | '├' | '┤' | '┬' | '┴' | '┼' | '╭' | '╮' | '╯' | '╰' | '╲' | '╱'
+    )
+}
+
+/// Returns whether a character can appear in a line that only draws the graph's lanes.
+const fn is_graph_line(character: char) -> bool {
+    matches!(character, ' ' | '│' | '╷') || is_graph_connector(character)
 }
 
 /// Returns whether an entry has detail text worth expanding inline.
@@ -1593,18 +1591,64 @@ mod tests {
     #[test]
     fn expanded_insertion_line_keeps_connector_separator_after_expansion() {
         let mut state = LogState::new(LogSnapshot::new(
-            "│ ◆  aaa\n├─╯  first\n│ ○  bbb\n│ │  second\n",
+            "│ ◆  aaa\n│ │  first\n├─╯\n│ ○  bbb\n│ │  second\n",
+            vec![
+                LogEntry::new("aaa", "111", "first\n\nbody")
+                    .with_details("body")
+                    .with_rendered_line(0),
+                LogEntry::new("bbb", "222", "second").with_rendered_line(3),
+            ],
+        ));
+
+        state.toggle_expanded();
+
+        assert_eq!(state.expanded_insertion_line(), Some(1));
+    }
+
+    /// A log whose first entry's description is on the line where its branch joins.
+    fn joined_branch() -> LogState {
+        LogState::new(LogSnapshot::new(
+            "│ ○  aaa\n├─╯  first\n○  bbb\n│  second\n",
             vec![
                 LogEntry::new("aaa", "111", "first\n\nbody")
                     .with_details("body")
                     .with_rendered_line(0),
                 LogEntry::new("bbb", "222", "second").with_rendered_line(2),
             ],
-        ));
+        ))
+    }
+
+    #[test]
+    fn matches_text_on_a_line_where_a_branch_joins() {
+        let state = joined_branch();
+
+        assert_eq!(state.matches("FIRST"), [(0, 0)]);
+        assert_eq!(state.selected_entry_end_line(), Some(1));
+    }
+
+    #[test]
+    fn expanded_details_follow_text_on_a_line_where_a_branch_joins() {
+        let mut state = joined_branch();
 
         state.toggle_expanded();
 
-        assert_eq!(state.expanded_insertion_line(), Some(0));
+        assert_eq!(state.expanded_insertion_line(), Some(1));
+    }
+
+    #[test]
+    fn lines_that_only_join_branches_are_separators() {
+        for line in [
+            "├─╯",
+            "├─┬─╯",
+            "│ ├───╮",
+            "╭─┼─╮",
+            "\u{1b}[1m├─╯\u{1b}[0m  ",
+        ] {
+            assert!(is_separator_line(line), "{line:?}");
+        }
+        for line in ["├─╯  first", "│ │  second", "├─╯  ─ dash"] {
+            assert!(!is_separator_line(line), "{line:?}");
+        }
     }
 
     fn snapshot<const N: usize>(change_ids: [&str; N]) -> LogSnapshot {
