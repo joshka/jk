@@ -38,6 +38,7 @@ Space
 Wait+Screen "mark 1/1"
 Sleep 2s
 Escape
+Sleep 300ms
 Type "k"
 Caption "Enter opens the selected change: identity, description, then its patch."
 Enter

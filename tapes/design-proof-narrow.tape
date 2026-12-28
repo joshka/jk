@@ -37,6 +37,7 @@ Screenshot target/dogfood-artifacts/betamax/design-proof-narrow-help.png
 State target/dogfood-artifacts/betamax/design-proof-narrow-help.json
 
 Escape
+Sleep 300ms
 Type "vd"
 Wait+Screen "jk  diff"
 State target/dogfood-artifacts/betamax/design-proof-narrow-diff-ready.json

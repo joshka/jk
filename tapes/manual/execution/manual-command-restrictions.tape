@@ -31,11 +31,13 @@ Screenshot target/manual/manual-command-restrictions-bookmark-blocked.png
 State target/manual/manual-command-restrictions-bookmark-blocked.json
 Sleep 2s
 Escape
+Sleep 300ms
 Type ":bookmark move demo --to @-"
 Enter
 Wait+Screen "bookmark changes are unavailable"
 Sleep 2s
 Escape
+Sleep 300ms
 Type ":bookmark delete demo"
 Enter
 Wait+Screen "bookmark changes are unavailable"
@@ -47,11 +49,13 @@ Enter
 Wait+Screen "fetch action"
 Sleep 2s
 Escape
+Sleep 300ms
 Type ":git push"
 Enter
 Wait+Screen "git push is unavailable"
 Sleep 2s
 Escape
+Sleep 300ms
 Type ":git push --dry-run"
 Enter
 Wait+Screen "git push is unavailable"
@@ -72,6 +76,7 @@ Screenshot target/manual/manual-command-restrictions-native-path.png
 State target/manual/manual-command-restrictions-native-path.json
 Sleep 2s
 Escape
+Sleep 300ms
 Escape
 Hide
 Caption ""
