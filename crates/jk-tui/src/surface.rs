@@ -475,31 +475,36 @@ pub fn band_file_headings(frame: &mut Frame<'_>, area: Rect) {
     }
 }
 
-/// Puts a short label after a row's text: the part it plays in the question being asked.
-pub fn tag_row(frame: &mut Frame<'_>, row: Rect, label: &str, hue: Hue) {
+/// Puts short labels after a row's text: the parts it plays in the question being asked.
+pub fn tag_row(frame: &mut Frame<'_>, row: Rect, tags: &[(&str, Hue)]) {
     let buffer = frame.buffer_mut();
     let end = (row.left()..row.right())
         .rev()
         .find(|x| buffer[(*x, row.y)].symbol() != " ")
         .map_or_else(|| row.left(), |x| x + 1);
-    let style = badge(hue).map(|style| match hue {
-        Hue::Blue => style.add_modifier(Modifier::BOLD),
-        _ => style,
-    });
-    let style = style.unwrap_or_else(|| Style::new().add_modifier(Modifier::REVERSED));
-    // On a narrow row the label covers the end of the text rather than losing its own.
-    let width = u16::try_from(label.len() + 2).unwrap_or(u16::MAX);
-    let start = end
+    // On a narrow row the labels cover the end of the text rather than each other.
+    let width = tags.iter().map(|(label, _)| label.len() + 3).sum::<usize>();
+    let width = u16::try_from(width.saturating_sub(1)).unwrap_or(u16::MAX);
+    let mut start = end
         .saturating_add(2)
         .min(row.right().saturating_sub(width))
         .max(row.left());
-    if start < row.right() {
-        let room = usize::from(row.right() - start);
-        // Take out the row's own style first, or a struck-out row would strike the label too.
-        for x in start..row.right().min(start.saturating_add(width)) {
-            buffer[(x, row.y)].reset();
+    // Take out the row's own style first, or a struck-out row would strike the labels too.
+    for x in start..row.right().min(start.saturating_add(width)) {
+        buffer[(x, row.y)].reset();
+    }
+    for (label, hue) in tags {
+        if start >= row.right() {
+            break;
         }
-        buffer.set_stringn(start, row.y, format!(" {label} "), room, style);
+        let style = badge(*hue).map(|style| match hue {
+            Hue::Blue => style.add_modifier(Modifier::BOLD),
+            _ => style,
+        });
+        let style = style.unwrap_or_else(|| Style::new().add_modifier(Modifier::REVERSED));
+        let room = usize::from(row.right() - start);
+        let (next, _) = buffer.set_stringn(start, row.y, format!(" {label} "), room, style);
+        start = next.saturating_add(1);
     }
 }
 
