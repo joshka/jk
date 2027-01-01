@@ -177,7 +177,7 @@ jobs:
           targets: ${{ matrix.target }}
 
       - name: Install just
-        uses: taiki-e/install-action@v2.91.8
+        uses: taiki-e/install-action@v2.91.9
         with:
           tool: just
 

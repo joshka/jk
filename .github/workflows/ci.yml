@@ -47,7 +47,7 @@ jobs:
         uses: Swatinem/rust-cache@v2.9.3
 
       - name: Install validation tools
-        uses: taiki-e/install-action@v2.91.8
+        uses: taiki-e/install-action@v2.91.9
         with:
           tool: cargo-deny,cargo-udeps,just,jj-cli@0.48.0
 
@@ -83,7 +83,7 @@ jobs:
         run: npm install --global markdownlint-cli2@0.22.1
 
       - name: Install just
-        uses: taiki-e/install-action@v2.91.8
+        uses: taiki-e/install-action@v2.91.9
         with:
           tool: just
 
