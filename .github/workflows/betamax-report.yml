@@ -71,7 +71,7 @@ jobs:
       - name: Upload the before and after page
         id: page
         if: ${{ steps.find.outputs.number != '' }}
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           path: ${{ runner.temp }}/changed/changed-screens.html
           # Unzipped, so the link opens in the browser.
