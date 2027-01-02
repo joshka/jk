@@ -110,15 +110,59 @@ fn find_line_end(text: &str, value_start: usize) -> usize {
 
 fn is_secret_key(key: &str) -> bool {
     let key = key.to_ascii_lowercase();
-    ["token", "secret", "password", "credential", "auth"]
+    ["token", "secret", "password", "credential"]
         .iter()
         .any(|needle| key.contains(needle))
+        || names_auth(&key)
         || key
             .split(|character: char| !character.is_ascii_alphanumeric())
             .any(|part| part == "key")
 }
 
+/// Returns whether a lowercase key is about authentication, rather than naming an author.
+fn names_auth(key: &str) -> bool {
+    key.match_indices("auth").any(|(index, auth)| {
+        let rest = &key[index + auth.len()..];
+        // `authorization`, `authorisation` and `authority` stay hidden.
+        !rest.starts_with("or") || rest.starts_with("ori")
+    })
+}
+
 fn is_authorization_key(key: &str) -> bool {
     let key = key.to_ascii_lowercase();
     key.contains("authorization") || key == "auth"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_authors_name_is_not_a_secret() {
+        for text in [
+            "Author   : Rae Field <rae@orchard.test> (2026-12-20 08:20:00)",
+            "\u{1b}[1mAuthor\u{1b}[0m: Rae Field",
+            "author.name=Rae",
+            "Co-authored-by: Rae Field",
+            "authors: Rae, Sam",
+        ] {
+            assert_eq!(redact_text(text), (text.to_owned(), false));
+        }
+    }
+
+    #[test]
+    fn authentication_stays_hidden() {
+        for (text, shown) in [
+            ("auth=abc", "auth=<redacted>"),
+            ("auth_token=abc", "auth_token=<redacted>"),
+            ("oauth: abc", "oauth:<redacted>"),
+            ("author_token=abc", "author_token=<redacted>"),
+            ("author_auth=abc", "author_auth=<redacted>"),
+            ("Authorization: Bearer abc", "Authorization:<redacted>"),
+            ("authorisation=abc", "authorisation=<redacted>"),
+            ("Author: Rae auth=abc", "Author: Rae auth=<redacted>"),
+        ] {
+            assert_eq!(redact_text(text), (shown.to_owned(), true));
+        }
+    }
 }
