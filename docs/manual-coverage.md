@@ -33,8 +33,8 @@ The evidence index retains these reviews and the source commit. Changing a tape 
 
 Implemented controls can still have defects. `implementation_status: partially-working` identifies
 such rows while keeping them in native coverage. For example, ordinary diff output does not produce
-recognized hunk sections, and automatic container resolution fails with tested jj 0.45.1. Their
-scenarios record the limitation or workaround; their findings describe the proposed fixes.
+recognized hunk sections. Their scenarios record the limitation or workaround; their findings describe
+the proposed fixes.
 
 The [recording pipeline](manual-recordings.md) checks repository outcomes and retains the binary,
 version metadata, logs, PNGs, state JSON, and media together. Website media is copied into the website

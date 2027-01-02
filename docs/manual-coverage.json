@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "reviewed_date": "2026-09-20",
-  "source_version": "0.4.0",
+  "reviewed_date": "2027-01-02",
+  "source_version": "0.4.1",
   "jj_version": "0.48.0",
   "scope": "Native user-facing command builders, CLI forms, interaction variants and explicit command-mode/unavailable boundaries. Generic command mode is one forwarding facility, not an implementation of every jj command.",
   "chapters": [
@@ -267,7 +267,7 @@
   "scenarios": [
     {
       "id": "audit-scope-context",
-      "title": "Check which workspace a command will change",
+      "title": "Check which workspace a command changes",
       "group": "audit",
       "tape": "tapes/manual/audit/audit-scope-context.tape",
       "tape_sha256": "10e6e9f7de35d86dd29ec01ac7af5d4f02538baf1c8192ec0dd62d65d46ecc18",
@@ -279,7 +279,7 @@
         "command-mode"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/audit-scope-context.mp4",
         "checkpoints": [
           {
@@ -307,12 +307,24 @@
             "png": "target/manual/audit-scope-context-recovered.png",
             "state": "target/manual/audit-scope-context-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "audit-scope-context",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "audit-scope-context",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "abandon-empty",
-      "title": "Remove an empty change and recover it",
+      "title": "Abandon an empty change, then undo it",
       "group": "changes",
       "tape": "tapes/manual/changes/abandon-empty.tape",
       "manual_slug": "shape-changes",
@@ -320,7 +332,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/abandon-empty.mp4",
         "checkpoints": [
           {
@@ -338,13 +350,25 @@
             "png": "target/manual/abandon-empty-undone.png",
             "state": "target/manual/abandon-empty-undone.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-empty",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-empty",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "02484eef3fc29ef4fc19506b59aebfe9a017cec1e2ba176e9e1f495bc43ee24e"
     },
     {
       "id": "abandon-probe-failure",
-      "title": "Cancel when the empty-change check fails",
+      "title": "When jk can\u2019t tell if a change is empty",
       "group": "changes",
       "tape": "tapes/manual/changes/abandon-probe-failure.tape",
       "tape_sha256": "c254c82d2ee3572dddf8f4f1cfe963135fcaf4dd5d34c72fc576457b2ad282cb",
@@ -353,7 +377,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/abandon-probe-failure.mp4",
         "checkpoints": [
           {
@@ -366,12 +390,24 @@
             "png": "target/manual/abandon-probe-failure-cancelled.png",
             "state": "target/manual/abandon-probe-failure-cancelled.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-probe-failure",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-probe-failure",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "abandon-review",
-      "title": "Review a patch before abandoning it",
+      "title": "Check what you would lose before you abandon",
       "group": "changes",
       "tape": "tapes/manual/changes/abandon-review.tape",
       "manual_slug": "shape-changes",
@@ -379,7 +415,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/abandon-review.mp4",
         "checkpoints": [
           {
@@ -402,13 +438,25 @@
             "png": "target/manual/abandon-review-restored.png",
             "state": "target/manual/abandon-review-restored.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-review",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "abandon-review",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "2bd98d6694463771f31eff92ca580db90fbd740d2c36eb0d59ba5dcb064a7bd5"
     },
     {
       "id": "change-edit-failure",
-      "title": "Inspect an immutable edit failure",
+      "title": "Read the error when a change can\u2019t be edited",
       "group": "changes",
       "tape": "tapes/manual/changes/change-edit-failure.tape",
       "manual_slug": "shape-changes",
@@ -416,7 +464,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/change-edit-failure.mp4",
         "checkpoints": [
           {
@@ -429,7 +477,19 @@
             "png": "target/manual/change-edit-failure-history.png",
             "state": "target/manual/change-edit-failure-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "change-edit-failure",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "change-edit-failure",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "514b6b0b2229a85427672a1daeff3bf665da6612a15bcc94fdf7a9f7418ea0f6"
     },
@@ -444,7 +504,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/change-lifecycle.mp4",
         "checkpoints": [
           {
@@ -467,13 +527,25 @@
             "png": "target/manual/change-lifecycle-recovered.png",
             "state": "target/manual/change-lifecycle-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "change-lifecycle",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "change-lifecycle",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "74d66e969db4aacddb94166bbd2a01ea0bb3a0835d1bbbd341c201a82827c1a4"
     },
     {
       "id": "command-alternatives",
-      "title": "Finish changes with noninteractive jj commands",
+      "title": "Commit, duplicate, revert and absorb from the prompt",
       "group": "changes",
       "tape": "tapes/manual/changes/command-alternatives.tape",
       "manual_slug": "shape-changes",
@@ -481,7 +553,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/command-alternatives.mp4",
         "checkpoints": [
           {
@@ -504,13 +576,25 @@
             "png": "target/manual/command-alternatives-absorb.png",
             "state": "target/manual/command-alternatives-absorb.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "command-alternatives",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "command-alternatives",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "f85aec13b7ce9138cb976eed196271f86d02642973a7970493421dafb9bc46dd"
     },
     {
       "id": "command-filesets",
-      "title": "Split and restore selected files",
+      "title": "Split or restore only some files",
       "group": "changes",
       "tape": "tapes/manual/changes/command-filesets.tape",
       "tape_sha256": "c59ee12b64fdb85f5f423d48c0cc5b39921d20d176e1e37e0da7aafe2bf669fe",
@@ -519,7 +603,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/command-filesets.mp4",
         "checkpoints": [
           {
@@ -542,12 +626,24 @@
             "png": "target/manual/command-filesets-retained.png",
             "state": "target/manual/command-filesets-retained.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "command-filesets",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "command-filesets",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "new-parents",
-      "title": "Create a merge from ordered parents",
+      "title": "Create a merge from marked changes",
       "group": "changes",
       "tape": "tapes/manual/changes/new-parents.tape",
       "manual_slug": "shape-changes",
@@ -555,7 +651,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/new-parents.mp4",
         "checkpoints": [
           {
@@ -573,13 +669,25 @@
             "png": "target/manual/new-parents-undone.png",
             "state": "target/manual/new-parents-undone.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "new-parents",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "new-parents",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "0559e260d42448cac19447553a4bcf4368d385df0b6c403feb0a04173687dd92"
     },
     {
       "id": "manual-cancel-refresh",
-      "title": "Replace a slow refresh and inspect a failure",
+      "title": "Interrupt a slow refresh, and see one fail",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-cancel-refresh.tape",
       "tape_sha256": "fdffb514d02b2d083249648093a92a1e43560892dd7ee59d99957be072876b19",
@@ -588,7 +696,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-cancel-refresh.mp4",
         "checkpoints": [
           {
@@ -611,12 +719,24 @@
             "png": "target/manual/manual-cancel-refresh-details.png",
             "state": "target/manual/manual-cancel-refresh-details.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-cancel-refresh",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-cancel-refresh",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-command-mode",
-      "title": "Correct command input and inspect failures",
+      "title": "Fix a mistyped command and read its output",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-mode.tape",
       "tape_sha256": "0e27c3e8d5f3efbb91b237bcfac91dd30c4c59453ae8ead14b8916ea7368c132",
@@ -626,7 +746,7 @@
         "command-mode"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-command-mode.mp4",
         "checkpoints": [
           {
@@ -649,12 +769,24 @@
             "png": "target/manual/manual-command-mode-history.png",
             "state": "target/manual/manual-command-mode-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-command-mode",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-command-mode",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-command-restrictions",
-      "title": "Use the native confirmation for bookmarks and remotes",
+      "title": "Bookmark and push commands the prompt refuses",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-command-restrictions.tape",
       "tape_sha256": "ff2c96b30a44963e5aa1bc1590b9e6370bf2462569b839b2d821b18768b1584b",
@@ -664,7 +796,7 @@
         "command-mode"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-command-restrictions.mp4",
         "checkpoints": [
           {
@@ -682,12 +814,24 @@
             "png": "target/manual/manual-command-restrictions-native-path.png",
             "state": "target/manual/manual-command-restrictions-native-path.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-command-restrictions",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-command-restrictions",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-dialog-auto",
-      "title": "Inspect automatic dialog appearance",
+      "title": "Dialogs that follow the terminal\u2019s colors",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-auto.tape",
       "tape_sha256": "e275abb0665fabe3644972c027ff4f69bc73b82f9d97d6d0c1dc5bfc7c3e3b27",
@@ -696,7 +840,7 @@
         "start"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-dialog-auto.mp4",
         "checkpoints": [
           {
@@ -714,12 +858,24 @@
             "png": "target/manual/manual-dialog-auto-help.png",
             "state": "target/manual/manual-dialog-auto-help.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-auto",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-auto",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-dialog-dark",
-      "title": "Review a preview with dark dialogs",
+      "title": "Dialogs with dark colors",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-dark.tape",
       "tape_sha256": "925973dc5ad7976586cc5ff5c6ee0c884e82d16e3ac59eab96614881feb72786",
@@ -728,7 +884,7 @@
         "start"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-dialog-dark.mp4",
         "checkpoints": [
           {
@@ -746,12 +902,24 @@
             "png": "target/manual/manual-dialog-dark-help.png",
             "state": "target/manual/manual-dialog-dark-help.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-dark",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-dark",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-dialog-light",
-      "title": "Review a preview with light dialogs",
+      "title": "Dialogs with light colors",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-dialog-light.tape",
       "tape_sha256": "581b3b672fed28a54ca47951e2825ff955d5e0d66980b0a7859be42501443a5c",
@@ -760,7 +928,7 @@
         "start"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-dialog-light.mp4",
         "checkpoints": [
           {
@@ -778,12 +946,24 @@
             "png": "target/manual/manual-dialog-light-help.png",
             "state": "target/manual/manual-dialog-light-help.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-light",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-dialog-light",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-invalid-operands",
-      "title": "Correct ambiguous source selections",
+      "title": "See which actions accept marked changes",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-invalid-operands.tape",
       "tape_sha256": "a8a8cd9136e817573e7496d8e790dbce9e7f6229c98ff0c82e55a5b86864ac5c",
@@ -793,7 +973,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-invalid-operands.mp4",
         "checkpoints": [
           {
@@ -811,12 +991,24 @@
             "png": "target/manual/manual-invalid-operands-squash.png",
             "state": "target/manual/manual-invalid-operands-squash.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-invalid-operands",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-invalid-operands",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-untinted",
-      "title": "Manual untinted",
+      "title": "What jk looks like without terminal colors",
       "group": "execution",
       "tape": "tapes/manual/execution/manual-untinted.tape",
       "tape_sha256": "ca7e673f272681dd4e439a2ce81748e813e9f616f80519e5a335211057adfb1b",
@@ -825,7 +1017,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-untinted.mp4",
         "checkpoints": [
           {
@@ -843,12 +1035,24 @@
             "png": "target/manual/manual-untinted-undo.png",
             "state": "target/manual/manual-untinted-undo.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-untinted",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-untinted",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "inspect-diff-compare",
-      "title": "Compare two revisions in every diff format",
+      "title": "Compare two revisions in each diff format",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-diff-compare.tape",
       "manual_slug": "inspect",
@@ -856,7 +1060,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-diff-compare.mp4",
         "checkpoints": [
           {
@@ -879,13 +1083,25 @@
             "png": "target/manual/inspect-diff-compare-root-color-words.png",
             "state": "target/manual/inspect-diff-compare-root-color-words.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-compare",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-compare",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "86ab799f640aa16796f31f4792815fe82ac89a248f5574c0e02791eb12618e01"
     },
     {
       "id": "inspect-diff-formats",
-      "title": "Choose the right amount of diff detail",
+      "title": "Switch the diff format",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-diff-formats.tape",
       "manual_slug": "inspect",
@@ -893,7 +1109,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-diff-formats.mp4",
         "checkpoints": [
           {
@@ -916,7 +1132,19 @@
             "png": "target/manual/inspect-diff-formats-names.png",
             "state": "target/manual/inspect-diff-formats-names.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-formats",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-formats",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "6c314f2c64ccddd8010196d9d7365fbcfcc98a9f032ce89b117997e9f6336d14"
     },
@@ -930,7 +1158,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-diff-navigate.mp4",
         "checkpoints": [
           {
@@ -953,13 +1181,25 @@
             "png": "target/manual/inspect-diff-navigate-refreshed.png",
             "state": "target/manual/inspect-diff-navigate-refreshed.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-navigate",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-diff-navigate",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "79afc81b67df4560235f3626cdb5e137c56d8659d0d2fcccf833426f746d5039"
     },
     {
       "id": "inspect-elision",
-      "title": "Open history hidden by the graph",
+      "title": "Open the changes the log leaves out",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-elision.tape",
       "manual_slug": "inspect",
@@ -967,7 +1207,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-elision.mp4",
         "checkpoints": [
           {
@@ -985,13 +1225,25 @@
             "png": "target/manual/inspect-elision-command-revset.png",
             "state": "target/manual/inspect-elision-command-revset.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-elision",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-elision",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "169d8f55aae48766c41fb16e1633e813ca60c47056e98b01f59c3482ff838c43"
     },
     {
       "id": "inspect-history",
-      "title": "Compare versions of a change",
+      "title": "See earlier versions of a change",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-history.tape",
       "manual_slug": "inspect",
@@ -1000,7 +1252,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-history.mp4",
         "checkpoints": [
           {
@@ -1023,13 +1275,25 @@
             "png": "target/manual/inspect-history-history.png",
             "state": "target/manual/inspect-history-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-history",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-history",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "8b962d36c9750e785c4710456e6e4e75df099e6334346f82acacdf4497d25bc4"
     },
     {
       "id": "inspect-log-options",
-      "title": "Choose the right amount of log detail",
+      "title": "Switch the log template",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-log-options.tape",
       "manual_slug": "inspect",
@@ -1037,7 +1301,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-log-options.mp4",
         "checkpoints": [
           {
@@ -1060,13 +1324,25 @@
             "png": "target/manual/inspect-log-options-configured.png",
             "state": "target/manual/inspect-log-options-configured.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-log-options",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-log-options",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "5e9e80e59073ddafbab3f96f9f3f94176deda9f6a45337536dd9569fbdd5fac0"
     },
     {
       "id": "inspect-operations",
-      "title": "Inspect an operation and its repository diff",
+      "title": "See what an operation changed",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-operations.tape",
       "manual_slug": "recovery",
@@ -1074,7 +1350,7 @@
         "recovery"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-operations.mp4",
         "checkpoints": [
           {
@@ -1097,13 +1373,25 @@
             "png": "target/manual/inspect-operations-returned.png",
             "state": "target/manual/inspect-operations-returned.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-operations",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-operations",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "0b9106f70379793b0b94320740c35e5befd85fe849a1c523aa752d6efbd2f202"
     },
     {
       "id": "inspect-orient",
-      "title": "Find a change and inspect working-copy status",
+      "title": "Find a change and check the working copy",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-orient.tape",
       "manual_slug": "inspect",
@@ -1111,7 +1399,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-orient.mp4",
         "checkpoints": [
           {
@@ -1134,13 +1422,25 @@
             "png": "target/manual/inspect-orient-returned.png",
             "state": "target/manual/inspect-orient-returned.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-orient",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-orient",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "fb18e583bd6f8a63542e8f220fabd641736d14d3a578ab8b2b7a2c0fb73e2e9c"
     },
     {
       "id": "inspect-read-change",
-      "title": "Inspect read change",
+      "title": "Read a change on the whole screen",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-read-change.tape",
       "tape_sha256": "30d369c4388e077d9dd5b2f15d6c48a908df2d5d1ea153bbcc5670120dc40ab4",
@@ -1149,7 +1449,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-read-change.mp4",
         "checkpoints": [
           {
@@ -1172,12 +1472,24 @@
             "png": "target/manual/inspect-read-change-next.png",
             "state": "target/manual/inspect-read-change-next.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-read-change",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-read-change",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "inspect-root-forms",
-      "title": "Open a specific view from your shell",
+      "title": "Open a screen from the shell",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-root-forms.tape",
       "manual_slug": "start",
@@ -1186,7 +1498,7 @@
         "inspect"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/inspect-root-forms.mp4",
         "checkpoints": [
           {
@@ -1209,13 +1521,25 @@
             "png": "target/manual/inspect-root-forms-full-status.png",
             "state": "target/manual/inspect-root-forms-full-status.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-root-forms",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "inspect-root-forms",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "93ba20bcc16eed7267a77eca0f4f5c25281425468e38ccaa27a7848fc8172308"
     },
     {
       "id": "command-bookmarks",
-      "title": "Manage remote bookmark tracking",
+      "title": "Track, rename and forget bookmarks",
       "group": "refs",
       "tape": "tapes/manual/refs/command-bookmarks.tape",
       "tape_sha256": "a9a3bc592acc218dea1e82cc58ecffe662ee510aa784c1ebff9a1c4c8a8aab90",
@@ -1224,7 +1548,7 @@
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/command-bookmarks.mp4",
         "checkpoints": [
           {
@@ -1247,12 +1571,24 @@
             "png": "target/manual/command-bookmarks-forgotten.png",
             "state": "target/manual/command-bookmarks-forgotten.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "command-bookmarks",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "command-bookmarks",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "refs-bookmarks",
-      "title": "Keep a bookmark on the intended change",
+      "title": "Create, move and delete a bookmark",
       "group": "refs",
       "tape": "tapes/manual/refs/refs-bookmarks.tape",
       "manual_slug": "bookmarks-remotes",
@@ -1260,7 +1596,7 @@
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/refs-bookmarks.mp4",
         "checkpoints": [
           {
@@ -1283,13 +1619,25 @@
             "png": "target/manual/refs-bookmarks-recovered.png",
             "state": "target/manual/refs-bookmarks-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "refs-bookmarks",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "refs-bookmarks",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "38d0fe21559bd51e77edfc079bf4a5fb2fa9a620a35aee5fd30eb4c15c9c3e24"
     },
     {
       "id": "refs-remotes",
-      "title": "Fetch and preview publication to a chosen remote",
+      "title": "Fetch, and preview a push",
       "group": "refs",
       "tape": "tapes/manual/refs/refs-remotes.tape",
       "manual_slug": "bookmarks-remotes",
@@ -1297,7 +1645,7 @@
         "bookmarks-remotes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/refs-remotes.mp4",
         "checkpoints": [
           {
@@ -1320,7 +1668,19 @@
             "png": "target/manual/refs-remotes-push-result.png",
             "state": "target/manual/refs-remotes-push-result.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "refs-remotes",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "refs-remotes",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "295ddac8f3be32f7459f63494b651e830a0a7bb5449ce793abe323583bcd3905"
     },
@@ -1334,7 +1694,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-branch-after.mp4",
         "checkpoints": [
           {
@@ -1357,7 +1717,19 @@
             "png": "target/manual/manual-rebase-branch-after-history.png",
             "state": "target/manual/manual-rebase-branch-after-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-after",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-after",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "6baab1f5dfb5e413daecb93290a95cbc4388e5a22755cbef7629cd6d4cd873ee"
     },
@@ -1371,7 +1743,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-branch-before.mp4",
         "checkpoints": [
           {
@@ -1394,7 +1766,19 @@
             "png": "target/manual/manual-rebase-branch-before-history.png",
             "state": "target/manual/manual-rebase-branch-before-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-before",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-before",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "ea154a062ac6992a1da84ef7f5018a0fe01cbe817d7fff637746df8b8645ec73"
     },
@@ -1408,7 +1792,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-branch-onto.mp4",
         "checkpoints": [
           {
@@ -1431,13 +1815,25 @@
             "png": "target/manual/manual-rebase-branch-onto-history.png",
             "state": "target/manual/manual-rebase-branch-onto-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-onto",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-branch-onto",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "f24a66eda6a37b1f6d2803ddc1dccd2a3d8ae772cbc6a4eab92d4c6d32bdb8d9"
     },
     {
       "id": "manual-rebase-forecast",
-      "title": "Manual rebase forecast",
+      "title": "See conflicts before you rebase, and make a merge",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-rebase-forecast.tape",
       "tape_sha256": "6a1e18f3d664b6035caedd2221c88db5d07e062d1eeb3f7112857521391557bf",
@@ -1446,7 +1842,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-forecast.mp4",
         "checkpoints": [
           {
@@ -1464,7 +1860,19 @@
             "png": "target/manual/manual-rebase-forecast-success.png",
             "state": "target/manual/manual-rebase-forecast-success.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-forecast",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-forecast",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
@@ -1477,7 +1885,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-revision-after.mp4",
         "checkpoints": [
           {
@@ -1500,7 +1908,19 @@
             "png": "target/manual/manual-rebase-revision-after-history.png",
             "state": "target/manual/manual-rebase-revision-after-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-after",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-after",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "370175ce1f3c6c4348bb9093ec7470208a9c790d08b94ede61800cee8ad95c04"
     },
@@ -1514,7 +1934,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-revision-before.mp4",
         "checkpoints": [
           {
@@ -1537,7 +1957,19 @@
             "png": "target/manual/manual-rebase-revision-before-history.png",
             "state": "target/manual/manual-rebase-revision-before-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-before",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-before",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "439aaaf3220f271679a7758b84fa6f5df7b4d4b682d79a99043c6f9c6b2e1e29"
     },
@@ -1551,7 +1983,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-revision-onto.mp4",
         "checkpoints": [
           {
@@ -1574,7 +2006,19 @@
             "png": "target/manual/manual-rebase-revision-onto-history.png",
             "state": "target/manual/manual-rebase-revision-onto-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-onto",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-revision-onto",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "76e3ed9cb4cb7ca8f2471b285bf9d7755d55c3f6b59f0b347a4c72178b18e63c"
     },
@@ -1588,7 +2032,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-source-after.mp4",
         "checkpoints": [
           {
@@ -1611,7 +2055,19 @@
             "png": "target/manual/manual-rebase-source-after-history.png",
             "state": "target/manual/manual-rebase-source-after-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-after",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-after",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "0b155c2f24e4a0c5d842b0a96c64d46f0af8d4d39b0306267a1bb135f514f4e7"
     },
@@ -1625,7 +2081,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-source-before.mp4",
         "checkpoints": [
           {
@@ -1648,7 +2104,19 @@
             "png": "target/manual/manual-rebase-source-before-history.png",
             "state": "target/manual/manual-rebase-source-before-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-before",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-before",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "af844668012db69de982e0cc56b93190d301f6303760e7ae80c18fec1da2123a"
     },
@@ -1662,7 +2130,7 @@
         "rebase"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-rebase-source-onto.mp4",
         "checkpoints": [
           {
@@ -1685,13 +2153,25 @@
             "png": "target/manual/manual-rebase-source-onto-history.png",
             "state": "target/manual/manual-rebase-source-onto-history.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-onto",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-rebase-source-onto",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "b6213f4d927e4f33fc75e3e555cc3942dc99beedd1eb006ab197101c3c3bb595"
     },
     {
       "id": "manual-restore",
-      "title": "Restore the working copy and recover its content",
+      "title": "Restore the working copy, then undo it",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-restore.tape",
       "manual_slug": "shape-changes",
@@ -1699,7 +2179,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-restore.mp4",
         "checkpoints": [
           {
@@ -1717,13 +2197,25 @@
             "png": "target/manual/manual-restore-recovered.png",
             "state": "target/manual/manual-restore-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-restore",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-restore",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "905ee011aa4a3b85913d5bdb8471df65ef60a265e2528af76fc17f405a32af64"
     },
     {
       "id": "manual-run-options-historical",
-      "title": "Rebase from an earlier operation while preserving working-copy files",
+      "title": "Rebase from an earlier operation",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-historical.tape",
       "tape_sha256": "5237dda90ab97082568fbed0494b909843cbdbcd7f0b8a0803f6264d265a9030",
@@ -1732,7 +2224,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-run-options-historical.mp4",
         "checkpoints": [
           {
@@ -1755,12 +2247,24 @@
             "png": "target/manual/manual-run-options-historical-operation-result.png",
             "state": "target/manual/manual-run-options-historical-operation-result.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-historical",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-historical",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-run-options-ignore",
-      "title": "Rebase history while leaving working-copy files unchanged",
+      "title": "Rebase without touching your files",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-ignore.tape",
       "tape_sha256": "a8d958f824e348848e7c9f3cef557d55a3267df8374f01bdf245cf9fce9292a0",
@@ -1769,7 +2273,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-run-options-ignore.mp4",
         "checkpoints": [
           {
@@ -1792,12 +2296,24 @@
             "png": "target/manual/manual-run-options-ignore-operation-result.png",
             "state": "target/manual/manual-run-options-ignore-operation-result.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-ignore",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-ignore",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-run-options-immutable",
-      "title": "Review immutable protection before overriding it",
+      "title": "Rebase an immutable change",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options-immutable.tape",
       "tape_sha256": "887b84d86e97b3cde307f0fce0a23ba975a0f24217328a319a57eea2dd34e0b4",
@@ -1806,7 +2322,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-run-options-immutable.mp4",
         "checkpoints": [
           {
@@ -1834,12 +2350,24 @@
             "png": "target/manual/manual-run-options-immutable-success.png",
             "state": "target/manual/manual-run-options-immutable-success.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-immutable",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options-immutable",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-run-options",
-      "title": "Review execution options before running",
+      "title": "Set flags for one command",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-run-options.tape",
       "manual_slug": "run-options",
@@ -1847,7 +2375,7 @@
         "run-options"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-run-options.mp4",
         "checkpoints": [
           {
@@ -1880,13 +2408,25 @@
             "png": "target/manual/manual-run-options-historical-preview.png",
             "state": "target/manual/manual-run-options-historical-preview.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-run-options",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "33f6b513a10a2fe3519cf3deee4bed5aa63fe6ebbd57145eceec1e1f51d4daa5"
     },
     {
       "id": "manual-squash-multiple",
-      "title": "Combine several sources into one change",
+      "title": "Squash several changes into one",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-squash-multiple.tape",
       "tape_sha256": "6e59fc2bad8065f6a8161097776346b970fab2bcf6b663a4202681974c681560",
@@ -1895,7 +2435,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-squash-multiple.mp4",
         "checkpoints": [
           {
@@ -1913,12 +2453,24 @@
             "png": "target/manual/manual-squash-multiple-recovered.png",
             "state": "target/manual/manual-squash-multiple-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-squash-multiple",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-squash-multiple",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "manual-squash",
-      "title": "Combine one source with an existing change",
+      "title": "Squash one change into another",
       "group": "rewrite",
       "tape": "tapes/manual/rewrite/manual-squash.tape",
       "manual_slug": "shape-changes",
@@ -1926,7 +2478,7 @@
         "shape-changes"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/manual-squash.mp4",
         "checkpoints": [
           {
@@ -1944,13 +2496,25 @@
             "png": "target/manual/manual-squash-recovered.png",
             "state": "target/manual/manual-squash-recovered.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-squash",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "manual-squash",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "0e245d671abaa10691f8de548c3c74a149aaa9d8871d1d4b7ad0c2bdf4be778e"
     },
     {
       "id": "startup-container",
-      "title": "Recover startup from a repository container",
+      "title": "Start jk in a directory that only holds workspaces",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/startup-container.tape",
       "tape_sha256": "ae4459948aa0c48b240a513586d89ad1cc9f633ee9f928a98013cb2d3dfe0d27",
@@ -1959,7 +2523,7 @@
         "start"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/startup-container.mp4",
         "checkpoints": [
           {
@@ -1977,12 +2541,24 @@
             "png": "target/manual/startup-container-workspace.png",
             "state": "target/manual/startup-container-workspace.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "startup-container",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "startup-container",
+          "field": "checkpoints[].text_style_review"
+        }
       }
     },
     {
       "id": "workspaces-inspect",
-      "title": "Inspect another workspace without switching scope",
+      "title": "Look at another workspace",
       "group": "workspaces",
       "tape": "tapes/manual/workspaces/workspaces-inspect.tape",
       "manual_slug": "workspaces",
@@ -1990,7 +2566,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/workspaces-inspect.mp4",
         "checkpoints": [
           {
@@ -2013,7 +2589,19 @@
             "png": "target/manual/workspaces-inspect-evolog.png",
             "state": "target/manual/workspaces-inspect-evolog.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-inspect",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-inspect",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "b05dabea5224723a0cf693a07525b797f9dc8376d5190fac449280c67c0642bd"
     },
@@ -2027,7 +2615,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/workspaces-lifecycle.mp4",
         "checkpoints": [
           {
@@ -2050,7 +2638,19 @@
             "png": "target/manual/workspaces-lifecycle-finished.png",
             "state": "target/manual/workspaces-lifecycle-finished.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-lifecycle",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-lifecycle",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "f31c88a84dbd7778fead2fbeaa4e418210a075253621a49dc3a9abd8ccc22b7b"
     },
@@ -2064,7 +2664,7 @@
         "workspaces"
       ],
       "recording": {
-        "status": "planned",
+        "status": "verified",
         "video": "target/manual/workspaces-stale.mp4",
         "checkpoints": [
           {
@@ -2087,7 +2687,19 @@
             "png": "target/manual/workspaces-stale-current.png",
             "state": "target/manual/workspaces-stale-current.json"
           }
-        ]
+        ],
+        "evidence_index": "docs/manual-evidence-index.json",
+        "source_commit": "caf6ec3177a78bdd1eea646de61304475febc38c",
+        "pixel_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-stale",
+          "field": "checkpoints[].pixel_review"
+        },
+        "text_style_review": {
+          "status": "reviewed",
+          "scenario_id": "workspaces-stale",
+          "field": "checkpoints[].text_style_review"
+        }
       },
       "tape_sha256": "49c2ac91c3bbae84386d437b96081e4fa725a6d45e82b0ae6800b421d1edc6a3"
     }
@@ -2133,7 +2745,7 @@
     },
     {
       "id": "startup-container",
-      "title": "Open a local repository container",
+      "title": "Start in a directory that holds workspaces",
       "family": "startup",
       "kind": "option",
       "jj_form": "jj root; jj workspace list",
@@ -2146,13 +2758,13 @@
       "intent": "Open jk in a directory that holds workspaces but has no working copy itself.",
       "starting_state": "A local jj outer container with no working-copy commit and at least one registered child workspace under its repository root.",
       "affected_objects": [],
-      "result": "jk should open the workspace named `default`, or the first one by name. In 0.4.0 it finds neither.",
-      "verification": "Observe the no-working-copy result from bare jk, then quit and run jk -R default; status must show the child working copy and workspace inspection must list it.",
+      "result": "Opens the workspace named `default`, or the first one by name.",
+      "verification": "Run bare jk in the container. The header names the child workspace, g s shows its working copy, and g w lists it.",
       "cancel": "Quit jk and restart with different startup arguments; a startup argument is not an in-app draft.",
       "failure": "Argument or initial-load failures may occur before the UI or Command History exists; read stderr in the launching terminal.",
-      "recovery": "From the container, run jk -R default or change into the intended child workspace before launching.",
+      "recovery": "To open a different workspace, quit and run jk -R PATH.",
       "limitations": [
-        "Use `jk -R PATH` with a workspace directory for now.",
+        "To open a different workspace, use `jk -R PATH`.",
         "jk only looks inside this directory."
       ],
       "source_anchors": [
@@ -2167,8 +2779,7 @@
       ],
       "finding_ids": [
         "UX-18"
-      ],
-      "implementation_status": "partially-working"
+      ]
     },
     {
       "id": "dialog-theme",
