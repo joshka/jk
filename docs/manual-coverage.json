@@ -3581,7 +3581,7 @@
         {
           "path": "crates/jk/src/main.rs",
           "symbol": "fn execute_new_action",
-          "line": 1316
+          "line": 1324
         }
       ],
       "scenario_ids": [
