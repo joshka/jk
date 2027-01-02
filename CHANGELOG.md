@@ -5,6 +5,17 @@ Entries are grouped by user workflow and release impact instead of following the
 
 ## Unreleased
 
+## 0.4.1 - 2027-01-02
+
+### Other
+
+- Show every label on a changed row ([#103](https://github.com/joshka/jk/pull/103))
+- Find text on log lines where a branch joins ([#102](https://github.com/joshka/jk/pull/102))
+- Add scrollbars to every scrolling region ([#97](https://github.com/joshka/jk/pull/97))
+- Start a new search when / is pressed again ([#100](https://github.com/joshka/jk/pull/100))
+- Find the workspace from a container without a working copy ([#104](https://github.com/joshka/jk/pull/104))
+- Open the log from the command prompt, and ignore case in every search ([#107](https://github.com/joshka/jk/pull/107))
+
 ## 0.4.0 - 2026-12-27
 
 This release redesigns every screen and changes many keys. The selected change now stays in view
