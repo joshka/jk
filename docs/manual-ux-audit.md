@@ -9,12 +9,13 @@ The native previews make many mutations reviewable, but several show only commit
 failed input, or leave users without a clear next step. This audit proposes changes; it does not
 implement them.
 
-## Status in 0.4.0
+## Status in 0.4.1
 
-The findings below were recorded against 0.3.0. This is where each stands in the released 0.4.0, from
-running it with jj 0.48.0. UX-08 was checked in the source only.
+The findings below were recorded against 0.3.0. This is where each stands in the released 0.4.1.
+UX-18 was checked again in 0.4.1. The others were checked in 0.4.0 with jj 0.48.0, and the 0.4.1
+changes don't touch them. UX-08 was checked in the source only.
 
-| Finding | State    | In 0.4.0                                                                                                                                                           |
+| Finding | State    | In 0.4.1                                                                                                                                                           |
 | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | UX-01   | open     | Editors, merge tools and password prompts still need a separate terminal.                                                                                          |
 | UX-02   | open     | Push still stops at a dry run.                                                                                                                                     |
@@ -33,7 +34,7 @@ running it with jj 0.48.0. UX-08 was checked in the source only.
 | UX-15   | open     | Output has no sideways scrolling, so long lines are cut off.                                                                                                       |
 | UX-16   | fixed    | Esc goes back one step on every screen and never quits.                                                                                                            |
 | UX-17   | narrowed | jk's own reader moves by hunk and file in every change. In jj's own diff (v d), hunk keys do nothing, and the Git format has no file list.                         |
-| UX-18   | open     | jk still does not find a workspace from a container without a working copy. Use jk -R with a workspace directory.                                                  |
+| UX-18   | fixed    | jk opens the workspace named default, or the first one by name.                                                                                                    |
 
 ## Evidence and review method
 

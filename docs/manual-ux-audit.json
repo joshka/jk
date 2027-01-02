@@ -61,7 +61,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "Editors and merge tools need another terminal",
         "note": "Commands run from jk can't open an editor, a merge tool or a password prompt. Run them in another terminal, then press `r`."
@@ -110,7 +110,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "jk can\u2019t push",
         "note": "jk shows what a push would send, but can't send it. Run `jj git push --bookmark NAME` in another terminal."
@@ -186,7 +186,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "Squash and restore can\u2019t take part of a change",
         "note": "Both take whole changes. To move or restore some files, name them at the prompt, such as `:squash --from @ --into @- src/queue.rs`."
@@ -387,7 +387,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "narrowed",
         "title": "Restore shows only IDs, and marks stay after a merge",
         "note": "The restore dialog shows only commit IDs. After New makes a merge, the marks stay, so press `Esc` before the next action."
@@ -439,7 +439,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "The abandon diff ignores your diff format",
         "note": "The diff you open from the abandon question is in Git format, even if you configured another one."
@@ -707,7 +707,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "narrowed",
         "title": "Rebase only offers changes in the log",
         "note": "To use a destination that isn't there, start jk with a wider log, such as `jk log -r 'all()'`, or run `:rebase`."
@@ -765,7 +765,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "Operation errors are hidden",
         "note": "If jk can't read an operation, the screen doesn't say so. Run `jj op show` in a terminal to see the error."
@@ -826,7 +826,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "The log doesn\u2019t refresh after a : command",
         "note": "Press `r` after a `:` command that changes the repository."
@@ -896,7 +896,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "A failed workspace action loses what you typed",
         "note": "If adding or renaming a workspace fails, you have to type it again. The error is in command history (`g c`)."
@@ -1164,7 +1164,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "The prompt doesn\u2019t say which workspace it uses",
         "note": "`:` and `!` run in the workspace jk started in, even while you're looking at another one. To work in another, start jk with `-R`."
@@ -1212,7 +1212,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "The prompt only edits at the end",
         "note": "In the `:` and `!` prompts, you can only add or delete at the end of the line."
@@ -1557,7 +1557,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "open",
         "title": "Long output lines are cut off",
         "note": "Output doesn't scroll sideways. Widen the window to see more of a line."
@@ -1755,7 +1755,7 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
+        "version": "0.4.1",
         "state": "narrowed",
         "title": "jj\u2019s own diff can\u2019t move by hunk",
         "note": "In jj's own diff (`v d`), hunk keys do nothing, and file keys don't work in Git format. Open the change with `d` to move by file or hunk."
@@ -1810,10 +1810,10 @@
         }
       ],
       "release_status": {
-        "version": "0.4.0",
-        "state": "open",
-        "title": "jk can\u2019t open a directory that only holds workspaces",
-        "note": "In a directory that holds workspaces but has no working copy itself, start jk with `jk -R` and a workspace directory."
+        "version": "0.4.1",
+        "state": "fixed",
+        "title": "jk couldn\u2019t open a directory that only holds workspaces",
+        "note": "In a directory that only holds workspaces, jk opens the one named `default`, or the first by name."
       }
     }
   ],
