@@ -154,8 +154,8 @@ only as data; it never checks out PR code, restores PR caches, or executes fixtu
 
 Its PR comment names the screens that differ from the latest recording of `main` and links to one
 page with both screenshots of each. It compares the saved terminal text and styles, not pixels, and
-ignores what differs on every run: change and commit IDs, temporary folder names, and durations. A
-changed screen is something to look at, not a failure. To compare two runs yourself:
+ignores what differs between runs: change and commit IDs, temporary folder names, durations, and
+ages. A changed screen is something to look at, not a failure. To compare two runs yourself:
 
 ```sh
 python3 scripts/changed-screens.py fetch --repository joshka/jk --run OLD_RUN --directory target/base

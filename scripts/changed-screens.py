@@ -35,7 +35,11 @@ IDENTIFIER = re.compile(
     r"|(?<=\d\d:\d\d:\d\d )[0-9a-f]{1,8}(?![A-Za-z0-9])"
     r"|(?<= change )[k-z]{1,8}(?= *$)"
 )
-DURATION = re.compile(r"\b\d+(?:\.\d+)? (?:us|ms|s)\b")
+# Demo repositories have fixed dates, so "11 months ago" becomes "1 year ago" without a change.
+DURATION = re.compile(
+    r"\b\d+(?:\.\d+)? (?:us|ms|s)\b"
+    r"|\b\d+ (?:second|minute|hour|day|week|month|year)s? ago\b"
+)
 TEMPORARY = re.compile(r"\.([A-Za-z0-9]{6})(?=/|$)")
 
 
@@ -216,7 +220,7 @@ def markdown(result, run_url, page_url=None, baseline_url=None):
     elif changes:
         title = f"{count(len(changes), 'screen')} changed"
     else:
-        title = "No screens changed"
+        title = "No recorded screens changed"
     if failed:
         title += f", {count(len(failed), 'recording')} failed"
     parts = [MARKER, f"### {title}", ""]

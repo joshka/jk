@@ -53,7 +53,19 @@ State target/manual/inspect-read-change-next.json
 Sleep 2s
 Type "K"
 Wait+Screen "Experiment with forecast caching"
-Caption "Escape returns to the log. Reading changes nothing."
+Caption "/ finds text in the change, in capitals or not."
+Type "/"
+Type "map"
+Enter
+Wait+Screen "new Map"
+Sleep 1s
+Screenshot target/manual/inspect-read-change-search.png
+State target/manual/inspect-read-change-search.json
+Sleep 2s
+Caption "Escape clears the search, then returns to the log. Reading changes nothing."
+Escape
+Wait+Screen "Esc back"
+Sleep 1s
 Escape
 Wait+Screen "enter read"
 Sleep 2s

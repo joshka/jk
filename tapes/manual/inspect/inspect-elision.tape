@@ -47,17 +47,16 @@ Wait+Screen "Configure request timeouts"
 Sleep 2s
 Backspace
 Wait+Screen /~/
-Caption "For an arbitrary revset, command mode retains ordinary jj log output."
+Caption ":log opens a log of any revset, with the same keys and menus."
 Type ":"
-Type "log -r 'all()' --no-graph"
+Type "log -r 'all()'"
 Enter
-Wait+Screen "$ jj log -r"
 Wait+Screen "Document the forecast service"
 Sleep 2500ms
 Screenshot target/manual/inspect-elision-command-revset.png
 State target/manual/inspect-elision-command-revset.json
-Caption "Backspace returns from retained command output to the same native log."
-Backspace
+Caption "Escape returns to the earlier log, with its own revset."
+Escape
 Wait+Screen "Experiment with forecast caching"
 Wait+Screen /~/
 Sleep 2s
