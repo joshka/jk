@@ -63,6 +63,7 @@ mod menus;
 mod mutation_preview;
 mod mutations;
 mod operation_log;
+mod pacing;
 mod paste;
 mod places;
 mod reader;
@@ -201,7 +202,7 @@ fn main() -> Result<()> {
 ///
 /// The view remains responsible for state transitions and rendering. This loop only translates
 /// terminal events, performs I/O requested by the view, and redraws when input or terminal resize
-/// events can change the screen.
+/// events can change the screen. Waiting repeats of a movement key share one drawing.
 fn run_terminal(
     app: AppView,
     mut source: JjLog,
@@ -235,6 +236,7 @@ fn run_terminal(
     let _terminal_restore = TerminalRestore;
     paste::enable()?;
     let mut needs_redraw = true;
+    let mut held_event = None;
     let mut state = AppState::with_history(app, history);
     state.reader.set_repository(command_repository.clone());
 
@@ -247,7 +249,7 @@ fn run_terminal(
         }
 
         if needs_redraw {
-            terminal.draw(|frame| render_app(frame, &mut state))?;
+            pacing::draw(&mut terminal, |frame| render_app(frame, &mut state))?;
             needs_redraw = false;
         }
 
@@ -255,13 +257,13 @@ fn run_terminal(
         let timeout = state
             .toast_timeout()
             .map_or(refresh_poll, |toast| toast.min(refresh_poll));
-        if !event::poll(timeout)? {
+        if held_event.is_none() && !event::poll(timeout)? {
             needs_redraw = state.toast_redraw_due();
             state.reader.ask(state.views.active());
             state.ask_forecast(&source);
             continue;
         }
-        let event = event::read()?;
+        let event = held_event.take().map_or_else(event::read, Ok)?;
 
         match event {
             Event::Key(_) | Event::Paste(_) => {
@@ -284,6 +286,12 @@ fn run_terminal(
                     remotes: remotes_source,
                 };
                 let keys = match event {
+                    Event::Key(key) if pacing::can_share_drawing(&state, key) => {
+                        let waiting = || event::poll(Duration::ZERO)?.then(event::read).transpose();
+                        let (presses, next) = pacing::count_presses(key, waiting)?;
+                        held_event = next;
+                        vec![key; presses]
+                    }
                     Event::Key(key) => vec![key],
                     Event::Paste(text) => paste::receive(&mut state, &text),
                     _ => Vec::new(),
@@ -2115,7 +2123,8 @@ struct TerminalRestore;
 
 impl Drop for TerminalRestore {
     fn drop(&mut self) {
-        // The terminal is given back even if it can't be told about pastes any more.
+        // The terminal is given back even if it can't be told about frames and pastes any more.
+        let _ = pacing::end_frame(&mut io::stdout());
         let _ = paste::disable();
         ratatui::restore();
     }
