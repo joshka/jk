@@ -116,7 +116,7 @@ jobs:
           path: target/manual-build/
 
       - name: Install jj
-        uses: taiki-e/install-action@v2.91.8
+        uses: taiki-e/install-action@v2.91.9
         with:
           tool: jj-cli@0.48.0
 
