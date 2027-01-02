@@ -205,9 +205,9 @@ impl WorkspaceLifecycleDialog {
             Paragraph::new(Line::from(Span::styled(
                 format!("  {}", self.kind.title()),
                 styles::dialog_accent(),
-            )))
-            .style(styles::dialog()),
-            Rect::new(panel.x, panel.y, panel.width, 2.min(panel.height)),
+            ))),
+            // The panel has already filled this row with the title's color.
+            Rect::new(panel.x, panel.y, panel.width, 1.min(panel.height)),
         );
         let inner = Rect::new(
             panel.x + 2,

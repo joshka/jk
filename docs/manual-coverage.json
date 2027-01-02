@@ -257,7 +257,7 @@
     },
     {
       "path": "crates/jk/src/command_mode.rs",
-      "sha256": "0b100fe254ff6655ce20a9c0118b689c5f8ed150a95532a81d14bcf862cc3d79"
+      "sha256": "1d691d55c0a183b4c1f8ee7d9e91c52290f541e77359b90fc603c52a96541c12"
     },
     {
       "path": "crates/jk/src/run_options.rs",

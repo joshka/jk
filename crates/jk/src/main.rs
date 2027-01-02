@@ -3725,7 +3725,7 @@ mod tests {
             SequencedRunner::successes(vec![]),
         )
         .expect_err("real push should be unavailable");
-        assert!(push.contains("bookmark view's P action"));
+        assert!(push.contains("bookmark view's push action (g b, then a p)"));
     }
 
     #[test]
