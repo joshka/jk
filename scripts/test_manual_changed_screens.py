@@ -44,6 +44,11 @@ class ChangedScreens(unittest.TestCase):
         ], styles=[{"bold": True}, {}], folder="Qr7tUv")
         self.assertEqual(self.kinds(), [])
 
+    def test_ignores_how_long_ago_a_fixed_date_was(self):
+        self.record("base", ["x default@ 11 months ago, done           █"])
+        self.record("head", ["x default@ 1 year ago, done              █"])
+        self.assertEqual(self.kinds(), [])
+
     def test_reports_changed_text_with_the_original_lines(self):
         self.record("base", ["same", "old label"])
         self.record("head", ["same", "new label"])
@@ -83,7 +88,7 @@ class ChangedScreens(unittest.TestCase):
         self.record("base", ["a"])
         self.record("head", ["a"])
         result = self.compare()
-        self.assertIn("### No screens changed", screens.markdown(result, "run", "page", "base"))
+        self.assertIn("### No recorded screens changed", screens.markdown(result, "run", "page", "base"))
         self.assertIn("### Nothing to compare", screens.markdown(result, "run", "page"))
 
 

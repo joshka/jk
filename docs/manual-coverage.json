@@ -987,7 +987,7 @@
           }
         ]
       },
-      "tape_sha256": "169d8f55aae48766c41fb16e1633e813ca60c47056e98b01f59c3482ff838c43"
+      "tape_sha256": "e0cbd9b17acd68f1995bfac406068b9a24f4d1d62b5a24ec04e24880a9d4501c"
     },
     {
       "id": "inspect-history",
@@ -1143,7 +1143,7 @@
       "title": "Inspect read change",
       "group": "inspect",
       "tape": "tapes/manual/inspect/inspect-read-change.tape",
-      "tape_sha256": "30d369c4388e077d9dd5b2f15d6c48a908df2d5d1ea153bbcc5670120dc40ab4",
+      "tape_sha256": "f755bf533e7e6d14f62078880abcc30b682c4bcc46d21dbb90a6cda3ba3b07cf",
       "manual_slug": "inspect",
       "manual_slugs": [
         "inspect"
@@ -1171,6 +1171,11 @@
             "id": "inspect-read-change-next",
             "png": "target/manual/inspect-read-change-next.png",
             "state": "target/manual/inspect-read-change-next.json"
+          },
+          {
+            "id": "inspect-read-change-search",
+            "png": "target/manual/inspect-read-change-search.png",
+            "state": "target/manual/inspect-read-change-search.json"
           }
         ]
       }
