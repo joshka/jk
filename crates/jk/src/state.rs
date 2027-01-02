@@ -120,7 +120,8 @@ pub struct AppState {
     pub(crate) refreshes: LogRefreshRunner,
     pub(crate) reader: crate::reader::Reader,
     pub(crate) forecaster: crate::forecast::Forecaster,
-    log_source_stack: Vec<JjLog>,
+    /// The source of each log that another covers, with how many views were open under the other.
+    covered_log_sources: Vec<(usize, JjLog)>,
     toast: Option<Toast>,
 }
 
@@ -138,7 +139,7 @@ impl AppState {
             refreshes: LogRefreshRunner::default(),
             reader: crate::reader::Reader::default(),
             forecaster: crate::forecast::Forecaster::default(),
-            log_source_stack: Vec::new(),
+            covered_log_sources: Vec::new(),
             toast: None,
         }
     }
@@ -180,8 +181,25 @@ impl AppState {
         }
     }
 
+    /// Keeps the source of the log so far. Call before pushing a log that has its own; closing that
+    /// log gives this one back.
     pub(crate) fn push_log_source(&mut self, source: JjLog) {
-        self.log_source_stack.push(source);
+        self.covered_log_sources.push((self.views.len(), source));
+    }
+
+    /// Closes the active view, and gives back the log source it replaced if it had its own. Returns
+    /// whether there was another view to go back to.
+    pub(crate) fn close_view(&mut self, source: &mut JjLog) -> bool {
+        if !self.views.pop() {
+            return false;
+        }
+        if let Some((_, covered)) = self
+            .covered_log_sources
+            .pop_if(|(depth, _)| *depth == self.views.len())
+        {
+            *source = covered;
+        }
+        true
     }
 
     /// Retires background work before an arbitrary command may change repository state.
@@ -192,24 +210,9 @@ impl AppState {
         }
     }
 
-    /// Whether the active view is a log that was opened from a `~` in another.
-    pub(crate) fn can_pop_log_drill(&self) -> bool {
-        self.views.active_is_log_with_log_parent() && !self.log_source_stack.is_empty()
-    }
-
+    /// Closes a log that was opened from another, such as from a `~` in it.
     pub(crate) fn pop_log_drill(&mut self, source: &mut JjLog) -> bool {
-        if !self.can_pop_log_drill() {
-            return false;
-        }
-        let Some(previous_source) = self.log_source_stack.pop() else {
-            return false;
-        };
-        if !self.views.pop() {
-            self.log_source_stack.push(previous_source);
-            return false;
-        }
-        *source = previous_source;
-        true
+        self.views.active_is_log_with_log_parent() && self.close_view(source)
     }
 
     /// Shows a short-lived completion notice without changing the active view's persistent chrome.
@@ -317,7 +320,6 @@ impl ViewStack {
             )
     }
 
-    #[cfg(test)]
     pub(crate) const fn len(&self) -> usize {
         self.views.len()
     }
@@ -474,6 +476,31 @@ pub enum InputModeResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{diff_app_view, log_app_view};
+
+    #[test]
+    fn closing_a_log_gives_back_the_source_of_the_one_it_covered() {
+        let first = JjLog::default();
+        let mut state = AppState::new(log_app_view("aaa"));
+        state.views.push(diff_app_view("aaa"));
+        // A log over the diff, and another diff over that.
+        state.push_log_source(first.clone());
+        state.views.push(log_app_view("bbb"));
+        state.views.push(diff_app_view("bbb"));
+        let typed = JjLog::default().with_revset("bbb");
+        let mut source = typed.clone();
+
+        assert!(state.close_view(&mut source));
+        assert_eq!(source, typed);
+
+        assert!(state.close_view(&mut source));
+        assert_eq!(source, first);
+        assert_eq!(state.views.active(), &diff_app_view("aaa"));
+
+        assert!(state.close_view(&mut source));
+        assert!(!state.close_view(&mut source));
+        assert_eq!(source, first);
+    }
 
     #[test]
     fn toast_expires_at_its_deadline() {

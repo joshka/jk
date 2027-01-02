@@ -6,6 +6,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
+use jk_tui::ansi_text::{fold_case, strip_ansi};
 use jk_tui::change::{Change, TEMPLATE};
 use jk_tui::chrome::{ViewChrome, render_help_overlay};
 use jk_tui::command_discovery::{BindingContext, MenuAction, hints};
@@ -557,7 +558,7 @@ impl Reader {
                         .current
                         .and_then(|index| lines.get(index))
                         .and_then(|line| line.checked_sub(self.scroll));
-                    surface::mark_matches(frame, body, &search.query, current);
+                    surface::mark_matches_in_any_case(frame, body, &search.query, current);
                 }
                 rows
             }
@@ -581,9 +582,10 @@ fn matching_lines(text: &str, query: &str) -> Vec<usize> {
     if query.is_empty() {
         return Vec::new();
     }
+    let query = fold_case(query);
     text.lines()
         .enumerate()
-        .filter(|(_, line)| jk_tui::ansi_text::strip_ansi(line).contains(query))
+        .filter(|(_, line)| fold_case(&strip_ansi(line)).contains(&query))
         .map(|(index, _)| index)
         .collect()
 }
@@ -692,8 +694,8 @@ mod tests {
     #[test]
     fn search_goes_to_each_match_and_around() {
         let mut reader = reader();
-        // Colors inside the text don't hide it.
-        press(&mut reader, "/line 4\n");
+        // Neither colors inside the text nor capitals hide it.
+        press(&mut reader, "/LINE 4\n");
         assert!(
             reader
                 .search_hints()

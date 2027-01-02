@@ -29,3 +29,34 @@ pub fn strip_ansi(text: &str) -> String {
 
     stripped
 }
+
+/// Text to compare in any case, with every character at the byte it was at.
+///
+/// A character keeps its case if its lowercase has another length, so a place found in the result
+/// is the same place in the text.
+#[must_use]
+pub fn fold_case(text: &str) -> String {
+    text.chars()
+        .map(|character| {
+            let mut lower = character.to_lowercase();
+            match (lower.next(), lower.next()) {
+                (Some(lower), None) if lower.len_utf8() == character.len_utf8() => lower,
+                _ => character,
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folding_case_keeps_every_place() {
+        assert_eq!(fold_case("Parser É ß"), "parser é ß");
+        // Lowercase would be a byte longer or shorter.
+        for kept in ["İ", "\u{212a}"] {
+            assert_eq!(fold_case(kept), kept);
+        }
+    }
+}

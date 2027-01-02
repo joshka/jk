@@ -3,10 +3,10 @@ use std::path::Path;
 use clap::Parser;
 use color_eyre::eyre::eyre;
 use jk_cli::{
-    BookmarkSnapshot, DiffQuery, EvologQuery, JjBookmarks, JjDiff, JjLog, JjShow, JjStatus,
-    JjWorkspaces, OperationQuery, ShowQuery, StatusQuery,
+    BookmarkSnapshot, DiffQuery, EvologQuery, JjBookmarks, JjCommandRunner, JjDiff, JjLog, JjShow,
+    JjStatus, JjWorkspaces, OperationQuery, ShowQuery, StatusQuery,
 };
-use jk_core::{CommandHistory, CommandSource, SourceAction, SourceView};
+use jk_core::{CommandHistory, CommandSource, JjCommandSpec, SourceAction, SourceView};
 use jk_tui::bookmark_view::{BookmarkRow, BookmarkView, BookmarkViewSnapshot};
 use jk_tui::diff_view::DiffView;
 use jk_tui::log_view::LogView;
@@ -78,23 +78,34 @@ pub fn root_view(
     })
 }
 
+/// A view opened from the `:` prompt.
+#[derive(Debug)]
+pub struct OpenedView {
+    pub(crate) view: AppView,
+    /// What a log is loaded from, to use for as long as it is open.
+    pub(crate) log_source: Option<JjLog>,
+}
+
 /// The view for a command typed at the `:` prompt, if it has one.
 ///
-/// A log needs its own source to refresh from, and the prompt has nowhere to keep that, so its
-/// output is shown as it is. So is anything jk's own command line doesn't take.
+/// The output of anything jk's own command line doesn't take is shown as it is. So is the log of
+/// another repository, because what is done to a change in the log is done in this one.
 pub fn view_for_input(
     input: &str,
     repository: Option<&Path>,
     history: &mut CommandHistory,
-) -> Option<AppView> {
+) -> Option<OpenedView> {
     let mut argv = parse_jj_command_args(input).ok()?;
     if argv.first().is_none_or(|first| first != "jj") {
         argv.insert(0, "jj".to_owned());
     }
     let mut args = Args::try_parse_from(argv).ok()?;
-    if matches!(args.command, None | Some(Command::Log(_))) {
-        return None;
-    }
+    let is_log = match args.command {
+        None => return None,
+        Some(Command::Log(_)) if args.repository.is_some() => return None,
+        Some(Command::Log(_)) => true,
+        Some(_) => false,
+    };
     if args.repository.is_none() {
         args.repository = repository.map(Path::to_owned);
     }
@@ -104,7 +115,10 @@ pub fn view_for_input(
         // The command runs again to show its output, and one line in the history is enough.
         *history = before;
     }
-    view.ok()
+    Some(OpenedView {
+        view: view.ok()?,
+        log_source: is_log.then(|| args.log_source()),
+    })
 }
 
 fn root_operation_view(
@@ -158,12 +172,28 @@ fn root_bookmarks_view(
     AppView::Bookmarks { view }
 }
 
+/// Records the commands that load a log.
+///
+/// The first is the one that was asked for. jk then runs it again to learn which change is on each
+/// line, and command history lists that with jk's own reads.
+struct LogRunner<'a> {
+    history: &'a mut CommandHistory,
+    asked: Asked,
+}
+
+impl JjCommandRunner for LogRunner<'_> {
+    fn run(&mut self, spec: &JjCommandSpec) -> std::io::Result<std::process::Output> {
+        let asked = std::mem::replace(&mut self.asked, Asked::InShell);
+        recording_runner(self.history, asked.source(SourceView::Log)).run(spec)
+    }
+}
+
 fn root_log_view(
     source: &JjLog,
     asked: Asked,
     history: &mut CommandHistory,
 ) -> color_eyre::Result<AppView> {
-    let mut runner = recording_runner(history, asked.source(SourceView::Log));
+    let mut runner = LogRunner { history, asked };
     let entries = source.load_with_runner(&mut runner)?;
     Ok(AppView::Log(LogView::new(entries)))
 }
@@ -276,8 +306,9 @@ mod tests {
     fn only_commands_with_a_screen_open_one_from_the_prompt() {
         let mut history = CommandHistory::default();
         for input in [
-            "log",
-            "log -r @",
+            "log --no-graph",
+            "log -R elsewhere",
+            "-R elsewhere log",
             "describe -m x",
             "status '",
             "evolog --no-graph",
@@ -295,13 +326,55 @@ mod tests {
         let mut history = CommandHistory::default();
         let missing = Path::new("/nonexistent/repository");
         let view = view_for_input("jj status", Some(missing), &mut history);
-        assert!(matches!(view, Some(AppView::Status { .. })));
+        let view = view.expect("a view");
+        assert!(matches!(view.view, AppView::Status { .. }));
+        assert_eq!(view.log_source, None);
         let record = history.records().next().expect("a record");
         assert_eq!(record.source.action, SourceAction::UserJjCommand);
 
         // This one has nothing to show without its output, so it runs again as plain output.
         assert!(view_for_input("evolog", Some(missing), &mut history).is_none());
         assert_eq!(history.records().count(), 1);
+    }
+
+    #[test]
+    fn a_typed_log_opens_with_its_own_source() {
+        let repository =
+            std::env::temp_dir().join(format!("jk-typed-log-test-{}", std::process::id()));
+        std::fs::create_dir(&repository).expect("fixture directory");
+        let init = std::process::Command::new("jj")
+            .args(["git", "init", "."])
+            .current_dir(&repository)
+            .output()
+            .expect("jj");
+        let mut history = CommandHistory::default();
+        let opened = view_for_input("log -r 'root()'", Some(&repository), &mut history);
+        let failed = view_for_input("log -r missing", Some(&repository), &mut history);
+        std::fs::remove_dir_all(&repository).expect("remove fixture");
+        assert!(init.status.success());
+
+        let opened = opened.expect("a log");
+        let AppView::Log(log) = opened.view else {
+            panic!("log view");
+        };
+        assert!(
+            log.selected_change_id()
+                .is_some_and(|id| id.starts_with("zzzz"))
+        );
+        let source = JjLog::default()
+            .with_repository(&repository)
+            .with_revset("root()");
+        assert_eq!(opened.log_source, Some(source));
+
+        // The error is shown as the output of the command, which then runs and is recorded.
+        assert!(failed.is_none());
+        let actions = history.records().map(|record| &record.source.action);
+        let mut actions = actions.collect::<Vec<_>>();
+        actions.sort_by_key(|action| **action != SourceAction::UserJjCommand);
+        assert_eq!(
+            actions,
+            [&SourceAction::UserJjCommand, &SourceAction::InitialLoad]
+        );
     }
 
     #[test]

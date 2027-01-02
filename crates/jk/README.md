@@ -61,7 +61,6 @@ Current limitations:
 
 - Command History lasts for the current session.
 - Rebase and squash choose destinations from the visible log.
-- Search is case-sensitive.
 - Squash and restore operate on whole changes; fileset and hunk selection remain planned.
 - Native commit, split, absorb, resolve, and foreground editor/tool handoff remain planned.
   Captured command modes do not provide an interactive terminal to child processes.

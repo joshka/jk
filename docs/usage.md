@@ -210,8 +210,9 @@ Press `:` to run a direct `jj` command without leaving the TUI:
 :describe -m "new message" @
 ```
 
-A command that has a screen, such as `:status` or `:op log`, opens it. Any other shows what it
-printed.
+A command that has a screen, such as `:status`, `:log`, or `:op log`, opens it. Any other shows what
+it printed, and so does one with an option that `jk` itself doesn't take, such as `:log --no-graph`.
+`:log -R` also shows what it printed, because actions in the log apply to the open repository.
 
 Command mode accepts an optional `jj` prefix. It parses argv-like input, does not invoke a shell,
 captures stdout and stderr, and records the result in Command History.
