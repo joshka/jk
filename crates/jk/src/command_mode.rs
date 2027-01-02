@@ -145,16 +145,21 @@ pub fn validate_command_mode_args(argv: &[String]) -> std::result::Result<(), St
         return Ok(());
     };
 
+    let bookmark = |action: &str, keys: &str| {
+        Err(format!(
+            "bookmark changes are unavailable in command mode; use the bookmark view's {action} action (g b, then {keys})"
+        ))
+    };
     match (family, action) {
-        ("bookmark" | "b", "create" | "c" | "move" | "m" | "delete" | "d") => Err(
-            "bookmark changes are unavailable in command mode; use the bookmark view's B action"
+        ("bookmark" | "b", "create" | "c") => bookmark("create", "a c"),
+        ("bookmark" | "b", "move" | "m") => bookmark("move", "a m"),
+        ("bookmark" | "b", "delete" | "d") => bookmark("delete", "a d"),
+        ("git", "fetch") => Err(
+            "use the bookmark view's fetch action (g b, then a f) to confirm jj git fetch"
                 .to_owned(),
         ),
-        ("git", "fetch") => {
-            Err("use the bookmark view's fetch action (g b, then a f) to confirm jj git fetch".to_owned())
-        }
         ("git", "push") => Err(
-            "git push is unavailable in command mode, including --dry-run; use the bookmark view's P action"
+            "git push is unavailable in command mode, including --dry-run; use the bookmark view's push action (g b, then a p)"
                 .to_owned(),
         ),
         _ => Ok(()),
@@ -408,7 +413,20 @@ mod tests {
         ] {
             let argv = argv.iter().map(|arg| (*arg).to_owned()).collect::<Vec<_>>();
             let error = validate_command_mode_args(&argv).expect_err("mutation must be routed");
-            assert!(error.contains("bookmark view's B action"));
+            assert!(error.contains("bookmark view's "), "{error}");
+        }
+    }
+
+    #[test]
+    fn rejected_bookmark_changes_name_the_keys_that_make_them() {
+        for (command, keys) in [
+            ("create", "create action (g b, then a c)"),
+            ("m", "move action (g b, then a m)"),
+            ("delete", "delete action (g b, then a d)"),
+        ] {
+            let argv = ["bookmark", command, "main"].map(ToOwned::to_owned);
+            let error = validate_command_mode_args(&argv).expect_err("mutation must be routed");
+            assert!(error.ends_with(keys), "{error}");
         }
     }
 
@@ -432,7 +450,7 @@ mod tests {
             let error = validate_command_mode_args(&argv).expect_err("remote operation must route");
             assert!(
                 error.contains("bookmark view's fetch action")
-                    || error.contains("bookmark view's P action")
+                    || error.contains("bookmark view's push action (g b, then a p)")
             );
         }
     }
