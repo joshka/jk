@@ -1,10 +1,10 @@
 //! Undo and redo, with the graph they would bring back.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use jk_cli::{JjLog, JjRecovery, RecoveryCommand};
 use jk_tui::log_view::LogView;
 use ratatui::Frame;
 use ratatui::prelude::{Line, Span};
+use uncurses::event::Key;
 
 use crate::choosing::{command_line, lead_span, render_panel};
 use crate::forecast::{Forecaster, Kind, Question, result_lines};
@@ -128,32 +128,28 @@ pub fn open_command(state: &mut AppState, source: &JjRecovery, command: Recovery
 }
 
 /// Handles a key. `Enter` turns the question into a command that is ready to run.
-pub fn handle_input(state: &mut AppState, key: KeyEvent) {
+pub fn handle_input(state: &mut AppState, key: &Key) {
     let Some(InputMode::Recovery { pending }) = state.modes.active() else {
         return;
     };
-    match key.code {
-        KeyCode::Esc | KeyCode::Char('q') => {
-            state.modes.pop();
+    if key.matches_any(["esc", "q"]) {
+        state.modes.pop();
+    } else if key.matches("enter") && !key.repeat {
+        if matches!(
+            state.forecaster.latest(Some(&pending.question())),
+            Some((Err(_), true))
+        ) {
+            return;
         }
-        KeyCode::Enter if key.kind == KeyEventKind::Press => {
-            if matches!(
-                state.forecaster.latest(Some(&pending.question())),
-                Some((Err(_), true))
-            ) {
-                return;
-            }
-            let pending = pending.pending.clone();
-            state.modes.pop();
-            state.modes.push(InputMode::CommandPreview { pending });
-        }
-        _ => {}
+        let pending = pending.pending.clone();
+        state.modes.pop();
+        state.modes.push(InputMode::CommandPreview { pending });
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::KeyModifiers;
+    use uncurses::event::{KeyCode, KeyModifiers};
 
     use super::*;
     use crate::test_support::log_app_view;
@@ -172,13 +168,13 @@ mod tests {
     }
 
     fn press(state: &mut AppState, code: KeyCode) {
-        handle_input(state, KeyEvent::new(code, KeyModifiers::NONE));
+        handle_input(state, &Key::new(code, KeyModifiers::empty()).normalized());
     }
 
     #[test]
     fn escape_leaves_everything_as_it_is() {
         let mut state = asking(RecoveryCommand::Undo);
-        press(&mut state, KeyCode::Esc);
+        press(&mut state, KeyCode::Escape);
         assert_eq!(state.modes.active(), None);
 
         let mut state = asking(RecoveryCommand::Undo);

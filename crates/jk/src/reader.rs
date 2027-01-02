@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_cli::{JjCommandRunner, SystemJjCommandRunner};
 use jk_core::JjCommandSpec;
 use jk_tui::change::{Change, TEMPLATE};
@@ -17,6 +16,7 @@ use ratatui::Frame;
 use ratatui::layout::{Margin, Rect};
 use ratatui::prelude::{Line, Span};
 use ratatui::widgets::{Block, Clear, Paragraph};
+use uncurses::event::Key;
 
 use crate::key::AppKey;
 use crate::menus::file_list_lines;
@@ -221,7 +221,7 @@ impl Reader {
     }
 
     /// Handles keys while a search is typed or a file is chosen. Returns whether one was.
-    pub fn input(&mut self, view: &AppView, key: KeyEvent) -> bool {
+    pub fn input(&mut self, view: &AppView, key: &Key) -> bool {
         self.zoomed(view) && (self.search_input(key) || self.pick_input(key))
     }
 
@@ -329,20 +329,20 @@ impl Reader {
     }
 
     /// Handles keys while the list of files is open. Returns whether it was.
-    fn pick_input(&mut self, key: KeyEvent) -> bool {
+    fn pick_input(&mut self, key: &Key) -> bool {
         let (Some(file), Body::Change(change)) = (self.picking, &mut self.body) else {
             return false;
         };
         let count = change.file_paths().len();
-        match key.code {
-            KeyCode::Char('j') | KeyCode::Down => self.picking = Some((file + 1) % count),
-            KeyCode::Char('k') | KeyCode::Up => self.picking = Some((file + count - 1) % count),
-            KeyCode::Enter => {
-                self.scroll = change.file_start(file);
-                self.picking = None;
-            }
-            KeyCode::Esc | KeyCode::Char('f' | 'q') => self.picking = None,
-            _ => {}
+        if key.matches_any(["j", "down"]) {
+            self.picking = Some((file + 1) % count);
+        } else if key.matches_any(["k", "up"]) {
+            self.picking = Some((file + count - 1) % count);
+        } else if key.matches("enter") {
+            self.scroll = change.file_start(file);
+            self.picking = None;
+        } else if key.matches_any(["esc", "f", "q"]) {
+            self.picking = None;
         }
         true
     }
@@ -389,31 +389,23 @@ impl Reader {
     }
 
     /// Handles keys while the query is being typed. Returns whether it was.
-    fn search_input(&mut self, key: KeyEvent) -> bool {
+    fn search_input(&mut self, key: &Key) -> bool {
         let Some(search) = self.search.as_mut().filter(|search| search.typing) else {
             return false;
         };
-        match key.code {
-            KeyCode::Esc => self.clear_search(),
-            KeyCode::Enter if search.query.is_empty() => self.clear_search(),
-            KeyCode::Enter => search.typing = false,
-            KeyCode::Backspace => {
-                search.query.pop();
-                self.find(true);
-            }
-            KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
-                search.query.clear();
-                self.find(true);
-            }
-            KeyCode::Char(character)
-                if !key
-                    .modifiers
-                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-            {
-                search.query.push(character);
-                self.find(true);
-            }
-            _ => {}
+        if key.matches("esc") || (key.matches("enter") && search.query.is_empty()) {
+            self.clear_search();
+        } else if key.matches("enter") {
+            search.typing = false;
+        } else if key.matches("backspace") {
+            search.query.pop();
+            self.find(true);
+        } else if key.matches("ctrl+u") {
+            search.query.clear();
+            self.find(true);
+        } else if let Some(text) = &key.text {
+            search.query.push_str(text);
+            self.find(true);
         }
         true
     }
@@ -653,15 +645,18 @@ mod tests {
     use jk_tui::log_view::LogView;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
+    use uncurses::event::{KeyCode, KeyModifiers};
 
     use super::*;
+    use crate::test_support::key;
 
     fn press(reader: &mut Reader, keys: &str) {
         let log = log("a");
         for key in keys.chars() {
             let code = match key {
                 '\n' => KeyCode::Enter,
-                '\u{1b}' => KeyCode::Esc,
+                '\u{1b}' => KeyCode::Escape,
+                ' ' => KeyCode::Space,
                 key => KeyCode::Char(key),
             };
             assert!(send(reader, &log, code), "{key:?}");
@@ -670,7 +665,7 @@ mod tests {
 
     /// Sends a key the way the application does, and returns whether the reader took it.
     fn send(reader: &mut Reader, view: &AppView, code: KeyCode) -> bool {
-        let key = KeyEvent::new(code, KeyModifiers::NONE);
+        let key = &Key::new(code, KeyModifiers::empty()).normalized();
         if reader.input(view, key) {
             return true;
         }
@@ -718,7 +713,7 @@ mod tests {
         assert!(send(&mut reader, &log, KeyCode::Char('d')));
         // The heading and the description come first, each with an empty row.
         assert!(reader.zoomed && reader.scroll == 4);
-        send(&mut reader, &log, KeyCode::Esc);
+        send(&mut reader, &log, KeyCode::Escape);
         send(&mut reader, &log, KeyCode::Enter);
         assert!(reader.zoomed && reader.scroll == 0);
         // The same key goes there from the description.
@@ -868,7 +863,7 @@ mod tests {
         assert!(screen.contains("the answer"));
 
         for back in [
-            KeyCode::Esc,
+            KeyCode::Escape,
             KeyCode::Backspace,
             KeyCode::Enter,
             KeyCode::Char('q'),
@@ -904,7 +899,7 @@ mod tests {
         draw(&mut reader);
         let page = reader.page;
         let view = log("a");
-        let half = KeyEvent::new(KeyCode::Char('d'), KeyModifiers::CONTROL);
+        let half = &key("ctrl+d");
         assert!(reader.act(&view, AppKey::in_context(BindingContext::Change, half)));
         assert_eq!(reader.scroll, page / 2);
         press(&mut reader, " ");

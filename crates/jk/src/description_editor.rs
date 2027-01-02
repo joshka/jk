@@ -1,14 +1,14 @@
 //! Description editing using ratatui-textarea, with a native terminal cursor and app-owned save
 //! keys.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use jk_tui::styles::{dialog_accent, dialog_supporting};
 use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
-use ratatui_textarea::{CursorMove, TextArea};
+use ratatui_textarea::{CursorMove, Input, TextArea};
+use uncurses::event::{Key, KeyCode, KeyModifiers};
 
 struct CursorStop {
     row: usize,
@@ -68,17 +68,14 @@ impl DescriptionEditor {
         self.textarea.insert_str(text);
     }
 
-    pub fn input(&mut self, key: KeyEvent) {
-        if key.kind == KeyEventKind::Release {
-            return;
-        }
-        let control = key.modifiers.contains(KeyModifiers::CONTROL)
+    pub fn input(&mut self, key: &Key) {
+        let control = key.modifiers.contains(KeyModifiers::CTRL)
             && !key.modifiers.contains(KeyModifiers::ALT);
         let shift = key.modifiers.contains(KeyModifiers::SHIFT);
         if matches!(key.code, KeyCode::Left | KeyCode::Right)
             && !key
                 .modifiers
-                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                .intersects(KeyModifiers::CTRL | KeyModifiers::ALT)
         {
             self.prepare_selection(shift);
             let cursor = self.textarea.cursor();
@@ -113,57 +110,42 @@ impl DescriptionEditor {
             }
             return;
         }
-        if matches!(key.code, KeyCode::Char('z' | 'Z')) && control {
-            if shift || key.code == KeyCode::Char('Z') {
-                self.textarea.redo();
-            } else {
-                self.textarea.undo();
-            }
+        if key.matches("ctrl+z") {
+            self.textarea.undo();
+            return;
+        }
+        if key.matches("ctrl+shift+z") {
+            self.textarea.redo();
             return;
         }
         if matches!(key.code, KeyCode::PageUp | KeyCode::PageDown)
-            || (matches!(key.code, KeyCode::Char('v' | 'V'))
+            || (key.code == KeyCode::Char('v')
                 && key
                     .modifiers
-                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT))
+                    .intersects(KeyModifiers::CTRL | KeyModifiers::ALT))
         {
             self.prepare_selection(shift);
         }
         if matches!(key.code, KeyCode::Up | KeyCode::Down)
             && !key
                 .modifiers
-                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                .intersects(KeyModifiers::CTRL | KeyModifiers::ALT)
         {
             self.prepare_selection(shift);
             self.move_visual(if key.code == KeyCode::Up { -1 } else { 1 });
             return;
         }
-        match (key.code, key.modifiers) {
-            (KeyCode::Char('u'), KeyModifiers::CONTROL) => {
-                self.textarea.clear();
-            }
-            (KeyCode::Enter, modifiers) if modifiers != KeyModifiers::NONE => {
-                self.textarea.insert_newline()
-            }
-            (KeyCode::Char('j'), KeyModifiers::CONTROL) => self.textarea.insert_newline(),
+        if key.matches("ctrl+u") {
+            self.textarea.clear();
+        } else if key.matches("ctrl+j") || (key.code == KeyCode::Enter && !key.matches("enter")) {
+            self.textarea.insert_newline();
+        } else if key.code == KeyCode::PageDown || key.matches_any(["ctrl+v", "ctrl+shift+v"]) {
             // Page movement stays within the description instead of scrolling the underlying log.
-            (KeyCode::PageDown, _) => self.move_page(CursorMove::Down),
-            (KeyCode::PageUp, _) => self.move_page(CursorMove::Up),
-            (KeyCode::Char('v' | 'V'), modifiers)
-                if modifiers.contains(KeyModifiers::CONTROL)
-                    && !modifiers.contains(KeyModifiers::ALT) =>
-            {
-                self.move_page(CursorMove::Down)
-            }
-            (KeyCode::Char('v' | 'V'), modifiers)
-                if modifiers.contains(KeyModifiers::ALT)
-                    && !modifiers.contains(KeyModifiers::CONTROL) =>
-            {
-                self.move_page(CursorMove::Up)
-            }
-            _ => {
-                self.textarea.input(key);
-            }
+            self.move_page(CursorMove::Down);
+        } else if key.code == KeyCode::PageUp || key.matches_any(["alt+v", "alt+shift+v"]) {
+            self.move_page(CursorMove::Up);
+        } else {
+            self.textarea.input(textarea_input(key));
         }
     }
 
@@ -359,6 +341,38 @@ impl DescriptionEditor {
     }
 }
 
+/// The textarea's own form of a key. Keys that ratatui-textarea has no name for are left out.
+fn textarea_input(key: &Key) -> Input {
+    use ratatui_textarea::Key as Textarea;
+
+    let typed = key.text.as_deref().and_then(|text| text.chars().next());
+    let named = match key.code {
+        _ if let Some(character) = typed => Textarea::Char(character),
+        KeyCode::Char(character) => Textarea::Char(character),
+        KeyCode::Enter => Textarea::Enter,
+        KeyCode::Escape => Textarea::Esc,
+        KeyCode::Tab => Textarea::Tab,
+        KeyCode::Backspace => Textarea::Backspace,
+        KeyCode::Delete => Textarea::Delete,
+        KeyCode::Up => Textarea::Up,
+        KeyCode::Down => Textarea::Down,
+        KeyCode::Left => Textarea::Left,
+        KeyCode::Right => Textarea::Right,
+        KeyCode::Home => Textarea::Home,
+        KeyCode::End => Textarea::End,
+        KeyCode::PageUp => Textarea::PageUp,
+        KeyCode::PageDown => Textarea::PageDown,
+        KeyCode::F(number) => Textarea::F(number),
+        _ => Textarea::Null,
+    };
+    Input {
+        key: named,
+        ctrl: key.modifiers.contains(KeyModifiers::CTRL),
+        alt: key.modifiers.contains(KeyModifiers::ALT),
+        shift: key.modifiers.contains(KeyModifiers::SHIFT),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use ratatui::Terminal;
@@ -366,9 +380,10 @@ mod tests {
     use ratatui::style::Color;
 
     use super::*;
+    use crate::test_support::key;
 
-    fn press(editor: &mut DescriptionEditor, code: KeyCode, modifiers: KeyModifiers) {
-        editor.input(KeyEvent::new(code, modifiers));
+    fn press(editor: &mut DescriptionEditor, pattern: &str) {
+        editor.input(&key(pattern));
     }
 
     #[test]
@@ -416,16 +431,16 @@ mod tests {
     #[test]
     fn edits_at_cursor_and_supports_word_navigation_delete_and_undo() {
         let mut editor = DescriptionEditor::new("fix cache later");
-        press(&mut editor, KeyCode::Left, KeyModifiers::CONTROL);
-        press(&mut editor, KeyCode::Char('X'), KeyModifiers::NONE);
+        press(&mut editor, "ctrl+left");
+        press(&mut editor, "X");
         assert_eq!(editor.text(), "fix cache Xlater");
-        press(&mut editor, KeyCode::Char('z'), KeyModifiers::CONTROL);
+        press(&mut editor, "ctrl+z");
         assert_eq!(editor.text(), "fix cache later");
-        press(&mut editor, KeyCode::Home, KeyModifiers::NONE);
-        press(&mut editor, KeyCode::Delete, KeyModifiers::NONE);
+        press(&mut editor, "home");
+        press(&mut editor, "delete");
         assert_eq!(editor.text(), "ix cache later");
-        press(&mut editor, KeyCode::End, KeyModifiers::NONE);
-        press(&mut editor, KeyCode::Backspace, KeyModifiers::NONE);
+        press(&mut editor, "end");
+        press(&mut editor, "backspace");
         assert_eq!(editor.text(), "ix cache late");
     }
 
@@ -433,28 +448,18 @@ mod tests {
     fn newline_and_clear_are_undoable_and_preserve_blank_lines() {
         let mut editor = DescriptionEditor::new("summary\n\nbody\n");
         assert_eq!(editor.text(), "summary\n\nbody\n");
-        press(&mut editor, KeyCode::Char('j'), KeyModifiers::CONTROL);
+        press(&mut editor, "ctrl+j");
         assert_eq!(editor.text(), "summary\n\nbody\n\n");
-        press(&mut editor, KeyCode::Char('u'), KeyModifiers::CONTROL);
+        press(&mut editor, "ctrl+u");
         assert_eq!(editor.text(), "");
-        press(&mut editor, KeyCode::Char('z'), KeyModifiers::CONTROL);
+        press(&mut editor, "ctrl+z");
         assert_eq!(editor.text(), "summary\n\nbody\n\n");
     }
 
     #[test]
-    fn release_events_do_not_edit_and_shift_navigation_selects() {
+    fn shift_navigation_selects() {
         let mut editor = DescriptionEditor::new("first\nsecond\nthird");
-        editor.input(KeyEvent::new_with_kind(
-            KeyCode::Char('u'),
-            KeyModifiers::CONTROL,
-            KeyEventKind::Release,
-        ));
-        assert_eq!(editor.text(), "first\nsecond\nthird");
-        press(
-            &mut editor,
-            KeyCode::Home,
-            KeyModifiers::CONTROL | KeyModifiers::SHIFT,
-        );
+        press(&mut editor, "ctrl+shift+home");
         assert!(editor.textarea.is_selecting());
         let (rows, _, _, _) = editor.display_rows(40);
         assert!(
@@ -463,25 +468,28 @@ mod tests {
                 .add_modifier
                 .contains(Modifier::REVERSED)
         );
-        press(&mut editor, KeyCode::Char('v'), KeyModifiers::NONE);
+        press(&mut editor, "v");
         assert_eq!(editor.text(), "v");
-        press(&mut editor, KeyCode::Char('z'), KeyModifiers::CONTROL);
+        press(&mut editor, "ctrl+z");
         // Textarea records selection deletion and replacement insertion separately.
         assert_eq!(editor.text(), "");
-        press(
-            &mut editor,
-            KeyCode::Char('z'),
-            KeyModifiers::CONTROL | KeyModifiers::SHIFT,
-        );
+        press(&mut editor, "ctrl+shift+z");
         assert_eq!(editor.text(), "v");
+    }
+
+    #[test]
+    fn space_types_a_space() {
+        let mut editor = DescriptionEditor::new("fix");
+        press(&mut editor, "space");
+        assert_eq!(editor.text(), "fix ");
     }
 
     #[test]
     fn page_navigation_extends_and_cancels_selection() {
         let mut editor = DescriptionEditor::new("first\nsecond\nthird");
-        press(&mut editor, KeyCode::PageUp, KeyModifiers::SHIFT);
+        press(&mut editor, "shift+pgup");
         assert!(editor.textarea.is_selecting());
-        press(&mut editor, KeyCode::PageUp, KeyModifiers::NONE);
+        press(&mut editor, "pgup");
         assert!(!editor.textarea.is_selecting());
         assert_eq!(editor.textarea.cursor().0, 0);
     }
@@ -490,16 +498,16 @@ mod tests {
     fn navigation_follows_visual_rows_and_whole_graphemes() {
         let mut editor = DescriptionEditor::new("abcdefghijklmnopqrst");
         editor.wrap_width = 5;
-        press(&mut editor, KeyCode::Up, KeyModifiers::NONE);
+        press(&mut editor, "up");
         assert_eq!(editor.textarea.cursor().1, 14);
-        press(&mut editor, KeyCode::PageUp, KeyModifiers::NONE);
+        press(&mut editor, "pgup");
         assert_eq!(editor.textarea.cursor().1, 9);
         let mut editor = DescriptionEditor::new("e\u{301}👩‍💻");
-        press(&mut editor, KeyCode::Left, KeyModifiers::NONE);
+        press(&mut editor, "left");
         assert_eq!(editor.textarea.cursor().1, 2);
-        press(&mut editor, KeyCode::Left, KeyModifiers::NONE);
+        press(&mut editor, "left");
         assert_eq!(editor.textarea.cursor().1, 0);
-        press(&mut editor, KeyCode::Right, KeyModifiers::NONE);
+        press(&mut editor, "right");
         assert_eq!(editor.textarea.cursor().1, 2);
     }
 
@@ -519,7 +527,7 @@ mod tests {
                 terminal
                     .draw(|frame| editor.render(frame, "abc123"))
                     .expect("draw");
-                press(&mut editor, KeyCode::Char('X'), KeyModifiers::NONE);
+                press(&mut editor, "X");
                 terminal
                     .draw(|frame| editor.render(frame, "abc123"))
                     .expect("draw");
@@ -531,11 +539,11 @@ mod tests {
                     "X",
                     "{width}x{height}: {text:?}"
                 );
-                press(&mut editor, KeyCode::Home, KeyModifiers::CONTROL);
+                press(&mut editor, "ctrl+home");
                 terminal
                     .draw(|frame| editor.render(frame, "abc123"))
                     .expect("draw");
-                press(&mut editor, KeyCode::Char('Y'), KeyModifiers::NONE);
+                press(&mut editor, "Y");
                 terminal
                     .draw(|frame| editor.render(frame, "abc123"))
                     .expect("draw");
@@ -556,12 +564,12 @@ mod tests {
             terminal
                 .draw(|frame| editor.render(frame, "abc123"))
                 .expect("draw");
-            press(&mut editor, KeyCode::PageUp, KeyModifiers::NONE);
+            press(&mut editor, "pgup");
             terminal
                 .draw(|frame| editor.render(frame, "abc123"))
                 .expect("draw");
-            press(&mut editor, KeyCode::Left, KeyModifiers::SHIFT);
-            press(&mut editor, KeyCode::Char('X'), KeyModifiers::NONE);
+            press(&mut editor, "shift+left");
+            press(&mut editor, "X");
             terminal
                 .draw(|frame| editor.render(frame, "abc123"))
                 .expect("draw");

@@ -1,12 +1,12 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use jk_cli::{JjSquash, SquashMessage, SquashQuery};
 use jk_tui::log_view::{LogView, Part};
 use jk_tui::surface::Hue;
 use ratatui::Frame;
 use ratatui::prelude::Line;
+use uncurses::event::Key;
 
 use crate::choosing::{
     Picker, change_of, choices_line, command_line, label, named_line, nothing_matches, render_panel,
@@ -225,49 +225,46 @@ impl PendingSquash {
 }
 
 /// Handles a key. `Enter` turns the question into a command that is ready to run.
-pub fn handle_input(state: &mut AppState, key: KeyEvent) {
+pub fn handle_input(state: &mut AppState, key: &Key) {
     let Some(InputMode::SquashDestination { pending }) = state.modes.active_mut() else {
         return;
     };
     if pending.picker.input(key) {
         return;
     }
-    match key.code {
+    if key.matches("esc") && pending.picker.clear_search() {
         // The search was opened last, so it closes first.
-        KeyCode::Esc if pending.picker.clear_search() => {}
-        KeyCode::Esc | KeyCode::Char('q') => {
-            state.modes.pop();
-        }
-        KeyCode::Char('u') => pending.combine = false,
-        KeyCode::Char('b') => pending.combine = true,
+    } else if key.matches_any(["esc", "q"]) {
+        state.modes.pop();
+    } else if key.matches("u") {
+        pending.combine = false;
+    } else if key.matches("b") {
+        pending.combine = true;
+    } else if key.matches_any(["enter", "f"]) && !key.repeat {
         // `f` reviews the command instead, which is where its flags are.
-        KeyCode::Enter | KeyCode::Char('f') if key.kind == KeyEventKind::Press => {
-            let question = pending.question();
-            // jj already refused this one, and the panel says why.
-            if key.code == KeyCode::Enter
-                && let Some((Err(_), true)) = state.forecaster.latest(question.as_ref())
-            {
-                return;
-            }
-            let pending = pending.clone();
-            let (Some(query), Some(log)) = (pending.query(), state.views.current_log_mut()) else {
-                return;
-            };
-            let Some(change) = change_of(log, query.destination()) else {
-                return;
-            };
-            let destination = SquashRevision::new(change, query.destination());
-            let Ok(selection) = SquashSelection::resolve(pending.sources.clone(), destination)
-            else {
-                return;
-            };
-            let preview = pending.command_source.spec_for(&query).command_preview();
-            state.modes.pop();
-            state.modes.push(InputMode::CommandPreview {
-                pending: PendingCommandPreview::squash(preview, &selection),
-            });
+        let question = pending.question();
+        // jj already refused this one, and the panel says why.
+        if key.matches("enter")
+            && let Some((Err(_), true)) = state.forecaster.latest(question.as_ref())
+        {
+            return;
         }
-        _ => {}
+        let pending = pending.clone();
+        let (Some(query), Some(log)) = (pending.query(), state.views.current_log_mut()) else {
+            return;
+        };
+        let Some(change) = change_of(log, query.destination()) else {
+            return;
+        };
+        let destination = SquashRevision::new(change, query.destination());
+        let Ok(selection) = SquashSelection::resolve(pending.sources.clone(), destination) else {
+            return;
+        };
+        let preview = pending.command_source.spec_for(&query).command_preview();
+        state.modes.pop();
+        state.modes.push(InputMode::CommandPreview {
+            pending: PendingCommandPreview::squash(preview, &selection),
+        });
     }
 }
 
@@ -413,12 +410,11 @@ impl std::error::Error for SquashSelectionError {}
 
 #[cfg(test)]
 mod tests {
-    use crossterm::event::KeyModifiers;
     use jk_core::{LogEntry, LogSnapshot, SourceAction};
     use jk_tui::log_view::LogAction;
 
     use super::*;
-    use crate::test_support::{SequencedRunner, output};
+    use crate::test_support::{SequencedRunner, key, output};
 
     fn revision(change: &str, commit: &str) -> SquashRevision {
         SquashRevision::new(change, commit)
@@ -523,9 +519,7 @@ mod tests {
         // Only one of them has a description, so jj has nothing to ask.
         assert_eq!(command(&pending), "squash --from aaaa --into bbbb");
 
-        pending
-            .picker
-            .input(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE));
+        pending.picker.input(&key("j"));
         assert_eq!(
             command(&pending),
             "squash --from aaaa --into cccc --use-destination-message"
@@ -553,7 +547,7 @@ mod tests {
 
     #[test]
     fn enter_runs_a_squash_unless_jj_refused_it() {
-        let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        let enter = &key("enter");
         let mut state = AppState::new(AppView::Log(stack()));
         let pending = PendingSquash::from_log(&stack(), JjSquash::default()).expect("a squash");
         let question = pending.question().expect("a destination");
@@ -615,7 +609,7 @@ mod tests {
             &mut source,
             &jk_cli::JjBookmarks::default(),
             &jk_cli::JjWorkspaces::default(),
-            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &key("esc"),
         );
 
         assert_eq!(state.modes.active(), None);

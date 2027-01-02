@@ -7,8 +7,14 @@ use jk_core::{CommandHistory, CommandSource, SourceAction, SourceView};
 use jk_tui::diff_view::DiffView;
 use jk_tui::log_view::LogView;
 use jk_tui::workspaces_view::{WorkspaceViewRow, WorkspaceViewSnapshot, WorkspacesView};
+use uncurses::event::Key;
 
 use crate::state::AppView;
+
+/// A key as a terminal reports it, from a binding such as `"G"`, `"esc"`, or `"ctrl+c"`.
+pub fn key(pattern: &str) -> Key {
+    pattern.parse().expect("a key binding")
+}
 
 pub fn diff_app_view(change_id: &str) -> AppView {
     AppView::Diff {

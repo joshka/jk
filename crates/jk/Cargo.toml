@@ -20,7 +20,6 @@ repository.workspace = true
 [dependencies]
 clap.workspace = true
 color-eyre.workspace = true
-crossterm.workspace = true
 jk-cli = { path = "../jk-cli", version = "0.4.0" }
 jk-core = { path = "../jk-core", version = "0.4.0" }
 jk-tui = { path = "../jk-tui", version = "0.4.0" }
@@ -29,6 +28,8 @@ ratatui-textarea.workspace = true
 terminal-colorsaurus = "1.0"
 tracing.workspace = true
 tracing-subscriber.workspace = true
+uncurses.workspace = true
+uncurses-ratatui.workspace = true
 
 # Keep this URL in sync with scripts/package-release-archive.sh and the
 # release-plz asset workflow. cargo-binstall expands these placeholders and

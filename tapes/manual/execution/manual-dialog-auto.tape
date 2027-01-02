@@ -30,6 +30,7 @@ Screenshot target/manual/manual-dialog-auto-actions.png
 State target/manual/manual-dialog-auto-actions.json
 Sleep 2s
 Escape
+Sleep 300ms
 Type "ad"
 Wait+Screen "Ctrl-j newline"
 Sleep 1s

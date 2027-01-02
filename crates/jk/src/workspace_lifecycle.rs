@@ -2,7 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use jk_cli::{JjWorkspaces, WorkspaceInspectionQuery};
 use jk_core::JjCommandSpec;
 use jk_tui::styles;
@@ -10,6 +9,9 @@ use ratatui::Frame;
 use ratatui::layout::Rect;
 use ratatui::prelude::{Color, Line, Span};
 use ratatui::widgets::{Paragraph, Wrap};
+use uncurses::event::Key;
+
+use crate::key::bound;
 
 const MIN_CONFIRM_WIDTH: u16 = 40;
 const MIN_CONFIRM_HEIGHT: u16 = 8;
@@ -96,48 +98,45 @@ impl WorkspaceLifecycleDialog {
         self.command.is_none()
     }
 
-    pub fn input(&mut self, key: KeyEvent, source: &JjWorkspaces) -> DialogDecision {
-        if key.kind != KeyEventKind::Press {
+    pub fn input(&mut self, key: &Key, source: &JjWorkspaces) -> DialogDecision {
+        if key.repeat {
             return DialogDecision::Stay;
         }
-        if key.code == KeyCode::Esc || (key.code == KeyCode::Char('q') && self.command.is_some()) {
+        if key.matches("esc") || (key.matches("q") && self.command.is_some()) {
             return DialogDecision::Cancel;
         }
         if self.command.is_none() {
-            match key.code {
-                KeyCode::Backspace => {
-                    self.input.pop();
-                }
-                KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => self.input.clear(),
-                KeyCode::Char(character)
-                    if !key
-                        .modifiers
-                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
-                {
-                    self.input.push(character)
-                }
-                KeyCode::Enter => self.prepare(source),
-                _ => {}
+            if key.matches("backspace") {
+                self.input.pop();
+            } else if key.matches("ctrl+u") {
+                self.input.clear();
+            } else if let Some(text) = &key.text {
+                self.input.push_str(text);
+            } else if key.matches("enter") {
+                self.prepare(source);
             }
             return DialogDecision::Stay;
         }
         if let Some(command) = &self.command {
             self.copy_status = None;
-            match key.code {
-                KeyCode::Char('y') => {
-                    let line = command.command_preview().command_line;
-                    self.copy_status = Some(crate::clipboard::copy_command_line(&line));
-                }
-                KeyCode::Up => self.scroll = self.scroll.saturating_sub(1),
-                KeyCode::Down => self.scroll = self.scroll.saturating_add(1),
-                KeyCode::PageUp => self.scroll = self.scroll.saturating_sub(8),
-                KeyCode::PageDown => self.scroll = self.scroll.saturating_add(8),
-                KeyCode::End => self.scroll = u16::MAX,
-                KeyCode::Home => self.scroll = 0,
-                _ => {}
+            if key.matches("y") {
+                let line = command.command_preview().command_line;
+                self.copy_status = Some(crate::clipboard::copy_command_line(&line));
+            } else if let Some(scroll) = bound(
+                key,
+                [
+                    ("up", Some(self.scroll.saturating_sub(1))),
+                    ("down", Some(self.scroll.saturating_add(1))),
+                    ("pgup", Some(self.scroll.saturating_sub(8))),
+                    ("pgdown", Some(self.scroll.saturating_add(8))),
+                    ("end", Some(u16::MAX)),
+                    ("home", Some(0)),
+                ],
+            ) {
+                self.scroll = scroll;
             }
         }
-        if key.code == KeyCode::Enter {
+        if key.matches("enter") {
             if !self.can_confirm {
                 return DialogDecision::Stay;
             }
@@ -418,11 +417,12 @@ mod tests {
     use ratatui::buffer::Buffer;
     use ratatui::layout::Position;
     use ratatui::prelude::Style;
+    use uncurses::event::{KeyCode, KeyModifiers};
 
     use super::*;
 
-    fn key(code: KeyCode) -> KeyEvent {
-        KeyEvent::new(code, KeyModifiers::NONE)
+    fn key(code: KeyCode) -> Key {
+        Key::new(code, KeyModifiers::empty()).normalized()
     }
 
     fn render_dialog(dialog: &mut WorkspaceLifecycleDialog, width: u16, height: u16) {
@@ -527,18 +527,19 @@ mod tests {
         );
         for character in "../new workspace".chars() {
             assert!(matches!(
-                dialog.input(key(KeyCode::Char(character)), &source),
+                dialog.input(&key(KeyCode::Char(character)), &source),
                 DialogDecision::Stay
             ));
         }
         assert!(matches!(
-            dialog.input(key(KeyCode::Enter), &source),
+            dialog.input(&key(KeyCode::Enter), &source),
             DialogDecision::Stay
         ));
         render_dialog(&mut dialog, 80, 24);
         assert!(dialog.can_confirm);
 
-        let DialogDecision::Run(spec, kind, preferred) = dialog.input(key(KeyCode::Enter), &source)
+        let DialogDecision::Run(spec, kind, preferred) =
+            dialog.input(&key(KeyCode::Enter), &source)
         else {
             panic!("second enter should confirm the reviewed command");
         };
@@ -624,12 +625,13 @@ mod tests {
         );
 
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('q')), &source),
+            dialog.input(&key(KeyCode::Char('q')), &source),
             DialogDecision::Cancel
         ));
         render_dialog(&mut dialog, 80, 24);
         assert!(dialog.can_confirm);
-        let DialogDecision::Run(spec, kind, preferred) = dialog.input(key(KeyCode::Enter), &source)
+        let DialogDecision::Run(spec, kind, preferred) =
+            dialog.input(&key(KeyCode::Enter), &source)
         else {
             panic!("enter should confirm forget");
         };
@@ -655,20 +657,13 @@ mod tests {
         assert!(dialog.can_confirm);
 
         let mut repeat = key(KeyCode::Enter);
-        repeat.kind = KeyEventKind::Repeat;
+        repeat.repeat = true;
         assert!(matches!(
-            dialog.input(repeat, &source),
-            DialogDecision::Stay
-        ));
-
-        let mut release = key(KeyCode::Enter);
-        release.kind = KeyEventKind::Release;
-        assert!(matches!(
-            dialog.input(release, &source),
+            dialog.input(&repeat, &source),
             DialogDecision::Stay
         ));
         assert!(matches!(
-            dialog.input(key(KeyCode::Enter), &source),
+            dialog.input(&key(KeyCode::Enter), &source),
             DialogDecision::Run(..)
         ));
     }
@@ -684,7 +679,7 @@ mod tests {
         );
         for _ in 0..8 {
             assert!(matches!(
-                dialog.input(key(KeyCode::Down), &source),
+                dialog.input(&key(KeyCode::Down), &source),
                 DialogDecision::Stay
             ));
         }
@@ -696,11 +691,11 @@ mod tests {
             .expect("narrow confirmation renders");
         assert!(!dialog.can_confirm);
         assert!(matches!(
-            dialog.input(key(KeyCode::Enter), &source),
+            dialog.input(&key(KeyCode::Enter), &source),
             DialogDecision::Stay
         ));
         assert!(matches!(
-            dialog.input(key(KeyCode::Char('y')), &source),
+            dialog.input(&key(KeyCode::Char('y')), &source),
             DialogDecision::Stay
         ));
 
@@ -731,7 +726,7 @@ mod tests {
             &source,
         );
         render_dialog(&mut dialog, 40, 12);
-        let _ = dialog.input(key(KeyCode::End), &source);
+        let _ = dialog.input(&key(KeyCode::End), &source);
         let mut terminal = Terminal::new(TestBackend::new(40, 12)).expect("test terminal");
         terminal
             .draw(|frame| dialog.render(frame))
@@ -749,7 +744,7 @@ mod tests {
         );
         let end = dialog.scroll;
         assert!(end > 0);
-        let _ = dialog.input(key(KeyCode::Up), &source);
+        let _ = dialog.input(&key(KeyCode::Up), &source);
         render_dialog(&mut dialog, 40, 12);
         assert_eq!(dialog.scroll, end - 1);
     }

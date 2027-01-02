@@ -3,28 +3,13 @@
 //! Terminals send a paste as if it had been typed unless an application asks them not to. Then each
 //! character would be a key, and on a list some of those change the repository.
 
-use std::io;
-
-use crossterm::event::{
-    DisableBracketedPaste, EnableBracketedPaste, KeyCode, KeyEvent, KeyModifiers,
-};
-use crossterm::execute;
+use uncurses::event::{Key, KeyCode, KeyModifiers};
 
 use crate::state::{AppState, InputMode};
 
-/// Asks the terminal to mark pasted text.
-pub fn enable() -> io::Result<()> {
-    execute!(io::stdout(), EnableBracketedPaste)
-}
-
-/// Undoes [`enable`].
-pub fn disable() -> io::Result<()> {
-    execute!(io::stdout(), DisableBracketedPaste)
-}
-
 /// Takes pasted text. A description keeps its lines. Every other field has one line, so the text
 /// comes back as keys to type into it. Where nothing is typed, a paste does nothing.
-pub fn receive(state: &mut AppState, text: &str) -> Vec<KeyEvent> {
+pub fn receive(state: &mut AppState, text: &str) -> Vec<Key> {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     if let Some(InputMode::DescribeMessage { message, .. }) = state.modes.active_mut() {
         message.insert(&text);
@@ -45,7 +30,7 @@ pub fn receive(state: &mut AppState, text: &str) -> Vec<KeyEvent> {
             }
         })
         .filter(|character| !character.is_control())
-        .map(|character| KeyEvent::new(KeyCode::Char(character), KeyModifiers::NONE))
+        .map(|character| Key::new(KeyCode::Char(character), KeyModifiers::empty()).normalized())
         .collect()
 }
 
@@ -59,13 +44,8 @@ mod tests {
     use crate::description_editor::DescriptionEditor;
     use crate::test_support::log_app_view;
 
-    fn typed(keys: &[KeyEvent]) -> String {
-        keys.iter()
-            .filter_map(|key| match key.code {
-                KeyCode::Char(character) => Some(character),
-                _ => None,
-            })
-            .collect()
+    fn typed(keys: &[Key]) -> String {
+        keys.iter().filter_map(|key| key.text.as_deref()).collect()
     }
 
     #[test]

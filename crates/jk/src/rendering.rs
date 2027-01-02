@@ -663,9 +663,10 @@ mod tests {
 
     #[test]
     fn bookmark_preview_requires_visible_controls_and_fresh_enter() {
-        use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
         use jk_cli::{BookmarkMutation, JjBookmarks, JjLog};
         use jk_tui::bookmark_view::{BookmarkView, BookmarkViewSnapshot};
+
+        use crate::test_support::key;
 
         let mut state = AppState::new(AppView::Bookmarks {
             view: BookmarkView::new(BookmarkViewSnapshot::new(Vec::new())),
@@ -681,7 +682,7 @@ mod tests {
             },
         );
 
-        let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
+        let enter = &key("enter");
         crate::handle_command_preview_mode(&mut state, &mut log, &bookmarks, &workspaces, enter);
         assert!(matches!(
             state.modes.active(),
@@ -708,16 +709,34 @@ mod tests {
             matches!(state.modes.active(), Some(InputMode::CommandPreview { pending })
             if pending.can_confirm)
         );
-        let repeated_enter = KeyEvent {
-            kind: KeyEventKind::Repeat,
-            ..enter
+        #[cfg(unix)]
+        let repeated_enter = {
+            use std::io::Write as _;
+            use std::time::Duration;
+
+            use uncurses::event::EventSource;
+
+            let (reader, mut writer) = std::io::pipe().expect("pipe");
+            writer.write_all(b"\x1b[13;1:2u").expect("write");
+            let event = EventSource::new(reader)
+                .expect("event source")
+                .read_timeout(Duration::from_millis(200))
+                .expect("read")
+                .expect("Enter repeat event");
+            crate::terminal_session::screen_key(event).expect("Enter repeat key")
         };
+        #[cfg(not(unix))]
+        let repeated_enter = uncurses::event::Key {
+            repeat: true,
+            ..enter.clone()
+        };
+        assert!(repeated_enter.matches("enter") && repeated_enter.repeat);
         crate::handle_command_preview_mode(
             &mut state,
             &mut log,
             &bookmarks,
             &workspaces,
-            repeated_enter,
+            &repeated_enter,
         );
         assert!(matches!(
             state.modes.active(),
@@ -729,7 +748,7 @@ mod tests {
             &mut log,
             &bookmarks,
             &workspaces,
-            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &key("esc"),
         );
         assert!(state.modes.active().is_none());
     }

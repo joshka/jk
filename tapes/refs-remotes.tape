@@ -47,12 +47,14 @@ Sleep 1800ms
 Escape
 Wait+Screen "Bookmark mutation"
 Escape
+Sleep 300ms
 Type "ad"
 Wait+Screen "jj bookmark delete"
 Sleep 1800ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-delete.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-delete.json
 Escape
+Sleep 300ms
 Type "af"
 Wait+Screen "Fetch from remote"
 Sleep 1400ms
@@ -78,7 +80,9 @@ Sleep 2000ms
 Screenshot target/dogfood-artifacts/betamax/refs-remotes-borderless-push-preview.png
 State target/dogfood-artifacts/betamax/refs-remotes-borderless-push-preview.json
 Escape
+Sleep 300ms
 Escape
+Sleep 300ms
 Ctrl+c
 Caption ""
 Hide

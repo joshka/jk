@@ -1,6 +1,6 @@
 //! Binary entry point for the `jk` terminal UI.
 //!
-//! This crate owns command-line parsing, terminal lifecycle, and the bridge between crossterm input
+//! This crate owns command-line parsing, terminal lifecycle, and the bridge between uncurses input
 //! events and backend-neutral TUI actions. The product behavior is intentionally delegated to
 //! `jk-cli` and `jk-tui` so the binary stays a thin orchestration layer.
 
@@ -19,8 +19,6 @@ use std::time::Duration;
 use clap::Parser;
 use color_eyre::Result;
 use color_eyre::eyre::eyre;
-use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use crossterm::style::force_color_output;
 #[cfg(test)]
 use jk_cli::AbandonQuery;
 #[cfg(test)]
@@ -47,6 +45,7 @@ use jk_tui::rendered_view::{RenderedAction, RenderedActionResult, RenderedView};
 #[cfg(test)]
 use jk_tui::workspaces_view::WorkspaceViewSnapshot;
 use jk_tui::workspaces_view::{WorkspacesActionResult, WorkspacesView};
+use uncurses::event::{Event, Key};
 
 mod abandon_confirmation;
 mod actions;
@@ -77,6 +76,7 @@ mod runner;
 mod squash;
 mod state;
 mod terminal_palette;
+mod terminal_session;
 #[cfg(test)]
 mod test_support;
 mod workspace_lifecycle;
@@ -103,7 +103,7 @@ use command_mode::{
     parse_command_args, parse_jj_command_args, validate_command_mode_args,
 };
 use description_editor::DescriptionEditor;
-use key::AppKey;
+use key::{AppKey, bound};
 #[cfg(test)]
 use menus::diff_file_list_lines;
 use menus::{DIFF_FORMATS, MenuDirection, wrapped_selection};
@@ -144,7 +144,9 @@ use workspace_routes::{
 use workspaces::workspace_action_for_log_action;
 
 fn main() -> Result<()> {
-    color_eyre::install()?;
+    let (panic_hook, eyre_hook) = color_eyre::config::HookBuilder::default().try_into_hooks()?;
+    eyre_hook.install()?;
+    let _panic_reports = terminal_session::PanicReports::hold(panic_hook);
     tracing_subscriber::fmt::init();
     let mut args = Args::parse();
     args.resolve_container_repository();
@@ -228,13 +230,9 @@ fn run_terminal(
         return Err(eyre!("jk requires an interactive terminal"));
     }
 
-    // jj should keep configured colors even when the parent process was run by an agent or tool
-    // that exports NO_COLOR.
-    force_color_output(true);
-    let mut terminal = ratatui::try_init()?;
-    let _terminal_restore = TerminalRestore;
-    paste::enable()?;
+    let mut terminal = terminal_session::start()?;
     let mut needs_redraw = true;
+    let mut pasted = Vec::new();
     let mut state = AppState::with_history(app, history);
     state.reader.set_repository(command_repository.clone());
 
@@ -255,16 +253,16 @@ fn run_terminal(
         let timeout = state
             .toast_timeout()
             .map_or(refresh_poll, |toast| toast.min(refresh_poll));
-        if !event::poll(timeout)? {
+        let Some(event) = terminal.backend().read_event_timeout(timeout)? else {
             needs_redraw = state.toast_redraw_due();
             state.reader.ask(state.views.active());
             state.ask_forecast(&source);
             continue;
-        }
-        let event = event::read()?;
+        };
 
         match event {
-            Event::Key(_) | Event::Paste(_) => {
+            // A paste that ends unfinished means the input broke partway, so none of it is typed.
+            Event::KeyPress(_) | Event::PasteEnd { complete: true } => {
                 let mut sources = AppSources {
                     log: &mut source,
                     diff: diff_source,
@@ -284,9 +282,11 @@ fn run_terminal(
                     remotes: remotes_source,
                 };
                 let keys = match event {
-                    Event::Key(key) => vec![key],
-                    Event::Paste(text) => paste::receive(&mut state, &text),
-                    _ => Vec::new(),
+                    Event::PasteEnd { .. } => {
+                        let bytes = std::mem::take(&mut pasted);
+                        paste::receive(&mut state, &String::from_utf8_lossy(&bytes))
+                    }
+                    event => terminal_session::screen_key(event).into_iter().collect(),
                 };
                 for key in keys {
                     let result = handle_key(
@@ -294,15 +294,17 @@ fn run_terminal(
                         &mut sources,
                         describe_source,
                         command_repository.as_deref(),
-                        key,
+                        &key,
                     );
                     if result == DispatchResult::Quit {
-                        return Ok(());
+                        return Ok(terminal.backend_mut().restore()?);
                     }
                 }
                 needs_redraw = true;
             }
-            Event::Resize(_, _) => {
+            Event::PasteStart | Event::PasteEnd { complete: false } => pasted = Vec::new(),
+            Event::PasteChunk(bytes) => pasted.extend(bytes),
+            Event::Resize(_) => {
                 refresh_active_view_for_resize(
                     &mut state,
                     &mut source,
@@ -326,13 +328,9 @@ fn handle_key(
     sources: &mut AppSources<'_>,
     describe_source: &JjDescribe,
     command_repository: Option<&Path>,
-    key: KeyEvent,
+    key: &Key,
 ) -> DispatchResult {
-    // Windows reports releases as well as presses; acting on both would handle each key twice.
-    if key.kind == KeyEventKind::Release {
-        return DispatchResult::Continue;
-    }
-    if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+    if key.matches("ctrl+c") {
         return interrupt(state, key);
     }
     let mode_result = handle_input_mode_with_workspaces(
@@ -357,7 +355,7 @@ fn handle_key(
 }
 
 /// `Ctrl-c` cancels what is being asked or typed, and otherwise ends jk.
-fn interrupt(state: &mut AppState, key: KeyEvent) -> DispatchResult {
+fn interrupt(state: &mut AppState, key: &Key) -> DispatchResult {
     if let Some(InputMode::DescribeMessage { message, .. }) = state.modes.active_mut()
         && message.has_selection()
     {
@@ -507,7 +505,7 @@ fn handle_input_mode_with_workspaces(
     workspaces_source: &JjWorkspaces,
     bookmarks_source: &JjBookmarks,
     command_repository: Option<&Path>,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
     if matches!(
         state.modes.active(),
@@ -518,7 +516,7 @@ fn handle_input_mode_with_workspaces(
         // were already on screen, so choosing the destination is the confirmation. Undo is one key
         // away.
         if jk_tui::surface::has_tints()
-            && key.code == KeyCode::Enter
+            && key.matches("enter")
             && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
         {
             pending.can_confirm = true;
@@ -538,7 +536,7 @@ fn handle_input_mode_with_workspaces(
     ) {
         squash::handle_input(state, key);
         recovery::handle_input(state, key);
-        if key.code == KeyCode::Enter
+        if key.matches("enter")
             && let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut()
         {
             pending.can_confirm = true;
@@ -635,9 +633,9 @@ fn handle_input_mode_with_workspaces(
         state.modes.active(),
         Some(InputMode::DescribeMessage { .. })
     ) {
-        if key.code == KeyCode::Esc {
+        if key.matches("esc") {
             state.modes.pop();
-        } else if key.code == KeyCode::Enter && key.modifiers.is_empty() {
+        } else if key.matches("enter") {
             submit_describe_message(state, source, describe_source);
         } else if let Some(InputMode::DescribeMessage { message, .. }) = state.modes.active_mut() {
             message.input(key);
@@ -655,21 +653,16 @@ fn handle_input_mode_with_workspaces(
     InputModeResult::Unhandled
 }
 
-/// A key without `Ctrl` or `Alt`, which would make it another key.
-const fn is_plain(key: KeyEvent) -> bool {
-    !key.modifiers
-        .intersects(KeyModifiers::CONTROL.union(KeyModifiers::ALT))
-}
-
 /// Edits a line of text in the way that every prompt does. Returns whether the key was for it.
-fn edit_line(line: &mut String, key: KeyEvent) -> bool {
-    match key.code {
-        KeyCode::Backspace => {
-            line.pop();
-        }
-        KeyCode::Char('u') if key.modifiers == KeyModifiers::CONTROL => line.clear(),
-        KeyCode::Char(character) if is_plain(key) => line.push(character),
-        _ => return false,
+fn edit_line(line: &mut String, key: &Key) -> bool {
+    if key.matches("backspace") {
+        line.pop();
+    } else if key.matches("ctrl+u") {
+        line.clear();
+    } else if let Some(text) = &key.text {
+        line.push_str(text);
+    } else {
+        return false;
     }
     true
 }
@@ -678,7 +671,7 @@ fn edit_line(line: &mut String, key: KeyEvent) -> bool {
 fn handle_bookmark_prompt(
     state: &mut AppState,
     bookmarks_source: &JjBookmarks,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
     let Some(InputMode::BookmarkMutation {
         kind,
@@ -690,64 +683,52 @@ fn handle_bookmark_prompt(
     else {
         return InputModeResult::Handled;
     };
-    match key.code {
-        KeyCode::Esc => {
-            state.modes.pop();
-        }
-        KeyCode::Enter => {
-            let mutation = bookmark_mutation_from_prompt(*kind, name.clone(), revision.clone());
-            let Some(mutation) = mutation else {
-                *error = Some(if name.trim().is_empty() {
-                    "Enter a bookmark name.".to_owned()
-                } else {
-                    "Enter a target revision.".to_owned()
-                });
-                return InputModeResult::Handled;
-            };
-            *error = None;
-            open_bookmark_preview(state, bookmarks_source, mutation);
-        }
-        KeyCode::Tab if *kind == state::BookmarkMutationKind::Create => {
-            *field = match field {
-                BookmarkMutationField::Name => BookmarkMutationField::Revision,
-                BookmarkMutationField::Revision => BookmarkMutationField::Name,
-            };
-        }
-        _ => {
-            let line = match field {
-                BookmarkMutationField::Name => name,
-                BookmarkMutationField::Revision => revision,
-            };
-            edit_line(line, key);
-        }
+    if key.matches("esc") {
+        state.modes.pop();
+    } else if key.matches("enter") {
+        let mutation = bookmark_mutation_from_prompt(*kind, name.clone(), revision.clone());
+        let Some(mutation) = mutation else {
+            *error = Some(if name.trim().is_empty() {
+                "Enter a bookmark name.".to_owned()
+            } else {
+                "Enter a target revision.".to_owned()
+            });
+            return InputModeResult::Handled;
+        };
+        *error = None;
+        open_bookmark_preview(state, bookmarks_source, mutation);
+    } else if key.matches("tab") && *kind == state::BookmarkMutationKind::Create {
+        *field = match field {
+            BookmarkMutationField::Name => BookmarkMutationField::Revision,
+            BookmarkMutationField::Revision => BookmarkMutationField::Name,
+        };
+    } else {
+        let line = match field {
+            BookmarkMutationField::Name => name,
+            BookmarkMutationField::Revision => revision,
+        };
+        edit_line(line, key);
     }
     InputModeResult::Handled
 }
 
 /// Handles the text to find on the active screen.
-fn handle_search_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+fn handle_search_mode(state: &mut AppState, key: &Key) -> InputModeResult {
     let Some(InputMode::Search { query }) = state.modes.active_mut() else {
         return InputModeResult::Handled;
     };
-    match key.code {
-        KeyCode::Esc => {
-            state.modes.pop();
+    if key.matches("esc") || (key.matches("backspace") && query.is_empty()) {
+        state.modes.pop();
+    } else if key.matches("enter") {
+        let query = std::mem::take(query);
+        state.modes.pop();
+        if query.is_empty() {
+            actions::clear_search(state);
+        } else {
+            apply_search_submit(state, query);
         }
-        KeyCode::Backspace if query.is_empty() => {
-            state.modes.pop();
-        }
-        KeyCode::Enter => {
-            let query = std::mem::take(query);
-            state.modes.pop();
-            if query.is_empty() {
-                actions::clear_search(state);
-            } else {
-                apply_search_submit(state, query);
-            }
-        }
-        _ => {
-            edit_line(query, key);
-        }
+    } else {
+        edit_line(query, key);
     }
     InputModeResult::Handled
 }
@@ -757,102 +738,73 @@ fn handle_command_preview_mode(
     source: &mut JjLog,
     bookmarks_source: &JjBookmarks,
     workspaces_source: &JjWorkspaces,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
     // A held Enter from the previous selector must not confirm a mutation.
-    if key.kind != crossterm::event::KeyEventKind::Press {
+    if key.repeat {
         return InputModeResult::Handled;
     }
-    match key {
-        KeyEvent {
-            code: KeyCode::Char('f'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => run_options::open(state),
-        KeyEvent {
-            code:
-                KeyCode::Down
-                | KeyCode::PageDown
-                | KeyCode::Up
-                | KeyCode::PageUp
-                | KeyCode::Home
-                | KeyCode::End,
-            ..
-        } => {
-            if let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut() {
-                pending.scroll = match key.code {
-                    KeyCode::Down => pending.scroll.saturating_add(1),
-                    KeyCode::PageDown => pending.scroll.saturating_add(10),
-                    KeyCode::Up => pending.scroll.saturating_sub(1),
-                    KeyCode::PageUp => pending.scroll.saturating_sub(10),
-                    KeyCode::End => pending.max_scroll,
-                    _ => 0,
-                }
-                .min(pending.max_scroll);
+    if key.matches("f") {
+        run_options::open(state);
+    } else if key.matches_any(["esc", "backspace", "q"]) {
+        state.modes.pop();
+    } else if key.matches("enter") {
+        if !matches!(state.modes.active(), Some(InputMode::CommandPreview { pending }) if pending.can_confirm)
+        {
+            return InputModeResult::Handled;
+        }
+        let Some(InputMode::CommandPreview { pending }) = state.modes.pop() else {
+            return InputModeResult::Handled;
+        };
+        let is_recovery = matches!(
+            pending.source_action,
+            SourceAction::Undo | SourceAction::Redo
+        );
+        match (&pending.source_action, state.views.active()) {
+            (
+                SourceAction::BookmarkCreate
+                | SourceAction::BookmarkMove
+                | SourceAction::BookmarkDelete,
+                _,
+            ) => {
+                mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
             }
-        }
-        KeyEvent {
-            code: KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('q'),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            state.modes.pop();
-        }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            if !matches!(state.modes.active(), Some(InputMode::CommandPreview { pending }) if pending.can_confirm)
-            {
+            (SourceAction::GitFetch | SourceAction::GitPushDryRun, _) => {
+                mutations::confirm_remote_command_preview(state, bookmarks_source, pending);
+            }
+            (_, AppView::Bookmarks { .. }) if is_recovery => {
+                mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
+            }
+            (_, AppView::Workspaces { .. }) if is_recovery => {
+                mutations::confirm_recovery_on_workspaces(state, workspaces_source, pending);
+            }
+            _ => {
+                execute_pending_command_with_runner(
+                    state,
+                    source,
+                    pending,
+                    crate::runner::system_runner(),
+                );
                 return InputModeResult::Handled;
             }
-            let Some(InputMode::CommandPreview { pending }) = state.modes.pop() else {
-                return InputModeResult::Handled;
-            };
-            let is_recovery = matches!(
-                pending.source_action,
-                SourceAction::Undo | SourceAction::Redo
-            );
-            match (&pending.source_action, state.views.active()) {
-                (
-                    SourceAction::BookmarkCreate
-                    | SourceAction::BookmarkMove
-                    | SourceAction::BookmarkDelete,
-                    _,
-                ) => {
-                    mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
-                }
-                (SourceAction::GitFetch | SourceAction::GitPushDryRun, _) => {
-                    mutations::confirm_remote_command_preview(state, bookmarks_source, pending);
-                }
-                (_, AppView::Bookmarks { .. }) if is_recovery => {
-                    mutations::confirm_bookmark_command_preview(state, bookmarks_source, pending);
-                }
-                (_, AppView::Workspaces { .. }) if is_recovery => {
-                    mutations::confirm_recovery_on_workspaces(state, workspaces_source, pending);
-                }
-                _ => {
-                    execute_pending_command_with_runner(
-                        state,
-                        source,
-                        pending,
-                        crate::runner::system_runner(),
-                    );
-                    return InputModeResult::Handled;
-                }
-            }
-            refresh_log_underneath(state, source);
         }
-        KeyEvent {
-            code: KeyCode::Char('y'),
-            modifiers: KeyModifiers::NONE,
-            ..
-        } => {
-            if let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut() {
-                pending.copy_status = Some(copy_command_line(&pending.preview.command_line));
-            }
+        refresh_log_underneath(state, source);
+    } else if let Some(InputMode::CommandPreview { pending }) = state.modes.active_mut() {
+        if key.matches("y") {
+            pending.copy_status = Some(copy_command_line(&pending.preview.command_line));
+        } else if let Some(scroll) = bound(
+            key,
+            [
+                ("down", Some(pending.scroll.saturating_add(1))),
+                ("pgdown", Some(pending.scroll.saturating_add(10))),
+                ("up", Some(pending.scroll.saturating_sub(1))),
+                ("pgup", Some(pending.scroll.saturating_sub(10))),
+                ("home", Some(0)),
+                ("end", Some(pending.max_scroll)),
+            ],
+        ) {
+            pending.scroll = scroll.min(pending.max_scroll);
         }
-        _ => {}
     }
     InputModeResult::Handled
 }
@@ -872,7 +824,7 @@ fn handle_input_mode(
     diff_source: &JjDiff,
     describe_source: &JjDescribe,
     command_repository: Option<&Path>,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
     handle_input_mode_with_workspaces(
         state,
@@ -894,20 +846,25 @@ enum ListKey {
     Close,
 }
 
-fn list_key(key: KeyEvent) -> Option<ListKey> {
-    if !is_plain(key) {
-        return None;
-    }
-    Some(match key.code {
-        KeyCode::Up | KeyCode::Char('k') => ListKey::Move(MenuDirection::Previous),
-        KeyCode::Down | KeyCode::Char('j') => ListKey::Move(MenuDirection::Next),
-        KeyCode::Enter => ListKey::Choose,
-        KeyCode::Esc | KeyCode::Backspace | KeyCode::Char('q') => ListKey::Close,
-        _ => return None,
-    })
+fn list_key(key: &Key) -> Option<ListKey> {
+    let previous = Some(ListKey::Move(MenuDirection::Previous));
+    let next = Some(ListKey::Move(MenuDirection::Next));
+    bound(
+        key,
+        [
+            ("up", previous),
+            ("k", previous),
+            ("down", next),
+            ("j", next),
+            ("enter", Some(ListKey::Choose)),
+            ("esc", Some(ListKey::Close)),
+            ("backspace", Some(ListKey::Close)),
+            ("q", Some(ListKey::Close)),
+        ],
+    )
 }
 
-fn handle_menu_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+fn handle_menu_mode(state: &mut AppState, key: &Key) -> InputModeResult {
     let Some(InputMode::Menu {
         menu,
         context,
@@ -917,20 +874,17 @@ fn handle_menu_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
         return InputModeResult::Handled;
     };
     let rows = menu_rows(*menu, *context);
-    let chosen = match (list_key(key), key.code) {
-        (Some(ListKey::Move(direction)), _) => {
+    let chosen = match list_key(key) {
+        Some(ListKey::Move(direction)) => {
             *selected = wrapped_selection(*selected, rows.len(), direction);
             return InputModeResult::Handled;
         }
-        (Some(ListKey::Close), _) => {
+        Some(ListKey::Close) => {
             state.modes.pop();
             return InputModeResult::Handled;
         }
-        (Some(ListKey::Choose), _) => rows.get(*selected),
-        (None, KeyCode::Char(character)) if is_plain(key) => {
-            rows.iter().find(|row| row.key == character)
-        }
-        _ => None,
+        Some(ListKey::Choose) => rows.get(*selected),
+        None => rows.iter().find(|row| key.matches(&row.key.to_string())),
     };
     let Some(row) = chosen else {
         return InputModeResult::Handled;
@@ -939,27 +893,35 @@ fn handle_menu_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
     InputModeResult::Action(row.action)
 }
 
-fn handle_help_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+fn handle_help_mode(state: &mut AppState, key: &Key) -> InputModeResult {
     let Some(InputMode::Help { offset, .. }) = state.modes.active_mut() else {
         return InputModeResult::Handled;
     };
     // Drawing knows how many rows there are, and keeps the offset among them.
-    match key.code {
-        KeyCode::Home => *offset = 0,
-        KeyCode::End | KeyCode::Char('G') => *offset = usize::MAX,
-        KeyCode::PageUp => *offset = offset.saturating_sub(10),
-        KeyCode::PageDown | KeyCode::Char(' ') => *offset = offset.saturating_add(10),
-        KeyCode::Char('?') => {
-            state.modes.pop();
-        }
-        _ => match list_key(key) {
+    let scrolled = bound(
+        key,
+        [
+            ("home", Some(0)),
+            ("end", Some(usize::MAX)),
+            ("G", Some(usize::MAX)),
+            ("pgup", Some(offset.saturating_sub(10))),
+            ("pgdown", Some(offset.saturating_add(10))),
+            ("space", Some(offset.saturating_add(10))),
+        ],
+    );
+    if let Some(scrolled) = scrolled {
+        *offset = scrolled;
+    } else if key.matches("?") {
+        state.modes.pop();
+    } else {
+        match list_key(key) {
             Some(ListKey::Move(MenuDirection::Previous)) => *offset = offset.saturating_sub(1),
             Some(ListKey::Move(MenuDirection::Next)) => *offset = offset.saturating_add(1),
             Some(ListKey::Choose | ListKey::Close) => {
                 state.modes.pop();
             }
             None => {}
-        },
+        }
     }
     InputModeResult::Handled
 }
@@ -967,127 +929,77 @@ fn handle_help_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
 fn handle_jj_command_mode(
     state: &mut AppState,
     repository: Option<&Path>,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc, ..
-        } => {
+    if key.matches("esc") {
+        state.modes.pop();
+    } else if key.matches("backspace") {
+        let should_close = match state.modes.active_mut() {
+            Some(InputMode::JjCommand { input, error }) if input.is_empty() => {
+                *error = None;
+                true
+            }
+            Some(InputMode::JjCommand { input, error }) => {
+                input.pop();
+                *error = None;
+                false
+            }
+            _ => false,
+        };
+        if should_close {
             state.modes.pop();
-            InputModeResult::Handled
         }
-        KeyEvent {
-            code: KeyCode::Backspace,
-            ..
-        } => {
-            let should_close = match state.modes.active_mut() {
-                Some(InputMode::JjCommand { input, error }) if input.is_empty() => {
-                    *error = None;
-                    true
-                }
-                Some(InputMode::JjCommand { input, error }) => {
-                    input.pop();
-                    *error = None;
-                    false
-                }
-                _ => false,
-            };
-            if should_close {
-                state.modes.pop();
-            }
-            InputModeResult::Handled
+    } else if key.matches("enter") {
+        submit_jj_command_mode(state, repository);
+    } else if key.matches("ctrl+u") {
+        if let Some(InputMode::JjCommand { input, error }) = state.modes.active_mut() {
+            input.clear();
+            *error = None;
         }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            submit_jj_command_mode(state, repository);
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char('u'),
-            modifiers,
-            ..
-        } if modifiers == KeyModifiers::CONTROL => {
-            if let Some(InputMode::JjCommand { input, error }) = state.modes.active_mut() {
-                input.clear();
-                *error = None;
-            }
-            InputModeResult::Handled
-        }
-        KeyEvent {
-            code: KeyCode::Char(character),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            if let Some(InputMode::JjCommand { input, error }) = state.modes.active_mut() {
-                input.push(character);
-                *error = None;
-            }
-            InputModeResult::Handled
-        }
-        _ => InputModeResult::Handled,
+    } else if let Some(text) = &key.text
+        && let Some(InputMode::JjCommand { input, error }) = state.modes.active_mut()
+    {
+        input.push_str(text);
+        *error = None;
     }
+    InputModeResult::Handled
 }
 
 fn handle_external_command_mode(
     state: &mut AppState,
     working_directory: Option<&Path>,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
-    match key {
-        KeyEvent {
-            code: KeyCode::Esc, ..
-        } => {
+    if key.matches("esc") {
+        state.modes.pop();
+    } else if key.matches("backspace") {
+        let should_close = match state.modes.active_mut() {
+            Some(InputMode::ExternalCommand { input, error }) if input.is_empty() => {
+                *error = None;
+                true
+            }
+            Some(InputMode::ExternalCommand { input, error }) => {
+                input.pop();
+                *error = None;
+                false
+            }
+            _ => false,
+        };
+        if should_close {
             state.modes.pop();
         }
-        KeyEvent {
-            code: KeyCode::Backspace,
-            ..
-        } => {
-            let should_close = match state.modes.active_mut() {
-                Some(InputMode::ExternalCommand { input, error }) if input.is_empty() => {
-                    *error = None;
-                    true
-                }
-                Some(InputMode::ExternalCommand { input, error }) => {
-                    input.pop();
-                    *error = None;
-                    false
-                }
-                _ => false,
-            };
-            if should_close {
-                state.modes.pop();
-            }
+    } else if key.matches("enter") {
+        submit_external_command_mode(state, working_directory);
+    } else if key.matches("ctrl+u") {
+        if let Some(InputMode::ExternalCommand { input, error }) = state.modes.active_mut() {
+            input.clear();
+            *error = None;
         }
-        KeyEvent {
-            code: KeyCode::Enter,
-            ..
-        } => {
-            submit_external_command_mode(state, working_directory);
-        }
-        KeyEvent {
-            code: KeyCode::Char('u'),
-            modifiers,
-            ..
-        } if modifiers == KeyModifiers::CONTROL => {
-            if let Some(InputMode::ExternalCommand { input, error }) = state.modes.active_mut() {
-                input.clear();
-                *error = None;
-            }
-        }
-        KeyEvent {
-            code: KeyCode::Char(character),
-            modifiers,
-            ..
-        } if !modifiers.intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) => {
-            if let Some(InputMode::ExternalCommand { input, error }) = state.modes.active_mut() {
-                input.push(character);
-                *error = None;
-            }
-        }
-        _ => {}
+    } else if let Some(text) = &key.text
+        && let Some(InputMode::ExternalCommand { input, error }) = state.modes.active_mut()
+    {
+        input.push_str(text);
+        *error = None;
     }
     InputModeResult::Handled
 }
@@ -1411,7 +1323,7 @@ fn selected_command_copy_action(state: &mut AppState) -> Option<CommandHistoryAc
 fn handle_diff_formats_mode(
     state: &mut AppState,
     diff_source: &JjDiff,
-    key: KeyEvent,
+    key: &Key,
 ) -> InputModeResult {
     let Some(InputMode::DiffFormats { selected }) = state.modes.active_mut() else {
         return InputModeResult::Handled;
@@ -1435,7 +1347,7 @@ fn handle_diff_formats_mode(
     InputModeResult::Handled
 }
 
-fn handle_diff_file_list_mode(state: &mut AppState, key: KeyEvent) -> InputModeResult {
+fn handle_diff_file_list_mode(state: &mut AppState, key: &Key) -> InputModeResult {
     match list_key(key) {
         Some(ListKey::Move(direction)) => move_diff_file_list_selection(state, direction),
         Some(ListKey::Choose) => apply_diff_file_list_selection(state),
@@ -1601,11 +1513,7 @@ fn active_binding_context(state: &AppState) -> BindingContext {
     }
 }
 
-fn handle_template_mode(
-    state: &mut AppState,
-    source: &mut JjLog,
-    key: KeyEvent,
-) -> InputModeResult {
+fn handle_template_mode(state: &mut AppState, source: &mut JjLog, key: &Key) -> InputModeResult {
     match list_key(key) {
         Some(ListKey::Move(direction)) => move_template_selection(state, direction),
         Some(ListKey::Choose) => {
@@ -2106,20 +2014,8 @@ fn drill_log_elision(
     }
 }
 
-/// Restores terminal mode even when the event loop returns through an error.
-struct TerminalRestore;
-
-impl Drop for TerminalRestore {
-    fn drop(&mut self) {
-        // The terminal is given back even if it can't be told about pastes any more.
-        let _ = paste::disable();
-        ratatui::restore();
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
     use jk_tui::workspaces_view::WorkspaceViewRow;
     use ratatui::Terminal;
     use ratatui::backend::TestBackend;
@@ -2854,7 +2750,7 @@ mod tests {
             &JjDiff::default(),
             &JjDescribe::default(),
             None,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+            &key("enter"),
         );
 
         assert_eq!(result, InputModeResult::Handled);
@@ -2919,7 +2815,7 @@ mod tests {
             &JjDiff::default(),
             &JjDescribe::default(),
             None,
-            KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL),
+            &key("ctrl+u"),
         );
 
         assert_eq!(result, InputModeResult::Handled);
@@ -3153,7 +3049,7 @@ mod tests {
             &mut source,
             &JjBookmarks::default(),
             &JjWorkspaces::default(),
-            KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE),
+            &key("esc"),
         );
 
         assert_eq!(state.modes.active(), None);
@@ -3924,7 +3820,7 @@ mod tests {
             &JjDiff::default(),
             &JjDescribe::default(),
             None,
-            KeyEvent::new(KeyCode::Down, KeyModifiers::NONE),
+            &key("down"),
         );
         assert_eq!(result, InputModeResult::Handled);
 
@@ -3934,7 +3830,7 @@ mod tests {
             &JjDiff::default(),
             &JjDescribe::default(),
             None,
-            KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE),
+            &key("enter"),
         );
 
         assert_eq!(result, InputModeResult::Handled);

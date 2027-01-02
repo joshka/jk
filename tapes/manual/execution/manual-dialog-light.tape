@@ -31,6 +31,7 @@ Screenshot target/manual/manual-dialog-light-actions.png
 State target/manual/manual-dialog-light-actions.json
 Sleep 2s
 Escape
+Sleep 300ms
 Type "ad"
 Wait+Screen "Ctrl-j newline"
 Sleep 1s

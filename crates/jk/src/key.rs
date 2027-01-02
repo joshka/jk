@@ -3,9 +3,9 @@
 //! A key that a screen has no use for does nothing there. `jk_tui::command_discovery` lists the
 //! same keys for help and hints, and a test here holds the two together.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use jk_tui::command_discovery::{BindingContext, Menu, MenuAction, menu_rows};
 use jk_tui::log_view::LogAction;
+use uncurses::event::{Key, KeyModifiers};
 
 /// What a key asks for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -64,19 +64,30 @@ pub enum AppKey {
 
 impl AppKey {
     /// What a key does on a kind of screen.
-    pub fn in_context(context: BindingContext, key: KeyEvent) -> Self {
+    pub fn in_context(context: BindingContext, key: &Key) -> Self {
         if key.modifiers.contains(KeyModifiers::ALT) {
             return Self::Ignore;
         }
         let on = Screen::new(context);
-        if key.modifiers.contains(KeyModifiers::CONTROL) {
-            return on.control_key(key.code);
+        if key.modifiers.contains(KeyModifiers::CTRL) {
+            return on.control_key(key);
         }
-        on.particular_key(key.code)
-            .or_else(|| on.moving_key(key.code))
-            .or_else(|| on.shared_key(key.code))
+        on.particular_key(key)
+            .or_else(|| on.moving_key(key))
+            .or_else(|| on.shared_key(key))
             .unwrap_or(Self::Ignore)
     }
+}
+
+/// The value of the first binding that `key` matches. A binding is a pattern that [`Key::matches`]
+/// takes, and a value that is `None` where the binding is off.
+pub fn bound<T>(
+    key: &Key,
+    bindings: impl IntoIterator<Item = (&'static str, Option<T>)>,
+) -> Option<T> {
+    bindings
+        .into_iter()
+        .find_map(|(pattern, value)| value.filter(|_| key.matches(pattern)))
 }
 
 /// What the keys of a screen depend on.
@@ -108,104 +119,128 @@ impl Screen {
         !self.is_full_screen && !self.is_text
     }
 
-    fn control_key(self, code: KeyCode) -> AppKey {
+    fn control_key(self, key: &Key) -> AppKey {
         let scrolls_lines = self.is_text || self.context == BindingContext::Log;
-        match code {
-            KeyCode::Char('c') => AppKey::Quit,
-            KeyCode::Char('d') => AppKey::Action(LogAction::HalfPageNext),
-            KeyCode::Char('u') => AppKey::Action(LogAction::HalfPagePrevious),
-            KeyCode::Char('f') => AppKey::Action(LogAction::PageNext),
-            KeyCode::Char('b') => AppKey::Action(LogAction::PagePrevious),
-            KeyCode::Char('j') if scrolls_lines => AppKey::Action(LogAction::ScrollNextLine),
-            KeyCode::Char('k') if scrolls_lines => AppKey::Action(LogAction::ScrollPreviousLine),
-            _ => AppKey::Ignore,
-        }
+        let action = |on: bool, action| on.then_some(AppKey::Action(action));
+        bound(
+            key,
+            [
+                ("ctrl+c", Some(AppKey::Quit)),
+                ("ctrl+d", action(true, LogAction::HalfPageNext)),
+                ("ctrl+u", action(true, LogAction::HalfPagePrevious)),
+                ("ctrl+f", action(true, LogAction::PageNext)),
+                ("ctrl+b", action(true, LogAction::PagePrevious)),
+                ("ctrl+j", action(scrolls_lines, LogAction::ScrollNextLine)),
+                (
+                    "ctrl+k",
+                    action(scrolls_lines, LogAction::ScrollPreviousLine),
+                ),
+            ],
+        )
+        .unwrap_or(AppKey::Ignore)
     }
 
     /// The keys that depend on the kind of screen.
-    fn particular_key(self, code: KeyCode) -> Option<AppKey> {
+    fn particular_key(self, key: &Key) -> Option<AppKey> {
         use BindingContext as On;
         let is_log = self.context == On::Log;
         let is_diff = self.context == On::Diff;
         let has_files = is_diff || self.context == On::Change;
         let folds = is_log || is_diff;
         let finds = is_log || !self.is_list();
+        let lists_files = is_log
+            || matches!(
+                self.context,
+                On::Change | On::AnswerWithDiff | On::Workspaces | On::OperationLog
+            );
         let menu = |menu: Menu| {
             (!menu_rows(menu, self.context).is_empty()).then_some(AppKey::OpenMenu(menu))
         };
-        let action = match code {
-            KeyCode::Char('g') => return menu(Menu::Go),
-            KeyCode::Char('a') => return menu(Menu::Act),
-            KeyCode::Char('v') if is_diff => return Some(AppKey::DiffFormat),
-            KeyCode::Char('v') => return menu(Menu::View),
-            KeyCode::Enter if self.is_list() => return Some(AppKey::Open),
-            KeyCode::Enter if self.is_full_screen => return Some(AppKey::Close),
-            KeyCode::Char('d')
-                if is_log
-                    || matches!(
-                        self.context,
-                        On::Change | On::AnswerWithDiff | On::Workspaces | On::OperationLog
-                    ) =>
-            {
-                return Some(AppKey::Files);
-            }
-            KeyCode::Char('/') if finds => return Some(AppKey::StartSearch),
-            KeyCode::Char('n') if finds => return Some(AppKey::SearchNext),
-            KeyCode::Char('N') if finds => return Some(AppKey::SearchPrevious),
-            KeyCode::Char('J') if self.is_list() => return Some(AppKey::ScrollPaneDown),
-            KeyCode::Char('K') if self.is_list() => return Some(AppKey::ScrollPaneUp),
-            KeyCode::Char('p') if self.is_list() => return Some(AppKey::HidePane),
-            KeyCode::Char('J') if self.is_full_screen => return Some(AppKey::NextRow),
-            KeyCode::Char('K') if self.is_full_screen => return Some(AppKey::PreviousRow),
-            KeyCode::Char('s') if self.context == On::Change => return Some(AppKey::SideBySide),
-            KeyCode::Char('f') if has_files => return Some(AppKey::FileList),
-            KeyCode::Char('y') if self.context == On::CommandHistory => {
-                return Some(AppKey::CopyCommand);
-            }
-            KeyCode::Char('e') if self.context == On::CommandOutput => {
-                return Some(AppKey::EditCommandOutput);
-            }
-            KeyCode::Char(' ') if is_log => LogAction::ToggleMark,
-            KeyCode::Char('b') if self.is_full_screen => LogAction::PagePrevious,
-            KeyCode::Char('l') | KeyCode::Right if folds => LogAction::ToggleExpanded,
-            KeyCode::Char('h') | KeyCode::Left if folds => LogAction::CollapseExpanded,
-            KeyCode::Char('[') if has_files => LogAction::PreviousFile,
-            KeyCode::Char(']') if has_files => LogAction::NextFile,
-            KeyCode::Char('{') if has_files => LogAction::PreviousHunk,
-            KeyCode::Char('}') if has_files => LogAction::NextHunk,
-            KeyCode::Char('-') if is_diff => LogAction::FoldHunk,
-            KeyCode::Char('+') if is_diff => LogAction::UnfoldHunk,
-            KeyCode::Char('z') if is_diff => LogAction::ToggleFoldAll,
-            KeyCode::Char('<') if is_diff => LogAction::HorizontalPrevious,
-            KeyCode::Char('>') if is_diff => LogAction::HorizontalNext,
-            _ => return None,
-        };
-        Some(AppKey::Action(action))
+        let action = |on: bool, action| on.then_some(AppKey::Action(action));
+        let list = self.is_list();
+        let full_screen = self.is_full_screen;
+        bound(
+            key,
+            [
+                ("g", menu(Menu::Go)),
+                ("a", menu(Menu::Act)),
+                ("v", is_diff.then_some(AppKey::DiffFormat)),
+                ("v", menu(Menu::View)),
+                ("enter", list.then_some(AppKey::Open)),
+                ("enter", full_screen.then_some(AppKey::Close)),
+                ("d", lists_files.then_some(AppKey::Files)),
+                ("/", finds.then_some(AppKey::StartSearch)),
+                ("n", finds.then_some(AppKey::SearchNext)),
+                ("N", finds.then_some(AppKey::SearchPrevious)),
+                ("J", list.then_some(AppKey::ScrollPaneDown)),
+                ("K", list.then_some(AppKey::ScrollPaneUp)),
+                ("p", list.then_some(AppKey::HidePane)),
+                ("J", full_screen.then_some(AppKey::NextRow)),
+                ("K", full_screen.then_some(AppKey::PreviousRow)),
+                (
+                    "s",
+                    (self.context == On::Change).then_some(AppKey::SideBySide),
+                ),
+                ("f", has_files.then_some(AppKey::FileList)),
+                (
+                    "y",
+                    (self.context == On::CommandHistory).then_some(AppKey::CopyCommand),
+                ),
+                (
+                    "e",
+                    (self.context == On::CommandOutput).then_some(AppKey::EditCommandOutput),
+                ),
+                ("space", action(is_log, LogAction::ToggleMark)),
+                ("b", action(full_screen, LogAction::PagePrevious)),
+                ("l", action(folds, LogAction::ToggleExpanded)),
+                ("right", action(folds, LogAction::ToggleExpanded)),
+                ("h", action(folds, LogAction::CollapseExpanded)),
+                ("left", action(folds, LogAction::CollapseExpanded)),
+                ("[", action(has_files, LogAction::PreviousFile)),
+                ("]", action(has_files, LogAction::NextFile)),
+                ("{", action(has_files, LogAction::PreviousHunk)),
+                ("}", action(has_files, LogAction::NextHunk)),
+                ("-", action(is_diff, LogAction::FoldHunk)),
+                ("+", action(is_diff, LogAction::UnfoldHunk)),
+                ("z", action(is_diff, LogAction::ToggleFoldAll)),
+                ("<", action(is_diff, LogAction::HorizontalPrevious)),
+                (">", action(is_diff, LogAction::HorizontalNext)),
+            ],
+        )
     }
 
-    const fn moving_key(self, code: KeyCode) -> Option<AppKey> {
-        let action = match code {
-            KeyCode::Char('j') | KeyCode::Down => LogAction::Next,
-            KeyCode::Char('k') | KeyCode::Up => LogAction::Previous,
-            KeyCode::Char(' ') | KeyCode::PageDown => LogAction::PageNext,
-            KeyCode::PageUp => LogAction::PagePrevious,
-            KeyCode::Home => LogAction::First,
-            KeyCode::Char('G') | KeyCode::End => LogAction::Last,
-            _ => return None,
-        };
-        Some(AppKey::Action(action))
+    fn moving_key(self, key: &Key) -> Option<AppKey> {
+        let action = |action| Some(AppKey::Action(action));
+        bound(
+            key,
+            [
+                ("j", action(LogAction::Next)),
+                ("down", action(LogAction::Next)),
+                ("k", action(LogAction::Previous)),
+                ("up", action(LogAction::Previous)),
+                ("space", action(LogAction::PageNext)),
+                ("pgdown", action(LogAction::PageNext)),
+                ("pgup", action(LogAction::PagePrevious)),
+                ("home", action(LogAction::First)),
+                ("G", action(LogAction::Last)),
+                ("end", action(LogAction::Last)),
+            ],
+        )
     }
 
-    const fn shared_key(self, code: KeyCode) -> Option<AppKey> {
-        Some(match code {
-            KeyCode::Char('r') => AppKey::Action(LogAction::Refresh),
-            KeyCode::Char(':') => AppKey::StartCommandMode,
-            KeyCode::Char('!') => AppKey::StartExternalCommandMode,
-            KeyCode::Char('?') => AppKey::Help,
-            KeyCode::Char('q') => AppKey::Close,
-            KeyCode::Esc | KeyCode::Backspace => AppKey::Back,
-            _ => return None,
-        })
+    fn shared_key(self, key: &Key) -> Option<AppKey> {
+        bound(
+            key,
+            [
+                ("r", Some(AppKey::Action(LogAction::Refresh))),
+                (":", Some(AppKey::StartCommandMode)),
+                ("!", Some(AppKey::StartExternalCommandMode)),
+                ("?", Some(AppKey::Help)),
+                ("q", Some(AppKey::Close)),
+                ("esc", Some(AppKey::Back)),
+                ("backspace", Some(AppKey::Back)),
+            ],
+        )
     }
 }
 
@@ -214,17 +249,20 @@ mod tests {
     use std::collections::BTreeSet;
 
     use jk_tui::command_discovery::help_sections;
+    use uncurses::event::KeyCode;
 
     use super::*;
+    use crate::test_support::key;
 
     fn plain(context: BindingContext, code: KeyCode) -> AppKey {
-        AppKey::in_context(context, KeyEvent::new(code, KeyModifiers::NONE))
+        AppKey::in_context(context, &Key::new(code, KeyModifiers::empty()).normalized())
     }
 
     /// The name that help gives a key.
     fn name(code: KeyCode) -> String {
         match code {
-            KeyCode::Char(' ') => "Space".to_owned(),
+            KeyCode::Space => "Space".to_owned(),
+            KeyCode::Escape => "Esc".to_owned(),
             KeyCode::Char(character) => character.to_string(),
             KeyCode::Up => "↑".to_owned(),
             KeyCode::Down => "↓".to_owned(),
@@ -238,6 +276,7 @@ mod tests {
 
     fn accepted(context: BindingContext) -> BTreeSet<String> {
         let special = [
+            KeyCode::Space,
             KeyCode::Up,
             KeyCode::Down,
             KeyCode::Left,
@@ -247,22 +286,22 @@ mod tests {
             KeyCode::Home,
             KeyCode::End,
             KeyCode::Enter,
-            KeyCode::Esc,
+            KeyCode::Escape,
             KeyCode::Backspace,
             KeyCode::Tab,
-            KeyCode::BackTab,
             KeyCode::Delete,
             KeyCode::Insert,
             KeyCode::F(1),
         ];
-        let codes = (' '..='~').map(KeyCode::Char).chain(special);
+        let codes = ('!'..='~').map(KeyCode::Char).chain(special);
         codes
-            .flat_map(|code| [(code, KeyModifiers::NONE), (code, KeyModifiers::CONTROL)])
+            .flat_map(|code| [(code, KeyModifiers::empty()), (code, KeyModifiers::CTRL)])
             .filter(|(code, modifiers)| {
-                AppKey::in_context(context, KeyEvent::new(*code, *modifiers)) != AppKey::Ignore
+                AppKey::in_context(context, &Key::new(*code, *modifiers).normalized())
+                    != AppKey::Ignore
             })
             .map(|(code, modifiers)| match modifiers {
-                KeyModifiers::CONTROL => format!("Ctrl-{}", name(code)),
+                KeyModifiers::CTRL => format!("Ctrl-{}", name(code)),
                 _ => name(code),
             })
             .collect()
@@ -336,7 +375,7 @@ mod tests {
     #[test]
     fn alt_never_counts_as_the_plain_key() {
         for context in BindingContext::ALL {
-            let key = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::ALT);
+            let key = &key("alt+q");
             assert_eq!(AppKey::in_context(context, key), AppKey::Ignore);
         }
     }
@@ -359,7 +398,7 @@ mod tests {
 
     #[test]
     fn shift_makes_no_difference_to_a_capital() {
-        let key = KeyEvent::new(KeyCode::Char('G'), KeyModifiers::SHIFT);
+        let key = &key("shift+g");
         assert_eq!(
             AppKey::in_context(BindingContext::Log, key),
             AppKey::Action(LogAction::Last)
